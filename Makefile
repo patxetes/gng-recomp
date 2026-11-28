@@ -1,7 +1,8 @@
 # Compilación del port. Uso:  make            (genera el código y compila)
 #                             make clean
 CC      ?= gcc
-CFLAGS  ?= -O1 -g -Wall -Wno-unused-label -Wno-unused-but-set-variable
+CFLAGS  ?= -O0 -g0 -Wall -Wno-unused-label -Wno-unused-but-set-variable
+# -O0 compila ~5 veces más rápido y el juego sigue yendo cientos de veces más rápido de lo necesario
 ROM     ?= roms/gngb.zip
 TRACE   := $(wildcard out/trace_unique.log)
 

@@ -79,6 +79,14 @@ python3 tools/render_frame.py roms/gngb.zip out/rec_2100.bin
 `gng_headless` ejecuta el juego recompilado sin pantalla ni sonido y guarda
 capturas en los frames que le pidas, en el mismo formato que las de MAME.
 
+Para verlo en movimiento (GIF a velocidad real):
+
+```bash
+mkdir -p out/film
+./build/gng_headless --film 3600 4 out/film
+python3 tools/film.py roms/gngb.zip out/film out/demo.gif
+```
+
 - `tools/recomp.py`: traductor 6809 -> C (usa la traza si existe).
 - `src/cpu.h`: registros y ALU del 6809 (flags exactos).
 - `src/runtime.c`: la placa: memoria, bancos, entradas, vídeo, IRQ por frame.
