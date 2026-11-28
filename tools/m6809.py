@@ -133,6 +133,8 @@ def decode_idx(read, a):
         return Idx("off", reg, s8((pb & 0x1F) << 3) >> 3, size=1)
     ind = bool(pb & 0x10)
     lo = pb & 0x0F
+    if lo in (0x0, 0x2) and ind:
+        return None   # [,R+] y [,-R] no existen en el 6809
     if lo == 0x0:
         return Idx("inc1", reg, indirect=ind)
     if lo == 0x1:
@@ -270,3 +272,23 @@ def decode(read, addr):
     ins.size = a - addr
     ins.raw = bytes(read(addr + i) for i in range(ins.size))
     return ins
+
+
+def canon(text):
+    """Forma canónica de una instrucción para comparar con MAME:
+    minúsculas, sin espacios, números en decimal, PSH/PUL como conjunto
+    (MAME escribe D donde nosotros escribimos A,B)."""
+    import re
+    t = text.strip().lower()
+    parts = t.split(None, 1)
+    mnem = parts[0]
+    ops = parts[1].replace(" ", "") if len(parts) > 1 else ""
+    if mnem in ("pshs", "puls", "pshu", "pulu"):
+        regs = set()
+        for r in ops.split(","):
+            regs |= {"a", "b"} if r == "d" else {r}
+        return mnem + " " + ",".join(sorted(regs))
+    ops = ops.replace(">", "")             # MAME marca así el extendido forzado
+    ops = re.sub(r"(-?)\$([0-9a-f]+)", lambda m: str(int(m.group(1) + m.group(2), 16)), ops)
+    ops = re.sub(r"(^|[\[,#<])\+?0+(\d)", r"\1\2", ops)
+    return mnem + " " + ops

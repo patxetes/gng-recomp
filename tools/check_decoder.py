@@ -3,9 +3,13 @@ check_decoder.py - Comprueba nuestro decodificador 6809 (m6809.py) contra
 'unidasm', el desensamblador de MAME.
 
 Desensamblamos los mismos bytes "a lo bruto" (de principio a fin, sin
-distinguir código de datos) con los dos programas. Si nuestro decodificador
-está bien, ambos deben coincidir en el TAMAÑO y el MNEMÓNICO de cada
-instrucción en toda la ROM.
+distinguir código de datos) con los dos programas. Como así también se
+"decodifican" las zonas de datos, aparecen opcodes no documentados del 6809
+que unidasm acepta (xnc, xdeca, xhcf...) y nosotros no: eso NO es un fallo,
+porque el código real nunca los usa. Solo contamos como fallo una
+instrucción que nosotros damos por válida y unidasm decodifica distinta.
+
+La prueba definitiva es tools/check_trace.py (compara con código ejecutado).
 
     python3 tools/check_decoder.py roms/gngb.zip
 """
@@ -54,7 +58,7 @@ def run_unidasm(data, base):
 
 def check(name, data, base):
     ref = run_unidasm(data, base)
-    ok = bad = 0
+    ok = bad = undoc = 0
     shown = 0
     a = base
     end = base + len(data)
@@ -72,6 +76,9 @@ def check(name, data, base):
             (ins is None and rmnem in ("illegal", "?", "???", "db", "fcb"))
         if same_size and same_mnem:
             ok += 1
+        elif ins is None:
+            undoc += 1          # unidasm acepta un opcode no documentado: ignorado
+            size = rsize or 1
         else:
             bad += 1
             if shown < 15:
@@ -81,7 +88,7 @@ def check(name, data, base):
             if rsize and rsize != size:   # resincronizar siguiendo a unidasm
                 size = rsize
         a += size
-    print(f"{name}: {ok} instrucciones iguales, {bad} diferencias")
+    print(f"{name}: {ok} iguales, {bad} diferencias, {undoc} opcodes no documentados (ignorados)")
     return ok, bad
 
 

@@ -72,3 +72,8 @@ salvo los sprites en movimiento (por ese frame de retraso).
 - Usa muchísimo las tablas de saltos (`ldu #tabla` + `jmp [b,u]`); la tabla suele
   ir justo antes de la primera rutina a la que apunta.
 - Las animaciones son "guiones" de datos que se pasan en U (`ldu #datos` + `jmp rutina`).
+- Al arrancar, el juego copia una rutina de comprobación de ROM (checksum) desde
+  55d1 (banco 3) a la RAM en 1a00 y la ejecuta allí. Es el único código que corre
+  desde RAM: el recompilador tendrá que tratarlo aparte.
+- Nuestro decodificador coincide con MAME en las 8.106 instrucciones distintas
+  ejecutadas en la primera traza (demo + partida).

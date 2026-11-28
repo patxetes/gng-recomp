@@ -61,6 +61,7 @@ Si son iguales, nuestro "chip de vídeo" funciona.
 ```bash
 python3 tools/check_decoder.py roms/gngb.zip          # nuestro decodificador vs unidasm
 tools/trace_mame.sh                                   # juega con traza (lento, es normal)
+python3 tools/check_trace.py roms/gngb.zip out/trace_unique.log   # vs lo que ejecutó MAME
 python3 tools/dis_main.py roms/gngb.zip out/dis out/trace_unique.log
 ```
 

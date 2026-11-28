@@ -301,9 +301,12 @@ def norm_mnem(m):
 
 
 def read_trace(path, mem):
-    """Lee una traza de MAME ('PC: instrucción') y devuelve [(dir, banco)]."""
+    """Lee una traza de MAME ('PC: instrucción') y devuelve [(dir, banco)].
+    Para la ventana 4000-5fff, el banco es aquel cuya instrucción coincide
+    EXACTAMENTE (mnemónico y operandos) con la que escribió MAME."""
     import re
-    pat = re.compile(r"^\s*([0-9A-Fa-f]{4}):\s+(\S+)")
+    from m6809 import canon
+    pat = re.compile(r"^\s*([0-9A-Fa-f]{4}):\s+(.+?)\s*$")
     seen = set()
     seeds = []
     for line in open(path, errors="replace"):
@@ -311,7 +314,7 @@ def read_trace(path, mem):
         if not mt:
             continue
         addr = int(mt.group(1), 16)
-        mnem = norm_mnem(mt.group(2))
+        mnem = canon(mt.group(2))
         if (addr, mnem) in seen:
             continue
         seen.add((addr, mnem))
@@ -321,7 +324,7 @@ def read_trace(path, mem):
             # ¿En qué banco estaba? El que decodifique la misma instrucción
             for bank in range(NBANKS):
                 ins = decode(lambda a: mem.read(a, bank) or 0, addr)
-                if ins and norm_mnem(ins.mnem) == mnem:
+                if ins and canon(ins.text()) == mnem:
                     seeds.append((addr, bank))
     return seeds
 
@@ -377,8 +380,11 @@ def main():
     for (b, a), ins, val in an.bank_writes[:40]:
         lines.append(f"  {a:04x}: {ins.text():20s} banco = {val if val is not None else '¿?'}")
     lines.append("")
-    lines.append(f"Saltos a la ventana de banco (4000-5fff) sin saber el banco: {len(an.bank_unknown)}")
-    for t, src in sorted(an.bank_unknown.items())[:60]:
+    covered = {a for (b, a) in an.code if b is not None}
+    pending = {t: s for t, s in an.bank_unknown.items() if t not in covered}
+    lines.append(f"Saltos a la ventana de banco (4000-5fff) sin saber el banco: {len(pending)}"
+                 f" (otros {len(an.bank_unknown) - len(pending)} resueltos por la traza)")
+    for t, src in sorted(pending.items())[:60]:
         lines.append(f"  {t:04x}  desde {', '.join(sorted(src))}")
     lines.append("")
     lines.append(f"Tablas de saltos encontradas: {len(an.tables)}")
