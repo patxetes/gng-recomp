@@ -68,10 +68,29 @@ python3 tools/dis_main.py roms/gngb.zip out/dis out/trace_unique.log
 El resultado está en `out/dis/`: `fijo.asm`, `banco_N.asm` y `resumen.txt`.
 Las trazas se acumulan: cada sesión de `trace_mame.sh` suma código nuevo.
 
+## Jugar
+
+```bash
+make
+./build/gng
+```
+
+| Acción | Teclado | Mando |
+|---|---|---|
+| Moneda | 5 | Select/Back |
+| Empezar | 1 | Start |
+| Mover | flechas | cruceta o stick |
+| Disparar | Ctrl izq. o Z | X o B |
+| Saltar | Alt izq. o X | A |
+| Pausa / aspecto / reiniciar | P / F2 / F3 | |
+| Pantalla completa / salir | F11 / Esc | |
+
+Todavía sin sonido (fase 4).
+
 ## Fase 3: el juego recompilado
 
 ```bash
-make                                                  # genera build/gng_code.c y compila (tarda unos minutos)
+make                                                  # genera build/gng_code.c y compila
 ./build/gng_headless 900 out/rec_900.bin 2100 out/rec_2100.bin
 python3 tools/render_frame.py roms/gngb.zip out/rec_2100.bin
 ```
@@ -87,6 +106,12 @@ mkdir -p out/film
 python3 tools/film.py roms/gngb.zip out/film out/demo.gif
 ```
 
+Con un guion de pulsaciones (ver `tests/partida.txt`) se puede simular una partida:
+
+```bash
+./build/gng_headless --film 2200 4 out/play tests/partida.txt
+```
+
 - `tools/recomp.py`: traductor 6809 -> C (usa la traza si existe).
 - `src/cpu.h`: registros y ALU del 6809 (flags exactos).
 - `src/runtime.c`: la placa: memoria, bancos, entradas, vídeo, IRQ por frame.
@@ -98,5 +123,6 @@ python3 tools/film.py roms/gngb.zip out/film out/demo.gif
 - [x] Fase 1: paleta real desde MAME y renderizado de pantallas (texto + fondo + sprites)
 - [x] Fase 2: desensamblado del 6809 y mapa de código/datos (con trazas de MAME)
 - [~] Fase 3: recompilador 6809 → C (hecho: el modo demo funciona) y verificación instrucción a instrucción (pendiente)
-- [ ] Fase 4: sonido (Z80 + 2×YM2203) y frontend SDL2: jugable
+- [x] Frontend SDL2: jugable (sin sonido)
+- [ ] Fase 4: sonido (Z80 + 2×YM2203)
 - [ ] Fase 5: mejoras (panorámico, guardado, opciones...)

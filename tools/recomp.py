@@ -7,7 +7,8 @@ enorme con una etiqueta C por cada instrucción del juego.
 
     python3 tools/recomp.py roms/gngb.zip [out/trace_unique.log]
 
-También escribe build/maincpu.bin (la ROM del 6809 que carga el runtime).
+También escribe build/maincpu.bin (la ROM del 6809 que carga el runtime) y
+build/gfx.bin (los gráficos decodificados que usa src/video.c).
 Ninguno de los dos ficheros se sube al repositorio: se generan con TU ROM.
 
 Cómo se ejecuta:
@@ -385,10 +386,16 @@ def main():
     if len(sys.argv) not in (2, 3):
         print(__doc__)
         sys.exit(1)
-    rom = load_regions(sys.argv[1])["maincpu"]
+    regions = load_regions(sys.argv[1])
+    rom = regions["maincpu"]
     trace = sys.argv[2] if len(sys.argv) == 3 else None
     os.makedirs("build", exist_ok=True)
     open("build/maincpu.bin", "wb").write(rom)
+    # Gráficos ya decodificados (un byte por píxel) para src/video.c
+    from extract_gfx import decode_all
+    with open("build/gfx.bin", "wb") as f:
+        for g in decode_all(regions):
+            f.write(g.tobytes())
 
     code, an = collect_code(rom, trace)
     order = sorted(code, key=lambda k: ({None: -1, "ram": 99}.get(k[0], k[0]), k[1]))

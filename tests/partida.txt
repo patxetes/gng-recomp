@@ -1,0 +1,15 @@
+# Guion de prueba: moneda, empezar y jugar un poco en el cementerio
+# DESDE HASTA TECLAS
+1000 1010 c
+1100 1110 s
+1500 1700 r
+1520 1525 f
+1560 1565 f
+1600 1605 j
+1700 1760 rf
+1800 1806 rj
+1850 2100 r
+1900 1905 f
+1950 1955 f
+2000 2005 f
+2050 2055 rj
