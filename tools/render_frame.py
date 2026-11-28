@@ -6,7 +6,7 @@ Es nuestra primera implementación del "chip de vídeo" de la placa, escrita a
 partir del driver de MAME (gng.cpp, parte de vídeo). Si el PNG que genera es
 idéntico a la captura de MAME, hemos entendido bien el hardware gráfico.
 
-    python3 tools/render_frame.py roms/gnga.zip out/frame_000.bin [salida.png]
+    python3 tools/render_frame.py roms/gngb.zip out/frame_000.bin [salida.png]
 
 Orden de dibujo (de atrás a delante):
     1. Fondo (tiles 16x16 con scroll)
@@ -33,14 +33,29 @@ BASE_BG, BASE_SPR, BASE_FG = 0x00, 0x40, 0x80
 VISIBLE_Y = (16, 240)  # la pantalla visible son las líneas 16..239
 
 
+def decode_palette(raw):
+    """Paleta de la placa: 256 colores de 12 bits (formato RGBx_444 de MAME).
+    Byte en 0x3900+i = RRRRGGGG, byte en 0x3800+i = BBBBxxxx."""
+    base = np.frombuffer(raw[:256], np.uint8)
+    ext = np.frombuffer(raw[256:512], np.uint8)
+    r, g, b = ext >> 4, ext & 0x0F, base >> 4
+    return (np.stack([r, g, b], axis=1) * 17).astype(np.uint8)
+
+
 def load_frame(path):
     d = open(path, "rb").read()
-    if d[:4] != b"GNGF" or d[4] != 1:
-        raise SystemExit(f"{path} no es una captura válida (versión 1)")
-    pal = np.frombuffer(d[5:5 + 768], np.uint8).reshape(256, 3)
-    s = d[773:777]
+    if d[:4] != b"GNGF" or d[4] not in (1, 2):
+        raise SystemExit(f"{path} no es una captura válida")
+    if d[4] == 1:   # versión antigua: RGB ya convertido (con el verde perdido)
+        print("aviso: captura de la versión 1, los colores no serán correctos")
+        pal = np.frombuffer(d[5:5 + 768], np.uint8).reshape(256, 3)
+        p = 5 + 768
+    else:
+        pal = decode_palette(d[5:5 + 512])
+        p = 5 + 512
+    s = d[p:p + 4]
     scroll_x, scroll_y = s[0] | (s[1] << 8), s[2] | (s[3] << 8)
-    ram = d[777:777 + 0x3000]
+    ram = d[p + 4:p + 4 + 0x3000]
     return pal, scroll_x, scroll_y, ram
 
 

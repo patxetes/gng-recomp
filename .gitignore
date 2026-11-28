@@ -2,6 +2,7 @@
 roms/*
 !roms/README.md
 out/
+snap/
 *.zip
 *.bin
 

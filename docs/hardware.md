@@ -21,10 +21,17 @@ confirmarlo leyendo ese fichero antes de dar nada por bueno.
 | Fondo     | gg6–gg11       | 16×16  | 3          | 1024     | (opaco*)     |
 | Sprites   | gg12–gg17      | 16×16  | 4          | 1024 (768 usados) | color 15 |
 
-\* El fondo tiene un modo de prioridad que deja pasar sprites por delante/detrás. ⚠
+\* Tiles del fondo con el bit 3 del atributo: sus colores 0 y 6 quedan detrás
+de los sprites y el resto por delante (confirmado con capturas).
 
-La **paleta no está en ROM**: la CPU la escribe en RAM (0x3800-0x39ff), 256
-colores en formato RRRRGGGG / BBBBxxxx. ⚠
+La **paleta no está en ROM**: la CPU la escribe en RAM. 256 colores de 12 bits:
+byte en 0x3900+i = RRRRGGGG, byte en 0x3800+i = BBBBxxxx (confirmado con MAME).
+
+Los **sprites van con un frame de retraso**: en cada vblank la placa copia
+0x1e00-0x1fff a un búfer y dibuja desde él.
+
+El render de `tools/render_frame.py` coincide con MAME en todos los píxeles
+salvo los sprites en movimiento (por ese frame de retraso).
 
 ## Mapa de memoria de la CPU principal (6809) ⚠
 
@@ -54,3 +61,14 @@ colores en formato RRRRGGGG / BBBBxxxx. ⚠
 | c800          | Comando recibido del 6809 |
 | e000-e001     | YM2203 #1                 |
 | e002-e003     | YM2203 #2                 |
+
+## Programa principal (hallazgos del desensamblado)
+
+- RESET -> 6000. Inicializa sprites, VRAM y scroll, pone el banco 3 y salta a 54ff.
+- IRQ -> 65c4, una vez por frame: watchdog, contador de frames en $20, cambio de
+  banco y despacho por una tabla de saltos según el estado del juego ($02).
+- El resto de vectores (FIRQ, NMI, SWI) no se usan (apuntan a ffff).
+- El juego escribe en 3e00 los valores 0 a 4: confirma las 5 páginas de banco.
+- Usa muchísimo las tablas de saltos (`ldu #tabla` + `jmp [b,u]`); la tabla suele
+  ir justo antes de la primera rutina a la que apunta.
+- Las animaciones son "guiones" de datos que se pasan en U (`ldu #datos` + `jmp rutina`).

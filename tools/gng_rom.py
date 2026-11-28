@@ -1,23 +1,23 @@
 """
-gng_rom.py - Carga y verifica el set de ROMs 'gnga' (Ghosts'n Goblins, Capcom 1985)
-(En MAME 0.289 se llama 'gnga'; el 'gng' actual es otra revisión del programa)
+gng_rom.py - Carga y verifica el set de ROMs 'gngb' (Ghosts'n Goblins, Capcom 1985)
+(En MAME 0.289 se llama 'gngb'; el 'gng' actual es otra revisión del programa)
 y lo organiza en las mismas "regiones" que usa MAME (src/mame/capcom/gng.cpp).
 
 Uso como módulo:
     from gng_rom import load_regions
-    regions = load_regions("roms/gnga.zip")
+    regions = load_regions("roms/gngb.zip")
     regions["maincpu"]   # bytes, 0x18000
     regions["sprites"]   # bytes, 0x20000
 
 Uso como script (solo verifica):
-    python3 tools/gng_rom.py roms/gnga.zip
+    python3 tools/gng_rom.py roms/gngb.zip
 """
 import sys
 import zipfile
 import zlib
 
 # nombre -> (tamaño, crc32). Valores tomados del dump que tienes; coinciden
-# con los del set 'gnga' de MAME 0.289. Si algún CRC no cuadra, avisamos (no abortamos).
+# con los del set 'gngb' de MAME 0.289. Si algún CRC no cuadra, avisamos (no abortamos).
 ROMS = {
     "gg4.bin":  (0x4000, 0x66606beb),   # CPU principal 6809: 4000-7fff
     "gg3.bin":  (0x8000, 0x9e01c65e),   # CPU principal 6809: 8000-ffff

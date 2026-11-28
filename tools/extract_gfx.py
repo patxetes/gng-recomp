@@ -6,7 +6,7 @@ de cada "plano" en posiciones concretas de la ROM. Así sabemos exactamente
 cómo guarda la placa los gráficos, y este mismo código nos servirá después
 para el renderizador del port.
 
-    python3 tools/extract_gfx.py roms/gnga.zip out/
+    python3 tools/extract_gfx.py roms/gngb.zip out/
 
 Genera:
     out/chars.png    1024 caracteres 8x8   (2 bits/píxel, capa de texto)
