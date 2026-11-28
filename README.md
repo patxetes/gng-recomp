@@ -4,13 +4,14 @@ Port nativo para Linux del arcade **Ghosts'n Goblins** (Capcom, 1985) mediante
 recompilación estática del código 6809 a C, verificado contra MAME.
 
 Este repositorio **no contiene ROMs ni nada derivado de ellas**. Cada usuario
-aporta su propio `gng.zip` (set `gng` de MAME).
+aporta su propio volcado original con los chips `gg1`…`gg17` (en MAME 0.289
+ese set se llama **`gnga`**; el `gng` actual de MAME es una revisión posterior).
 
 ## Estructura
 
 ```
 gng-recomp/
-├── roms/      <- aquí va tu gng.zip (ignorado por git)
+├── roms/      <- aquí va tu gnga.zip (ignorado por git)
 ├── tools/     <- scripts Python: verificar ROM, extraer gráficos, recompilador...
 ├── mame/      <- scripts Lua para sacar trazas y datos de MAME
 ├── src/       <- el port en C (más adelante)
@@ -27,21 +28,32 @@ sudo pacman -S --needed git python python-numpy python-pillow gcc clang make mam
 Coloca la ROM y comprueba que está bien:
 
 ```bash
-cp ~/ruta/a/gng.zip roms/
-python3 tools/gng_rom.py roms/gng.zip
+cp ~/ruta/a/gnga.zip roms/
+python3 tools/gng_rom.py roms/gnga.zip
 ```
 
 Extrae los gráficos:
 
 ```bash
-python3 tools/extract_gfx.py roms/gng.zip out/
+python3 tools/extract_gfx.py roms/gnga.zip out/
 ```
 
 Comprueba que MAME arranca el juego con la misma ROM:
 
 ```bash
-mame gng -rompath roms
+mame gnga -rompath roms
 ```
+
+## Fase 1: capturar una pantalla en MAME y redibujarla
+
+```bash
+mame gnga -rompath roms -autoboot_script mame/dump_frame.lua
+# juega y pulsa Inicio (Home) en los momentos que quieras capturar
+python3 tools/render_frame.py roms/gnga.zip out/frame_000.bin
+```
+
+Compara `out/frame_000_render.png` con la captura de MAME en `snap/gnga/`.
+Si son iguales, nuestro "chip de vídeo" funciona.
 
 ## Hoja de ruta
 
