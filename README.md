@@ -68,11 +68,27 @@ python3 tools/dis_main.py roms/gngb.zip out/dis out/trace_unique.log
 El resultado está en `out/dis/`: `fijo.asm`, `banco_N.asm` y `resumen.txt`.
 Las trazas se acumulan: cada sesión de `trace_mame.sh` suma código nuevo.
 
+## Fase 3: el juego recompilado
+
+```bash
+make                                                  # genera build/gng_code.c y compila (tarda unos minutos)
+./build/gng_headless 900 out/rec_900.bin 2100 out/rec_2100.bin
+python3 tools/render_frame.py roms/gngb.zip out/rec_2100.bin
+```
+
+`gng_headless` ejecuta el juego recompilado sin pantalla ni sonido y guarda
+capturas en los frames que le pidas, en el mismo formato que las de MAME.
+
+- `tools/recomp.py`: traductor 6809 -> C (usa la traza si existe).
+- `src/cpu.h`: registros y ALU del 6809 (flags exactos).
+- `src/runtime.c`: la placa: memoria, bancos, entradas, vídeo, IRQ por frame.
+- `build/`: código generado a partir de TU ROM (no se sube a git).
+
 ## Hoja de ruta
 
 - [x] Fase 0: estructura del proyecto, verificación de ROM, extracción de gráficos
 - [x] Fase 1: paleta real desde MAME y renderizado de pantallas (texto + fondo + sprites)
-- [ ] Fase 2: desensamblado del 6809 y mapa de código/datos (con trazas de MAME)
-- [ ] Fase 3: recompilador 6809 → C y verificación instrucción a instrucción
+- [x] Fase 2: desensamblado del 6809 y mapa de código/datos (con trazas de MAME)
+- [~] Fase 3: recompilador 6809 → C (hecho: el modo demo funciona) y verificación instrucción a instrucción (pendiente)
 - [ ] Fase 4: sonido (Z80 + 2×YM2203) y frontend SDL2: jugable
 - [ ] Fase 5: mejoras (panorámico, guardado, opciones...)

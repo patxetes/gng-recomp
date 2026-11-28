@@ -25,7 +25,8 @@ confirmarlo leyendo ese fichero antes de dar nada por bueno.
 de los sprites y el resto por delante (confirmado con capturas).
 
 La **paleta no está en ROM**: la CPU la escribe en RAM. 256 colores de 12 bits:
-byte en 0x3900+i = RRRRGGGG, byte en 0x3800+i = BBBBxxxx (confirmado con MAME).
+byte en 0x3800+i = RRRRGGGG, byte en 0x3900+i = BBBBxxxx (confirmado con el código
+recompilado; MAME llama "palette" a la mitad de 0x3900 y "palette_ext" a la de 0x3800).
 
 Los **sprites van con un frame de retraso**: en cada vblank la placa copia
 0x1e00-0x1fff a un búfer y dibuja desde él.

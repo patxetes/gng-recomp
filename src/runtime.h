@@ -1,0 +1,31 @@
+#ifndef GNG_RUNTIME_H
+#define GNG_RUNTIME_H
+
+#include <stdint.h>
+
+/* 6 MHz de reloj de píxel, 384 x 262 por frame -> 59,64 Hz.
+   El 6809 va a 1,5 MHz: 1500000 / 59,637 = 25152 ciclos por frame. */
+#define CYCLES_PER_FRAME 25152
+
+typedef struct {
+    uint8_t ram[0x3000];        /* 0000-2fff: RAM, sprites y RAM de vídeo */
+    uint8_t palette[0x200];     /* 3800-39ff */
+    uint8_t sprite_buf[0x200];  /* copia de 1e00-1fff hecha en el vblank */
+    uint8_t scroll[4];          /* 3b08-3b0b */
+    uint8_t in_system, in_p1, in_p2, dsw1, dsw2;
+    uint8_t sound_latch;
+    uint32_t sound_writes;
+    int bank, flip;
+    uint32_t frame;
+} board_t;
+
+extern board_t board;
+
+void board_init(uint8_t *maincpu);
+void board_frame(void);
+int board_dump_frame(const char *path);
+
+/* build/gng_code.c (generado por tools/recomp.py) */
+void cpu_run(int32_t budget);
+
+#endif

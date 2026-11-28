@@ -35,7 +35,8 @@ VISIBLE_Y = (16, 240)  # la pantalla visible son las líneas 16..239
 
 def decode_palette(raw):
     """Paleta de la placa: 256 colores de 12 bits (formato RGBx_444 de MAME).
-    Byte en 0x3900+i = RRRRGGGG, byte en 0x3800+i = BBBBxxxx."""
+    En la captura van primero los bytes de 0x3900 (BBBBxxxx) y luego los de
+    0x3800 (RRRRGGGG). Confirmado con el código recompilado del juego."""
     base = np.frombuffer(raw[:256], np.uint8)
     ext = np.frombuffer(raw[256:512], np.uint8)
     r, g, b = ext >> 4, ext & 0x0F, base >> 4

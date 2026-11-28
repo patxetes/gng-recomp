@@ -10,7 +10,7 @@
 --   una captura de MAME en snap/gngb/ (para comparar con nuestro render)
 --
 -- Formato de frame_NNN.bin (versión 2):
---   "GNGF" (4) | versión (1) | paleta cruda 0x3800-0x39ff (512) | scroll bg (4) | RAM 0000-2fff (12288)
+--   "GNGF" (4) | versión (1) | paleta cruda 3900-39ff + 3800-38ff (512) | scroll bg (4) | RAM 0000-2fff (12288)
 
 local KEY    = "KEYCODE_HOME"   -- cámbiala aquí si te molesta
 local OUTDIR = "out"
@@ -32,7 +32,8 @@ gng_keep.scroll_tap = space:install_write_tap(0x3b08, 0x3b0b, "gng_scroll",
         scroll[(offset & 3) + 1] = data & 0xff
     end)
 
--- Paleta: guardamos los 512 bytes EN CRUDO (0x3800-0x38ff y 0x3900-0x39ff).
+-- Paleta: guardamos los 512 bytes EN CRUDO: primero 0x3900-0x39ff (BBBBxxxx,
+-- el "share" que MAME llama palette) y luego 0x3800-0x38ff (RRRRGGGG, palette_ext).
 -- La conversión a RGB la hace Python, así un error de formato se corrige allí
 -- sin tener que volver a capturar.
 local function palette_raw()
@@ -45,7 +46,8 @@ local function palette_raw()
     end)
     if ok and #out == 512 then return table.concat(out), "shares" end
     out = {}
-    for a = 0x3800, 0x39ff do out[#out + 1] = string.char(space:read_u8(a)) end
+    for a = 0x3900, 0x39ff do out[#out + 1] = string.char(space:read_u8(a)) end
+    for a = 0x3800, 0x38ff do out[#out + 1] = string.char(space:read_u8(a)) end
     return table.concat(out), "bus"
 end
 
