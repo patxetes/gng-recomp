@@ -1,0 +1,5 @@
+{
+  "files.exclude": { "**/__pycache__": true },
+  "python.analysis.extraPaths": ["tools"],
+  "files.associations": { "*.lua": "lua" }
+}

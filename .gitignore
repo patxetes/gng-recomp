@@ -1,0 +1,15 @@
+# ROMs y todo lo generado a partir de ellas: NUNCA al repositorio
+roms/*
+!roms/README.md
+out/
+*.zip
+*.bin
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Compilación
+build/
+*.o
