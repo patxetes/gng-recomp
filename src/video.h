@@ -6,10 +6,37 @@
 #define SCREEN_W 256
 #define SCREEN_H 224          /* líneas visibles 16..239 */
 
+/* Modo 16:9: 43 píxeles más a cada lado (342 de ancho = 16:9 con los píxeles
+   de un monitor arcade 4:3) */
+#define WIDE_MARGIN 43
+#define WIDE_W (SCREEN_W + 2 * WIDE_MARGIN)
+
 /* Carga build/gfx.bin (gráficos ya decodificados por tools/recomp.py) */
 int video_init(const char *gfx_path);
 
 /* Dibuja la pantalla actual de 'board' en fb (SCREEN_W x SCREEN_H, 0x00RRGGBB) */
 void video_render(uint32_t *fb);
+
+/* 16:9 ampliado. El juego solo dibuja el fondo que va a ver: cada columna
+   nueva de 16 píxeles justo antes de que entre por la derecha. Llevamos la
+   cuenta de qué columna del nivel hay en cada columna del mapa de vídeo, y
+   en los márgenes solo se enseña lo que es seguro (el resto, en negro).
+   video_wide_track() se llama al final de cada frame (board_frame). */
+void video_wide_track(void);
+/* Rellena los márgenes de out (WIDE_W x SCREEN_H): fondo y sprites si
+   extend y hay partida; si no, negro. No toca las 256 columnas del centro. */
+void video_render_margins(uint32_t *out, int extend);
+int video_wide_map_ok(void);            /* el mapa de la ROM coincide (margen derecho) */
+
+/* Escribe texto con la fuente de la propia ROM (códigos ASCII) en la
+   cuadrícula de 32x28 caracteres de 8x8 */
+void video_text(uint32_t *fb, int col, int row, const char *s, uint32_t rgb);
+
+/* UTF-8 para la fuente de la ROM: siguiente carácter como letra base en
+   mayúsculas (avanza *s) y la marca que lleva encima o debajo */
+enum { MARK_NONE, MARK_ACUTE, MARK_GRAVE, MARK_CIRC, MARK_DIAER, MARK_TILDE,
+       MARK_CEDIL, MARK_INVERT };
+int video_utf8_next(const char **s, int *mark);
+int video_text_len(const char *s);      /* en caracteres (no bytes) */
 
 #endif

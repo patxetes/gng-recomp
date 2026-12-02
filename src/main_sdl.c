@@ -9,7 +9,17 @@
  *   flechas         mover (arriba/abajo: escaleras y agacharse)
  *   Ctrl izq. o Z   disparar
  *   Alt izq. o X    saltar
+ *   Tab             menú de configuración (DIP switches, volumen, vídeo)
+ *   Solo con el modo depuración activado (Tab > Partida > Depuración):
+ *   F1              panel de depuración (nivel, vidas, tiempo...)
+ *   L / T           trucos: vidas infinitas / tiempo congelado
+ *   W               cambiar de arma en plena partida
+ *   G               modo dios (enemigos y disparos no hacen daño)
+ *   + / -           nivel en el que empezará la próxima partida
+ *   F5 / F7         guardar / cargar estado (out/estado_<versión>.sav)
+ *   Siempre:
  *   P               pausa
+ *   M               silenciar / activar el sonido
  *   F2              aspecto: 4:3 de monitor arcade / píxeles cuadrados
  *   F3              reiniciar la placa
  *   F11, Alt+Intro  pantalla completa
@@ -17,7 +27,10 @@
  *
  * Mando (SDL GameController, p. ej. Xbox/PlayStation):
  *   cruceta o stick izq. = mover, A = saltar, X o B = disparar,
- *   Start = empezar, Select/Back = moneda.
+ *   Start = empezar, Select/Back = moneda, botón central = menú.
+ *   En el menú: cruceta, A = cambiar, B = volver.
+ *
+ * La configuración se guarda en ~/.config/gng-recomp/gng.cfg
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,78 +41,297 @@
 #include "cpu.h"
 #include "runtime.h"
 #include "video.h"
+#include "sound.h"
+#include "debug.h"
+#include "config.h"
+#include "menu.h"
+#include "version.h"
+#include "transfer.h"
+#include "gamevars.h"
+#include "lang.h"
+#include "port_version.h"
+#include "input.h"
+#include "scores.h"
+#include "loading.h"
+#include "crt.h"
 
 #define FRAME_HZ 59.637
-#define STICK_DEADZONE 12000
 
-static uint8_t maincpu[0x18000];
-static uint32_t fb[SCREEN_W * SCREEN_H];
-static SDL_GameController *pad;
+static uint32_t fb[SCREEN_W * SCREEN_H], fb_clean[SCREEN_W * SCREEN_H];
+static uint32_t fb_wide[WIDE_W * SCREEN_H];     /* 16:9: márgenes + el centro */
+static SDL_Window *win;
+static SDL_AudioDeviceID audio;
+static int running = 1;
 
-/* Bits de los puertos de entrada (activos a nivel bajo en la placa) */
-enum { IN_RIGHT = 0x01, IN_LEFT = 0x02, IN_DOWN = 0x04, IN_UP = 0x08,
-       IN_FIRE = 0x10, IN_JUMP = 0x20 };
-enum { SYS_START1 = 0x01, SYS_START2 = 0x02, SYS_SERVICE = 0x20,
-       SYS_COIN1 = 0x40, SYS_COIN2 = 0x80 };
-
-static int load_file(const char *path, void *buf, size_t size) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return -1;
-    size_t n = fread(buf, 1, size, f);
-    fclose(f);
-    return n == size ? 0 : -1;
+/* Reiniciar la placa (o cargar un estado) deja los DIP de MAME: poner los nuestros */
+static void apply_dips(void) {
+    board.dsw1 = cfg.dsw1;
+    board.dsw2 = cfg.dsw2;
 }
 
-static void open_pad(void) {
-    for (int i = 0; i < SDL_NumJoysticks() && !pad; i++)
-        if (SDL_IsGameController(i)) {
-            pad = SDL_GameControllerOpen(i);
-            if (pad) printf("Mando: %s\n", SDL_GameControllerName(pad));
-        }
+static void reset_board(void) {
+    scores_abort();
+    version_reset();
+    apply_dips();
 }
 
-static void read_inputs(void) {
-    const Uint8 *k = SDL_GetKeyboardState(NULL);
-    uint8_t p1 = 0, sys = 0;
+/* Fichero de estado (F5/F7): uno por versión */
+static const char *state_path(void) {
+    static char p[600];
+    snprintf(p, sizeof p, "%s/estado_%s.sav", config_dir(), version_cur()->id);
+    return p;
+}
 
-    if (k[SDL_SCANCODE_RIGHT]) p1 |= IN_RIGHT;
-    if (k[SDL_SCANCODE_LEFT]) p1 |= IN_LEFT;
-    if (k[SDL_SCANCODE_DOWN]) p1 |= IN_DOWN;
-    if (k[SDL_SCANCODE_UP]) p1 |= IN_UP;
-    if (k[SDL_SCANCODE_LCTRL] || k[SDL_SCANCODE_Z]) p1 |= IN_FIRE;
-    if (k[SDL_SCANCODE_LALT] || k[SDL_SCANCODE_X]) p1 |= IN_JUMP;
-    if (k[SDL_SCANCODE_1]) sys |= SYS_START1;
-    if (k[SDL_SCANCODE_2]) sys |= SYS_START2;
-    if (k[SDL_SCANCODE_5]) sys |= SYS_COIN1;
-    if (k[SDL_SCANCODE_6]) sys |= SYS_COIN2;
-    if (k[SDL_SCANCODE_9]) sys |= SYS_SERVICE;
+static void set_title(void) {
+    char t[160];
+    snprintf(t, sizeof t, "%s - %s", tr(TXT_WINDOW_TITLE), version_cur()->id);
+    SDL_SetWindowTitle(win, t);
+}
 
-    if (pad) {
-        Sint16 ax = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX);
-        Sint16 ay = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY);
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || ax > STICK_DEADZONE) p1 |= IN_RIGHT;
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT) || ax < -STICK_DEADZONE) p1 |= IN_LEFT;
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN) || ay > STICK_DEADZONE) p1 |= IN_DOWN;
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_UP) || ay < -STICK_DEADZONE) p1 |= IN_UP;
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_A)) p1 |= IN_JUMP;
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_X) ||
-            SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_B)) p1 |= IN_FIRE;
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_START)) sys |= SYS_START1;
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_BACK)) sys |= SYS_COIN1;
+/* Sin modo depuración: como la máquina original, sin trucos ni panel */
+static void debug_off(void) {
+    dbg.panel = dbg.inf_lives = dbg.freeze_time = dbg.god = 0;
+    dbg.start_level = 0;
+    dbg.weapon_req = -1;
+}
+
+static void set_cpu_speed(void) {
+    cpu_cycles_frame = cfg.fast_cpu ? 2 * CYCLES_PER_FRAME : CYCLES_PER_FRAME;
+}
+
+/* Después de cargar otra versión (desde el menú o al seguir la partida en ella) */
+static void version_loaded(void) {
+    apply_dips();
+    set_title();
+    snprintf(cfg.version, sizeof cfg.version, "%s", version_cur()->id);
+}
+
+static void load_version(int idx) {
+    scores_abort();
+    if (version_select(gng_versions[idx].id) < 0) { running = 0; return; }
+    version_loaded();
+}
+
+static int version_by_id(const char *id) {
+    for (int i = 0; i < gng_nversions; i++)
+        if (!strcmp(gng_versions[i].id, id)) return i;
+    return 0;
+}
+
+/* Pantalla de carga: src/loading.c */
+#define BOOT_FRAMES 340         /* lo que dura el test de arranque (gngb) */
+static void draw_loading(uint32_t *out, const char *line, int progress) {
+    loading_draw(out, line, progress, SDL_GetTicks(), cfg.wide);
+}
+
+static int frame_is_black(const uint32_t *f) {
+    for (int i = 0; i < SCREEN_W * SCREEN_H; i++) if (f[i]) return 0;
+    return 1;
+}
+
+/* Sonido del frame a la cola de SDL (con volumen y silencio) */
+static void queue_audio(void) {
+    static int16_t snd[2 * 2048];       /* estéreo intercalado */
+    int n = sound_fetch(snd, 2048);
+    if (!audio) return;
+    if (cfg.mute) memset(snd, 0, (size_t)n * 2 * sizeof(int16_t));
+    else if (cfg.volume < 100)
+        for (int i = 0; i < 2 * n; i++) snd[i] = (int16_t)(snd[i] * cfg.volume / 100);
+    /* No dejar que la cola pase de ~100 ms (evita retraso acumulado) */
+    if (SDL_GetQueuedAudioSize(audio) < SOUND_RATE / 10 * 2 * sizeof(int16_t))
+        SDL_QueueAudio(audio, snd, (Uint32)(n * 2 * sizeof(int16_t)));
+}
+
+/* Lo que hay que hacer tras una tecla del menú */
+static void menu_result(int r) {
+    apply_dips();       /* los DIP valen al momento */
+    if (r & MENU_CPU) set_cpu_speed();
+    if (r & MENU_SOUND) sound_set_output(cfg.stereo, cfg.hq_sound);
+    if (r & MENU_LANGUAGE) set_title();
+    if (r & MENU_VERSION) {
+        int target = version_by_id(cfg.version);
+        if (target == version_index()) {
+            transfer_cancel();
+            debug_message(tr(TXT_MSG_SWITCH_CANCELLED));
+        } else if (transfer_request(target)) {
+            debug_message(tr(TXT_MSG_SWITCH_PENDING));
+        } else load_version(target);
+    } else if (r & MENU_RESET) {
+        /* con un cambio pendiente, reiniciar arranca ya la versión elegida */
+        int p = transfer_pending();
+        transfer_cancel();
+        if (p >= 0) load_version(p);
+        else reset_board();
     }
-    /* Izquierda+derecha o arriba+abajo a la vez no existen en un joystick real */
-    if ((p1 & (IN_LEFT | IN_RIGHT)) == (IN_LEFT | IN_RIGHT)) p1 &= ~(IN_LEFT | IN_RIGHT);
-    if ((p1 & (IN_UP | IN_DOWN)) == (IN_UP | IN_DOWN)) p1 &= ~(IN_UP | IN_DOWN);
-
-    board.in_p1 = (uint8_t)~p1;
-    board.in_p2 = 0xFF;
-    board.in_system = (uint8_t)~sys;
+    if (r & MENU_CTRL_DEFAULT) input_reset_player(menu_ctrl_player());
+    if (r & MENU_CONTROLS) input_save();
+    if ((r & MENU_DEBUG) && !cfg.debug) debug_off();
+    if (r & MENU_VIDEO)
+        SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    if (r & MENU_CLOSED) config_save();
+    if (r & MENU_QUIT) running = 0;
 }
 
-static SDL_Rect fit_rect(SDL_Renderer *r, int aspect43) {
+static int menu_key_from_event(const SDL_Event *e) {
+    if (e->type == SDL_KEYDOWN) {
+        switch (e->key.keysym.scancode) {
+        case SDL_SCANCODE_UP: return MK_UP;
+        case SDL_SCANCODE_DOWN: return MK_DOWN;
+        case SDL_SCANCODE_LEFT: return MK_LEFT;
+        case SDL_SCANCODE_RIGHT: return MK_RIGHT;
+        case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER:
+        case SDL_SCANCODE_SPACE: return MK_OK;
+        case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: return MK_BACK;
+        case SDL_SCANCODE_TAB: return MK_CLOSE;
+        case SDL_SCANCODE_R: return MK_FACTORY;
+        default: return -1;
+        }
+    }
+    switch (e->cbutton.button) {
+    case SDL_CONTROLLER_BUTTON_DPAD_UP: return MK_UP;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return MK_DOWN;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return MK_LEFT;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return MK_RIGHT;
+    case SDL_CONTROLLER_BUTTON_A: return MK_OK;
+    case SDL_CONTROLLER_BUTTON_B: return MK_BACK;
+    case SDL_CONTROLLER_BUTTON_Y: return MK_FACTORY;
+    case SDL_CONTROLLER_BUTTON_START: case SDL_CONTROLLER_BUTTON_GUIDE:
+    case SDL_CONTROLLER_BUTTON_MISC1: return MK_CLOSE;
+    default: return -1;
+    }
+}
+
+/* Aviso en pantalla al cambiar formato, aspecto o silencio (por tecla o menú) */
+static void video_message(void) {
+    static int last_wide = -1, last_aspect = -1, last_mute = -1;
+    char m[128];
+    if (last_wide >= 0 && cfg.wide != last_wide) {
+        snprintf(m, sizeof m, tr(TXT_MSG_FORMAT), tr(cfg.wide ? TXT_FMT_WIDE : TXT_FMT_43));
+        debug_message(m);
+    } else if (last_aspect >= 0 && cfg.aspect43 != last_aspect) {
+        snprintf(m, sizeof m, tr(TXT_MSG_ASPECT), tr(cfg.aspect43 ? TXT_ASPECT_43 : TXT_ASPECT_SQUARE));
+        debug_message(m);
+    } else if (last_mute >= 0 && cfg.mute != last_mute) {
+        snprintf(m, sizeof m, tr(TXT_MSG_MUTE), tr(cfg.mute ? TXT_YES : TXT_NO));
+        debug_message(m);
+    }
+    last_wide = cfg.wide;
+    last_aspect = cfg.aspect43;
+    last_mute = cfg.mute;
+}
+
+/* Proporción de la imagen en pantalla según formato y aspecto */
+static double display_aspect(int wide, int aspect43) {
+    double base = aspect43 ? 4.0 / 3.0 : (double)SCREEN_W / SCREEN_H;
+    return base * (wide ? WIDE_W : SCREEN_W) / SCREEN_W;
+}
+
+/* Al cambiar de 4:3 a 16:9 (o el aspecto), la ventana se ensancha o se
+   estrecha para que el juego conserve su tamaño. No se toca en pantalla
+   completa ni con la ventana maximizada. */
+static void fit_window(void) {
+    static int last_wide = -1, last_aspect = -1;
+    if (last_wide < 0) { last_wide = cfg.wide; last_aspect = cfg.aspect43; return; }
+    if (cfg.wide == last_wide && cfg.aspect43 == last_aspect) return;
+    double old_a = display_aspect(last_wide, last_aspect);
+    double new_a = display_aspect(cfg.wide, cfg.aspect43);
+    last_wide = cfg.wide;
+    last_aspect = cfg.aspect43;
+    Uint32 flags = SDL_GetWindowFlags(win);
+    if (flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_MAXIMIZED)) return;
+    int w, h, x, y;
+    SDL_GetWindowSize(win, &w, &h);
+    SDL_GetWindowPosition(win, &x, &y);
+    /* tamaño actual del juego dentro de la ventana; lo que sobra se respeta */
+    int gh = (int)(w / old_a) < h ? (int)(w / old_a) : h;
+    int gw = (int)(gh * old_a + 0.5);
+    int nw = w - gw + (int)(gh * new_a + 0.5);
+    SDL_Rect area;
+    if (SDL_GetDisplayUsableBounds(SDL_GetWindowDisplayIndex(win), &area) == 0) {
+        if (nw > area.w) nw = area.w;
+        int nx = x - (nw - w) / 2;               /* que crezca hacia los dos lados */
+        if (nx + nw > area.x + area.w) nx = area.x + area.w - nw;
+        if (nx < area.x) nx = area.x;
+        SDL_SetWindowSize(win, nw, h);
+        SDL_SetWindowPosition(win, nx, y);
+    } else {
+        SDL_SetWindowSize(win, nw, h);
+    }
+}
+
+static void toggle(int *flag, int what) {
+    *flag = !*flag;
+    char m[128];
+    snprintf(m, sizeof m, tr(TXT_MSG_TOGGLE), tr(what), tr(*flag ? TXT_YES : TXT_NO));
+    debug_message(m);
+}
+
+/* Teclas fuera del menú. Las de depuración solo con el modo depuración. */
+static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
+    SDL_Scancode sc = k->keysym.scancode;
+    SDL_Keycode sym = k->keysym.sym;
+    int plus = sym == SDLK_PLUS || sym == SDLK_KP_PLUS || sc == SDL_SCANCODE_PAGEUP;
+    int minus = sym == SDLK_MINUS || sym == SDLK_KP_MINUS || sc == SDL_SCANCODE_PAGEDOWN;
+
+    if (sc == SDL_SCANCODE_ESCAPE) running = 0;
+    else if (sc == SDL_SCANCODE_TAB) menu_open();
+    else if (sc == SDL_SCANCODE_P) *paused = !*paused;
+    else if (sc == SDL_SCANCODE_F2) cfg.aspect43 = !cfg.aspect43;
+    else if (sc == SDL_SCANCODE_F4) cfg.wide = !cfg.wide;
+    else if (sc == SDL_SCANCODE_F3) reset_board();
+    else if (sc == SDL_SCANCODE_M) cfg.mute = !cfg.mute;
+    else if (sc == SDL_SCANCODE_F11 || (sc == SDL_SCANCODE_RETURN && (k->keysym.mod & KMOD_ALT))) {
+        cfg.fullscreen = !cfg.fullscreen;
+        SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    }
+    else if (!cfg.debug) return;
+    /* las letras de depuración no cuentan si la tecla es de un jugador */
+    else if (input_key_bound(sc) && sc != SDL_SCANCODE_F1 && sc != SDL_SCANCODE_F5 && sc != SDL_SCANCODE_F7) return;
+    else if (sc == SDL_SCANCODE_F1) dbg.panel = !dbg.panel;
+    else if (sc == SDL_SCANCODE_L) toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES);
+    else if (sc == SDL_SCANCODE_T) toggle(&dbg.freeze_time, TXT_MSG_FREEZE);
+    else if (sc == SDL_SCANCODE_G) toggle(&dbg.god, TXT_MSG_GOD);
+    else if (sc == SDL_SCANCODE_W) {
+        dbg.weapon_req = (board.ram[RAM_WEAPON] + 1) % NUM_WEAPONS;
+        scores_flag(SCORE_TRICKS);
+    }
+    else if (sc == SDL_SCANCODE_F5) debug_save_state(state_path());
+    else if (sc == SDL_SCANCODE_F7) { debug_load_state(state_path()); apply_dips(); scores_flag(SCORE_TRICKS); }
+    else if (plus || minus) {
+        dbg.start_level = (dbg.start_level + (plus ? 1 : NUM_LEVELS - 1)) % NUM_LEVELS;
+        char m[128];
+        snprintf(m, sizeof m, tr(TXT_MSG_NEXT_LEVEL), dbg.start_level + 1);
+        debug_message(m);
+    }
+}
+
+/* Arrancando otra versión para seguir la partida: a toda velocidad, sin
+   sonido y con la pantalla de carga */
+static void transfer_frames(void) {
+    for (int k = 0; k < 40 && transfer_busy(); k++) {
+        transfer_inputs();
+        board_frame();
+        debug_after_frame();
+        transfer_after_frame();
+        scores_frame(0, 1);
+        static int16_t drop[2 * 2048];
+        while (sound_fetch(drop, 2048) == 2048) {}
+    }
+    if (transfer_busy()) {
+        draw_loading(fb_clean, tr_version_name(version_index()), transfer_progress());
+    } else {
+        version_loaded();
+        video_render(fb_clean);
+        loading_off();
+    }
+}
+
+static SDL_Rect fit_rect(SDL_Renderer *r, int aspect43, int width) {
     int w, h;
     SDL_GetRendererOutputSize(r, &w, &h);
-    double target = aspect43 ? 4.0 / 3.0 : (double)SCREEN_W / SCREEN_H;
+    /* el ancho de un píxel no cambia con el formato: 16:9 es la imagen de
+       4:3 con WIDE_MARGIN píxeles más a cada lado */
+    double target = display_aspect(width != SCREEN_W, aspect43);
     SDL_Rect d;
     if ((double)w / h > target) { d.h = h; d.w = (int)(h * target + 0.5); }
     else { d.w = w; d.h = (int)(w / target + 0.5); }
@@ -108,72 +340,189 @@ static SDL_Rect fit_rect(SDL_Renderer *r, int aspect43) {
     return d;
 }
 
+/* Scanlines: oscurece la mitad inferior de cada línea original de la imagen.
+   Solo tiene sentido si cada línea ocupa al menos 2 píxeles de pantalla. */
+static void draw_scanlines(SDL_Renderer *r, SDL_Rect dst, int level) {
+    if (dst.h < SCREEN_H * 2) return;
+    static SDL_Rect rects[SCREEN_H];
+    for (int i = 0; i < SCREEN_H; i++) {
+        int y0 = dst.y + i * dst.h / SCREEN_H;
+        int y1 = dst.y + (i + 1) * dst.h / SCREEN_H;
+        int dark = (y1 - y0) / 2;
+        rects[i] = (SDL_Rect){ dst.x, y1 - dark, dst.w, dark };
+    }
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, level == 1 ? 80 : 160);
+    SDL_RenderFillRects(r, rects, SCREEN_H);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+}
+
+/* CRT: la imagen se genera ya al tamaño de pantalla, con una altura
+   múltiplo de 224 para que las líneas y la máscara salgan regulares */
+static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int sw) {
+    static SDL_Texture *t;
+    static uint32_t *buf;
+    static int tw, th;
+    int h = dst.h >= SCREEN_H * 2 ? dst.h / SCREEN_H * SCREEN_H : dst.h;
+    int w = (int)((double)dst.w * h / dst.h + 0.5);
+    if (w != tw || h != th || !t) {
+        if (t) SDL_DestroyTexture(t);
+        free(buf);
+        t = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+        buf = malloc(sizeof *buf * (size_t)w * h);
+        tw = w; th = h;
+        if (!t || !buf) { tw = th = 0; return; }
+    }
+    crt_render(src, sw, SCREEN_H, buf, w, h, cfg.scanlines, cfg.crt, cfg.crt_curve);
+    SDL_UpdateTexture(t, NULL, buf, w * (int)sizeof(uint32_t));
+    SDL_Rect d = { dst.x + (dst.w - w) / 2, dst.y + (dst.h - h) / 2, w, h };
+    SDL_RenderCopy(r, t, NULL, &d);
+}
+
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
-    if (load_file("build/maincpu.bin", maincpu, sizeof maincpu) || video_init("build/gfx.bin")) {
-        fprintf(stderr, "Faltan build/maincpu.bin o build/gfx.bin: ejecuta 'make' desde la raíz del proyecto.\n");
-        return 1;
-    }
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
+    printf("gng-recomp %s\n  %s\n", PORT_VERSION, PORT_NOTES);
+    int have_cfg = config_load() == 0;
+    /* Idioma: el de la configuración o, la primera vez, el del sistema */
+    if (!cfg.language[0] || lang_select(cfg.language) < 0) {
+        snprintf(cfg.language, sizeof cfg.language, "%s", lang_default());
+        lang_select(cfg.language);
+    }
+    if (have_cfg) { printf(tr(TXT_C_CONFIG), config_path()); putchar('\n'); }
+    printf(tr(TXT_C_LANGUAGE), lang_name(lang_current()), lang_dir() ? lang_dir() : "-");
+    putchar('\n');
+    input_load();
+    input_save();               /* para que el fichero muestre los controles en uso */
+    menu_binding_text = input_binding_text;
+    scores_init(config_dir());
+    if (version_select(cfg.version) < 0) return 1;
+    snprintf(cfg.version, sizeof cfg.version, "%s", version_cur()->id);
+    printf(tr(TXT_C_VERSION), version_cur()->id, tr_version_desc(version_index()));
+    putchar('\n');
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");    /* píxeles nítidos */
-    SDL_Window *win = SDL_CreateWindow("Ghosts'n Goblins (recompilado)",
+    win = SDL_CreateWindow(tr(TXT_WINDOW_TITLE),
                                        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                       SCREEN_H * 4 * 4 / 3, SCREEN_H * 4,
-                                       SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+                                       SCREEN_H * 4 * 4 / 3 * (cfg.wide ? WIDE_W : SCREEN_W) / SCREEN_W, SCREEN_H * 4,
+                                       SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI |
+                                       (cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     SDL_Renderer *ren = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED) : NULL;
     SDL_Texture *tex = ren ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
                                                SDL_TEXTUREACCESS_STREAMING, SCREEN_W, SCREEN_H) : NULL;
-    if (!tex) {
+    SDL_Texture *tex_wide = tex ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
+                                                    SDL_TEXTUREACCESS_STREAMING, WIDE_W, SCREEN_H) : NULL;
+    if (!tex || !tex_wide) {
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    open_pad();
+    input_open_pads();
 
-    board_init(maincpu);
-    int running = 1, paused = 0, aspect43 = 1, fullscreen = 0;
+    /* Audio: 48 kHz, 16 bits, estéreo (en modo MONO los dos canales son
+       iguales). Cada frame encolamos lo que ha generado la placa (~805 pares). */
+    SDL_AudioSpec want, have;
+    SDL_zero(want);
+    want.freq = SOUND_RATE;
+    want.format = AUDIO_S16SYS;
+    want.channels = 2;
+    want.samples = 512;
+    audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+    if (!audio) { fprintf(stderr, tr(TXT_C_NO_AUDIO), SDL_GetError()); fputc('\n', stderr); }
+    else SDL_PauseAudioDevice(audio, 0);
+    apply_dips();
+    set_cpu_speed();
+    sound_set_output(cfg.stereo, cfg.hq_sound);
+    set_title();
+    if (!cfg.debug) debug_off();
+    int paused = 0;
     const Uint64 freq = SDL_GetPerformanceFrequency();
     const double frame_ticks = freq / FRAME_HZ;
     double next = (double)SDL_GetPerformanceCounter();
 
-    printf("Monedas: 5   Empezar: 1   Mover: flechas   Disparar: Ctrl/Z   Saltar: Alt/X\n");
-    printf("P pausa, F2 aspecto, F3 reiniciar, F11 pantalla completa, Esc salir\n");
+    puts(tr(TXT_C_HELP_1));
+    puts(tr(TXT_C_HELP_2));
+    puts(tr(TXT_C_HELP_3));
+    puts(tr(TXT_C_HELP_4));
 
     while (running) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            int cp, ca;
             if (e.type == SDL_QUIT) running = 0;
-            else if (e.type == SDL_CONTROLLERDEVICEADDED && !pad) open_pad();
-            else if (e.type == SDL_CONTROLLERDEVICEREMOVED && pad) {
-                SDL_GameControllerClose(pad);
-                pad = NULL;
-                open_pad();
-            } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
-                SDL_Scancode sc = e.key.keysym.scancode;
-                if (sc == SDL_SCANCODE_ESCAPE) running = 0;
-                else if (sc == SDL_SCANCODE_P) paused = !paused;
-                else if (sc == SDL_SCANCODE_F2) aspect43 = !aspect43;
-                else if (sc == SDL_SCANCODE_F3) board_init(maincpu);
-                else if (sc == SDL_SCANCODE_F11 ||
-                         (sc == SDL_SCANCODE_RETURN && (e.key.keysym.mod & KMOD_ALT))) {
-                    fullscreen = !fullscreen;
-                    SDL_SetWindowFullscreen(win, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-                }
+            else if (input_device_event(&e)) {}
+            else if (menu_visible && menu_capturing(&cp, &ca) &&
+                     (e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN)) {
+                /* página de controles: esta tecla o botón es la nueva asignación */
+                if (input_capture(cp, ca, &e)) { menu_capture_done(); input_save(); }
+            }
+            else if (menu_visible && (e.type == SDL_CONTROLLERBUTTONDOWN ||
+                                      (e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_F11))) {
+                /* Con el menú abierto las teclas y botones son para él */
+                int k = menu_key_from_event(&e);
+                if (k >= 0) menu_result(menu_key(k));
+            }
+            else if (e.type == SDL_CONTROLLERBUTTONDOWN) {
+                if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE ||
+                    e.cbutton.button == SDL_CONTROLLER_BUTTON_MISC1) menu_open();
+                else input_press_event(&e);         /* moneda, empezar */
+            }
+            else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
+                if (!input_press_event(&e)) handle_key(&e.key, &paused);
             }
         }
 
-        if (!paused) {
-            read_inputs();
+        if (!paused && !menu_visible && transfer_busy()) {
+            transfer_frames();
+        } else if (!paused && !menu_visible) {
+            wide_objects = cfg.wide && !cfg.wide_original;
+            input_read();
             board_frame();
-            video_render(fb);
+            debug_after_frame();
+            if (transfer_after_frame()) version_loaded();   /* cambio de versión normal */
+            scores_frame(cfg.fast_cpu, 0);     /* en silencio */
+            video_render(fb_clean);
+            loading_off();
+            /* test de arranque de la placa: pantalla de carga en vez de negro */
+            if (board.frame < BOOT_FRAMES + 200 && frame_is_black(fb_clean))
+                draw_loading(fb_clean, tr_version_name(version_index()), (int)board.frame * 100 / BOOT_FRAMES);
+            queue_audio();
+        }
+        fit_window();
+        if (!menu_visible) video_message();
+        /* La imagen del juego + el panel encima (también en pausa) */
+        memcpy(fb, fb_clean, sizeof fb);
+        debug_draw(fb);
+        menu_draw(fb);
+        int width = SCREEN_W;
+        if (cfg.wide) {
+            /* 16:9: el centro es la imagen de siempre (con menú y avisos);
+               los márgenes, más escenario (o negro donde no se sabe) */
+            width = WIDE_W;
+            video_render_margins(fb_wide, !transfer_busy());
+            loading_margins(fb_wide);       /* fondo de carga en los márgenes */
+            for (int y = 0; y < SCREEN_H; y++) {
+                uint32_t *row = fb_wide + y * WIDE_W;
+                memcpy(row + WIDE_MARGIN, fb + y * SCREEN_W, SCREEN_W * sizeof(uint32_t));
+                if (menu_visible)           /* oscurecidos como el juego */
+                    for (int x = 0; x < WIDE_MARGIN; x++) {
+                        row[x] = (row[x] >> 3) & 0x1F1F1F;
+                        row[WIDE_MARGIN + SCREEN_W + x] = (row[WIDE_MARGIN + SCREEN_W + x] >> 3) & 0x1F1F1F;
+                    }
+            }
+            SDL_UpdateTexture(tex_wide, NULL, fb_wide, WIDE_W * sizeof(uint32_t));
+        } else {
             SDL_UpdateTexture(tex, NULL, fb, SCREEN_W * sizeof(uint32_t));
         }
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         SDL_RenderClear(ren);
-        SDL_Rect dst = fit_rect(ren, aspect43);
-        SDL_RenderCopy(ren, tex, NULL, &dst);
+        SDL_Rect dst = fit_rect(ren, cfg.aspect43, width);
+        if (cfg.crt || cfg.crt_curve) present_crt(ren, dst, cfg.wide ? fb_wide : fb, width);
+        else {
+            SDL_RenderCopy(ren, cfg.wide ? tex_wide : tex, NULL, &dst);
+            if (cfg.scanlines) draw_scanlines(ren, dst, cfg.scanlines);
+        }
         SDL_RenderPresent(ren);
 
         /* Mantener los 59,637 frames por segundo de la placa */
@@ -188,8 +537,11 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (pad) SDL_GameControllerClose(pad);
+    config_save();      /* F2, M, F11... también se recuerdan */
+    if (audio) SDL_CloseAudioDevice(audio);
+    input_close_pads();
     SDL_DestroyTexture(tex);
+    SDL_DestroyTexture(tex_wide);
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     SDL_Quit();

@@ -105,6 +105,8 @@ class Idx:
     acc: str = ""        # a/b/d para kind == "acc"
     indirect: bool = False
     size: int = 1        # bytes que ocupa (postbyte + extensión)
+    short5: bool = False  # desplazamiento de 5 bits dentro del postbyte (1 ciclo extra;
+                          # ",R" sin desplazamiento no cuesta nada)
 
     def text(self, next_pc):
         if self.kind == "off":
@@ -130,7 +132,7 @@ def decode_idx(read, a):
     pb = read(a)
     reg = IDX_REGS[(pb >> 5) & 3]
     if not pb & 0x80:
-        return Idx("off", reg, s8((pb & 0x1F) << 3) >> 3, size=1)
+        return Idx("off", reg, s8((pb & 0x1F) << 3) >> 3, size=1, short5=True)
     ind = bool(pb & 0x10)
     lo = pb & 0x0F
     if lo in (0x0, 0x2) and ind:

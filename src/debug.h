@@ -1,0 +1,29 @@
+#ifndef GNG_DEBUG_H
+#define GNG_DEBUG_H
+
+#include <stdint.h>
+
+typedef struct {
+    int panel;          /* panel F1 visible */
+    int inf_lives;      /* vidas infinitas */
+    int freeze_time;    /* tiempo congelado */
+    int god;            /* modo dios: los enemigos y sus disparos no hacen daño */
+    int start_level;    /* nivel con el que empieza la próxima partida (0 = el primero) */
+    int weapon_req;     /* arma pedida (-1 = ninguna): se aplica en el siguiente frame */
+    int force_weapon;   /* (pruebas) arma fijada durante toda la partida, -1 = no */
+} debug_t;
+
+extern debug_t dbg;
+
+#include "gamevars.h"
+
+void debug_after_frame(void);           /* aplica trucos y selector de nivel */
+void debug_draw(uint32_t *fb);          /* panel y mensajes sobre la imagen */
+void debug_message(const char *msg);    /* mensaje en pantalla durante ~2 s */
+void debug_push_command(uint16_t cmd);
+extern int wide_objects;                 /* 16:9: objetos visibles en los márgenes */  /* encolar una orden del juego (0800 icono del arma, 0c00 marcador) */
+const char *debug_weapon_name(int w);
+int debug_save_state(const char *path);
+int debug_load_state(const char *path);
+
+#endif

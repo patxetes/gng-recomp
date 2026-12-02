@@ -4,6 +4,18 @@
  *   build/gng_headless N salida.bin [N2 salida2.bin ...]
  *   build/gng_headless --film HASTA CADA carpeta [guion.txt]
  *   build/gng_headless --render captura.bin salida.ppm   (prueba de src/video.c)
+ *   build/gng_headless --wav HASTA salida.wav [guion.txt]  (graba el sonido)
+ *   ... --latch comandos.txt   (al final: inyecta comandos de sonido, "FRAME HEX")
+ *   ... --nivel N               (al final: la partida empieza en el nivel N)
+ * Modo --ramframes DESDE HASTA salida.bin [guion]: RAM 0000-1fff en cada
+ * vblank, para comparar con mame/ram_frames.lua (tools/compare_ram_frames.py).
+ * Modo --ciclos HASTA salida.txt [guion]: registros del 6809 al final de cada
+ * frame, para comparar con mame/ciclos.lua (tools/compare_ciclos.py).
+ *   ... --version ID            (en cualquier sitio: gngb, gngt, makaimurg, gngbl...)
+ *   ... --salida M --hq        (en cualquier sitio: 0 mono, 1 estéreo, 2 amplio;
+ *                                --hq remuestreo de calidad alta)
+ *   ... --dsw D1D2              (en cualquier sitio: DIP switches en hex, p.ej. FFFF;
+ *                                por defecto DFFB, los de fábrica)
  *
  * El modo --film guarda una captura cada CADA frames hasta el frame HASTA
  * (carpeta/f00000.bin, ...); tools/film.py las convierte en un GIF animado.
@@ -23,8 +35,10 @@
 #include "cpu.h"
 #include "runtime.h"
 #include "video.h"
+#include "sound.h"
+#include "debug.h"
+#include "version.h"
 
-static uint8_t maincpu[0x18000];
 
 typedef struct { unsigned from, to; char keys[16]; } press_t;
 static press_t script[512];
@@ -40,6 +54,29 @@ static void load_script(const char *path) {
         if (sscanf(line, "%u %u %15s", &p->from, &p->to, p->keys) == 3) nscript++;
     }
     fclose(f);
+}
+
+/* Comandos de sonido inyectados: "FRAME HEX" por línea (opción --latch) */
+static unsigned latch_frame[1024];
+static uint8_t latch_value[1024];
+static int nlatch;
+
+static void load_latch(const char *path) {
+    FILE *f = fopen(path, "r");
+    char line[128];
+    unsigned fr, v;
+    if (!f) { fprintf(stderr, "No encuentro %s\n", path); exit(1); }
+    while (fgets(line, sizeof line, f) && nlatch < 1024)
+        if (line[0] != '#' && sscanf(line, "%u %x", &fr, &v) == 2) {
+            latch_frame[nlatch] = fr;
+            latch_value[nlatch++] = (uint8_t)v;
+        }
+    fclose(f);
+}
+
+static void apply_latch(unsigned frame) {
+    for (int i = 0; i < nlatch; i++)
+        if (latch_frame[i] == frame) board.sound_latch = latch_value[i];
 }
 
 static void apply_script(unsigned frame) {
@@ -58,7 +95,92 @@ static void apply_script(unsigned frame) {
     board.in_system = (uint8_t)~sys;
 }
 
+/* --ciclos: registros y suma de la RAM en el momento del vblank (como el
+   notificador de frame de MAME, que salta al empezar el vblank) */
+static char ciclos_line[128];
+static void ciclos_snap(void) {
+    unsigned sum = 0;
+    for (unsigned a = 0; a < 0x800; a++) sum = (sum + board.ram[a] * (a % 251 + 1)) % 65521;
+    snprintf(ciclos_line, sizeof ciclos_line, "%u %04x %02x %02x %04x %04x %04x %04x %02x %02x %05u\n",
+             board.frame + (irq_delay > 0 ? 0 : 1), c.pc, c.a, c.b, c.x, c.y, c.u, c.s, c.dp, c.cc, sum);
+}
+
+/* --ramframes: RAM de trabajo en el vblank */
+static FILE *ram_out;
+static unsigned ram_desde, ram_hasta;
+static void ram_snap(void) {
+    unsigned f = board.frame + (irq_delay > 0 ? 0 : 1);
+    if (f < ram_desde || f > ram_hasta) return;
+    uint32_t n = f;
+    fwrite(&n, 4, 1, ram_out);
+    fwrite(board.ram, 1, 0x2000, ram_out);
+}
+
 int main(int argc, char **argv) {
+    /* --version ID en cualquier posición (por defecto la primera: gngb) */
+    const char *version = NULL;
+    for (int i = 1; i + 1 < argc; i++)
+        if (strcmp(argv[i], "--version") == 0) {
+            version = argv[i + 1];
+            for (int k = i; k + 2 <= argc; k++) argv[k] = argv[k + 2];
+            argc -= 2;
+            break;
+        }
+    /* --dsw D1D2 en cualquier posición (para comparar con capturas antiguas de MAME) */
+    int dsw = -1;
+    for (int i = 1; i + 1 < argc; i++)
+        if (strcmp(argv[i], "--dsw") == 0) {
+            dsw = (int)strtol(argv[i + 1], NULL, 16);
+            for (int k = i; k + 2 <= argc; k++) argv[k] = argv[k + 2];
+            argc -= 2;
+            break;
+        }
+    /* --salida M en cualquier posición: 0 mono (por defecto), 1 estéreo,
+       2 estéreo amplio; con 1 o 2, --wav graba en estéreo. --hq: remuestreo sinc */
+    int wav_stereo = 0, hq = 0;
+    for (int i = 1; i + 1 < argc; i++)
+        if (strcmp(argv[i], "--salida") == 0) {
+            wav_stereo = atoi(argv[i + 1]);
+            for (int k = i; k + 2 <= argc; k++) argv[k] = argv[k + 2];
+            argc -= 2;
+            break;
+        }
+    for (int i = 1; i < argc; i++)
+        if (strcmp(argv[i], "--hq") == 0) {
+            hq = 1;
+            for (int k = i; k + 1 <= argc; k++) argv[k] = argv[k + 1];
+            argc -= 1;
+            break;
+        }
+    sound_set_output(wav_stereo, hq);
+    if (version_select(version) < 0) return 1;
+    if (dsw >= 0) { board.dsw1 = (uint8_t)(dsw >> 8); board.dsw2 = (uint8_t)dsw; }
+    if (version && strcmp(version, version_cur()->id)) {
+        fprintf(stderr, "No está la versión %s; versiones compiladas:", version);
+        for (int i = 0; i < gng_nversions; i++) fprintf(stderr, " %s", gng_versions[i].id);
+        fprintf(stderr, "\n");
+        return 1;
+    }
+    /* --dios al final: modo dios */
+    if (argc >= 2 && strcmp(argv[argc - 1], "--dios") == 0) {
+        dbg.god = 1;
+        argc -= 1;
+    }
+    /* --arma N (0-4) al final: fija el arma durante la partida (pruebas) */
+    if (argc >= 3 && strcmp(argv[argc - 2], "--arma") == 0) {
+        dbg.force_weapon = atoi(argv[argc - 1]);
+        argc -= 2;
+    }
+    /* --nivel N (1-7) puede ir al final: la partida empieza en ese nivel */
+    if (argc >= 3 && strcmp(argv[argc - 2], "--nivel") == 0) {
+        dbg.start_level = atoi(argv[argc - 1]) - 1;
+        argc -= 2;
+    }
+    /* --latch FICHERO puede ir al final de cualquier modo */
+    if (argc >= 3 && strcmp(argv[argc - 2], "--latch") == 0) {
+        load_latch(argv[argc - 1]);
+        argc -= 2;
+    }
     if (argc == 4 && strcmp(argv[1], "--render") == 0) {
         /* Carga una captura (de MAME o nuestra) y la dibuja con src/video.c */
         static uint8_t d[5 + 0x200 + 4 + 0x3000];
@@ -66,13 +188,20 @@ int main(int argc, char **argv) {
         FILE *in = fopen(argv[2], "rb");
         if (!in || fread(d, 1, sizeof d, in) != sizeof d || d[4] != 2) { fprintf(stderr, "captura no válida\n"); return 1; }
         fclose(in);
-        if (video_init("build/gfx.bin")) { fprintf(stderr, "falta build/gfx.bin\n"); return 1; }
         memcpy(board.palette + 0x100, d + 5, 0x100);      /* 3900-39ff */
         memcpy(board.palette, d + 5 + 0x100, 0x100);      /* 3800-38ff */
         memcpy(board.scroll, d + 5 + 0x200, 4);
         memcpy(board.ram, d + 5 + 0x200 + 4, 0x3000);
         memcpy(board.sprite_buf, board.ram + 0x1E00, 0x200);
         video_render(fb);
+        if (getenv("GNG_PANEL")) {          /* prueba del panel de depuración */
+            dbg.panel = 1;
+            dbg.inf_lives = 1;
+            dbg.start_level = 2;
+            board.frame = 1234;
+            debug_message("ESTADO GUARDADO");
+            debug_draw(fb);
+        }
         FILE *o = fopen(argv[3], "wb");
         fprintf(o, "P6 %d %d 255\n", SCREEN_W, SCREEN_H);
         for (int i = 0; i < SCREEN_W * SCREEN_H; i++) {
@@ -81,19 +210,92 @@ int main(int argc, char **argv) {
         fclose(o);
         return 0;
     }
+    if ((argc == 5 || argc == 6) && strcmp(argv[1], "--ramframes") == 0) {
+        /* RAM 0000-1fff en cada vblank entre DESDE y HASTA (como mame/ram_frames.lua) */
+        unsigned desde = (unsigned)atoi(argv[2]), hasta = (unsigned)atoi(argv[3]);
+        ram_out = fopen(argv[4], "wb");
+        if (!ram_out) { fprintf(stderr, "No puedo escribir %s\n", argv[4]); return 1; }
+        if (argc == 6) load_script(argv[5]);
+        ram_desde = desde; ram_hasta = hasta;
+        vblank_hook = ram_snap;
+        while (board.frame <= hasta) {
+            apply_script(board.frame);
+            board_frame();
+            debug_after_frame();
+            static int16_t snd[4096];
+            while (sound_fetch(snd, 2048) == 2048) {}
+        }
+        fclose(ram_out);
+        printf("%s: frames %u-%u\n", argv[4], desde, hasta);
+        return 0;
+    }
+    if ((argc == 4 || argc == 5) && strcmp(argv[1], "--ciclos") == 0) {
+        /* Registros del 6809 y suma de la RAM al acabar cada frame, en el mismo
+           formato que mame/ciclos.lua (para tools/compare_ciclos.py) */
+        unsigned until = (unsigned)atoi(argv[2]);
+        FILE *o = fopen(argv[3], "w");
+        if (!o) { fprintf(stderr, "No puedo escribir %s\n", argv[3]); return 1; }
+        if (argc == 5) load_script(argv[4]);
+        fprintf(o, "# frame pc a b x y u s dp cc suma_ram\n");
+        vblank_hook = ciclos_snap;
+        while (board.frame < until) {
+            apply_script(board.frame);
+            board_frame();
+            debug_after_frame();
+            fputs(ciclos_line, o);
+            static int16_t snd[4096];
+            while (sound_fetch(snd, 2048) == 2048) {}
+        }
+        fclose(o);
+        printf("%s: %u frames\n", argv[3], until);
+        return 0;
+    }
     int film = (argc == 5 || argc == 6) && strcmp(argv[1], "--film") == 0;
-    if (!film && (argc < 3 || argc % 2 == 0)) {
+    int wav = (argc == 4 || argc == 5) && strcmp(argv[1], "--wav") == 0;
+    if (!film && !wav && (argc < 3 || argc % 2 == 0)) {
         fprintf(stderr, "uso: %s FRAME salida.bin [FRAME salida.bin ...]\n", argv[0]);
         return 1;
     }
-    FILE *f = fopen("build/maincpu.bin", "rb");
-    if (!f || fread(maincpu, 1, sizeof maincpu, f) != sizeof maincpu) {
-        fprintf(stderr, "No encuentro build/maincpu.bin (ejecuta 'make' desde la raíz)\n");
-        return 1;
+    if (wav) {
+        unsigned until = (unsigned)atoi(argv[2]);
+        FILE *w = fopen(argv[3], "wb");
+        if (!w) { fprintf(stderr, "No puedo escribir %s\n", argv[3]); return 1; }
+        if (argc == 5) load_script(argv[4]);
+        uint8_t hdr[44] = {0};
+        fwrite(hdr, 1, 44, w);                     /* cabecera provisional */
+        static int16_t buf[4096];
+        uint32_t total = 0;
+        while (board.frame < until) {
+            apply_script(board.frame);
+            board_frame();
+            debug_after_frame();
+            apply_latch(board.frame);
+            int n = sound_fetch(buf, 2048);
+            if (!wav_stereo)                        /* mono: el canal izquierdo (= derecho) */
+                for (int i = 0; i < n; i++) buf[i] = buf[2 * i];
+            fwrite(buf, 2, (size_t)n * (wav_stereo ? 2 : 1), w);
+            total += (uint32_t)n;
+        }
+        /* Cabecera WAV: PCM 16 bits, mono o estéreo */
+        int ch = wav_stereo ? 2 : 1;
+        uint32_t rate = SOUND_RATE, bytes = total * 2 * (uint32_t)ch;
+        uint8_t h[44] = {'R','I','F','F'};
+        uint32_t v;
+        v = 36 + bytes; memcpy(h + 4, &v, 4);
+        memcpy(h + 8, "WAVEfmt ", 8);
+        v = 16; memcpy(h + 16, &v, 4);
+        h[20] = 1; h[22] = (uint8_t)ch;
+        memcpy(h + 24, &rate, 4);
+        v = rate * 2 * (uint32_t)ch; memcpy(h + 28, &v, 4);
+        h[32] = (uint8_t)(2 * ch); h[34] = 16;
+        memcpy(h + 36, "data", 4);
+        memcpy(h + 40, &bytes, 4);
+        fseek(w, 0, SEEK_SET);
+        fwrite(h, 1, 44, w);
+        fclose(w);
+        printf("%s: %.1f s de audio (%u bytes enviados al Z80)\n", argv[3], total / (double)SOUND_RATE, board.sound_writes);
+        return 0;
     }
-    fclose(f);
-
-    board_init(maincpu);
     if (film) {
         unsigned until = (unsigned)atoi(argv[2]), every = (unsigned)atoi(argv[3]);
         char path[512];
@@ -102,6 +304,7 @@ int main(int argc, char **argv) {
         while (board.frame < until) {
             apply_script(board.frame);
             board_frame();
+            debug_after_frame();
             if (board.frame % every == 0) {
                 snprintf(path, sizeof path, "%s/f%05u.bin", argv[4], board.frame);
                 if (board_dump_frame(path)) { fprintf(stderr, "No puedo escribir %s\n", path); return 1; }

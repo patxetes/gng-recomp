@@ -94,7 +94,345 @@ void video_render(uint32_t *fb) {
 
     uint32_t pal[256];
     for (int i = 0; i < 256; i++) pal[i] = palette_rgb(i);
+    /* Pantalla girada (DIP "Flip Screen" o mueble de mesa con el jugador 2):
+       el hardware da la vuelta a la imagen entera, 180 grados */
     for (int y = 0; y < SCREEN_H; y++)
         for (int x = 0; x < SCREEN_W; x++)
-            fb[y * SCREEN_W + x] = pal[pen[y + 16][x]];
+            fb[y * SCREEN_W + x] = board.flip ? pal[pen[255 - (y + 16)][255 - x]]
+                                              : pal[pen[y + 16][x]];
+}
+
+/* ---- Modo 16:9 ---------------------------------------------------- */
+
+extern uint32_t bg_cols_written;
+#define NO_COL (-0x7FFFFFFF)
+static int world_x;             /* scroll horizontal sin dar la vuelta a los 512 */
+static int last_sx = -1;
+static int col_world[32];       /* columna del nivel que hay en cada columna del mapa */
+static int wide_ok;             /* hay partida y se puede ampliar */
+/* Límites del nivel en X absoluta. $58-$59: scroll mínimo (avanza con la
+   partida; se toma el de cuando se dibuja la pantalla entera, al empezar o
+   reaparecer); $5A-$5B: scroll máximo (el borde izquierdo de la última
+   pantalla). Fuera de ahí el mapa tiene trozos de otros niveles. */
+static int level_x0, level_x1;
+
+static int map_check(void);
+static int map_trusted;          /* el mapa de la ROM coincide con la pantalla */
+static int floor_div16(int v) { return v >= 0 ? v / 16 : -((15 - v) / 16); }
+
+void video_wide_track(void) {
+    const uint8_t *ram = board.ram;
+    int sx = (board.scroll[0] | board.scroll[1] << 8) & 511;
+    uint32_t m = bg_cols_written;
+    bg_cols_written = 0;
+    int game = ram[0x02] == 2 && ram[0x28] == 1;
+    if (last_sx < 0 || !game) {
+        for (int c = 0; c < 32; c++) col_world[c] = NO_COL;
+        world_x = sx;
+    } else {
+        world_x += ((sx - last_sx + 256) & 511) - 256;
+    }
+    last_sx = sx;
+    wide_ok = game;
+    /* Se amplía solo si el mapa de la ROM coincide con la pantalla (así las
+       pantallas fijas, como la del mapa al reaparecer, quedan con bandas).
+       Si falla un momento suelto (cambio de bloque) se aguantan 8 frames,
+       para que los márgenes no parpadeen. */
+    static int hold;
+    if (game && board.ram[0x71] == 1 && map_check()) hold = 8;
+    else if (hold > 0 && game) hold--;
+    else hold = 0;
+    map_trusted = hold > 0;
+    level_x1 = (ram[0x5A] << 8 | ram[0x5B]) + SCREEN_W;
+    if (!game) level_x0 = 0;
+    if (!game || !m) return;
+    int n = 0;
+    for (uint32_t t = m; t; t &= t - 1) n++;
+    if (n >= 16) {                       /* pantalla redibujada entera */
+        for (int c = 0; c < 32; c++) col_world[c] = NO_COL;
+        level_x0 = ram[0x58] << 8;
+        hold = 0;
+        map_trusted = map_check();
+    }
+    /* Cada columna escrita es, de las 32 posibles con su número, la que cae
+       entre 208 píxeles a la izquierda y 304 a la derecha de la pantalla */
+    int base = floor_div16(world_x - 208);
+    for (int c = 0; c < 32; c++)
+        if (m & (1u << c)) col_world[c] = base + (((c - base) % 32) + 32) % 32;
+}
+
+/* Mapa del nivel en la ROM (rutinas 8262/8328 y 86b1 del juego):
+   - banco 2: el nivel es una cuadrícula de bloques de 256x256 píxeles (32 de
+     ancho; las filas, de 0x20 en 0x20 bytes); $6c-$6d apunta al bloque de la
+     izquierda de la pantalla (cambia cuando el scroll pasa de 239 en 256).
+     En 4200 + bloque*2, la dirección de los metatiles de ese bloque.
+   - banco 0: cada bloque son 8x8 metatiles de 32x32 (4000 + bloque*0x40,
+     por columnas).
+   - banco 1: cada metatile, 8 bytes: códigos de los 4 tiles de 16x16 y sus
+     atributos.
+   - en vídeo cada columna se copia de abajo arriba desde un búfer de 3
+     bloques de alto; $064e da el desplazamiento vertical.
+   Como en algunos sitios el formato o la posición vertical cambian, cada
+   frame se comprueba la decodificación contra lo que hay en pantalla; solo
+   si coincide se usa para el margen derecho. */
+static int map_ax;              /* X absoluta del borde izquierdo de la pantalla */
+
+static const uint8_t *rom_bank(int b) { return board_rom() + 0x10000 + b * 0x2000 - 0x4000; }
+
+static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
+    const uint8_t *ram = board.ram;
+    int ptr = ram[0x6c] << 8 | ram[0x6d];
+    /* Fila del búfer: de abajo arriba; si la pantalla cruza la fila 31 del
+       mapa de vídeo (scroll vertical), las filas de antes del cruce están
+       una vuelta (32 filas) más arriba */
+    int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+    int top = ((16 + sy) & 511) >> 4;
+    int j = (ram[0x064e] & 0x10) + 31 - r;     /* el resto de $064e no cuenta */
+    if (top + 13 >= 32 && r >= top) j += 32;
+    if (j < 0 || j >= 48 || X < 0) return -1;
+    int g = j >> 4, w = j & 15;
+    int T = X >> 4, col = T & 15;
+    int maddr = (ptr & 0xFE00) | ((ptr + (g - 1) * 0x20) & 0x1E0) | ((T >> 4) & 0x1F);
+    if (maddr < 0x4000 || maddr > 0x41FF) return -1;
+    const uint8_t *b2 = rom_bank(2);
+    int blk = b2[maddr];
+    int mb = b2[0x4200 + blk * 2] << 8 | b2[0x4201 + blk * 2];
+    int id = rom_bank(0)[0x4000 + blk * 0x40 + (col / 2) * 8 + w / 2];
+    int rec = mb + id * 8;
+    if (rec < 0x4000 || rec > 0x5FF8) return -1;
+    int h = (col & 1) * 2 + (w & 1);
+    *code = rom_bank(1)[rec + h];
+    *attr = rom_bank(1)[rec + 4 + h];
+    return 0;
+}
+
+/* Tiles animados (ventanas y fuegos de la casa del nivel 2...): el juego
+   cambia el código del tile en vídeo y el mapa tiene el fotograma base. Lo
+   que se ve en pantalla dice qué fotograma toca ahora, y se aplica igual en
+   los márgenes. */
+#define MAX_ANIM 32
+static uint16_t anim_from[MAX_ANIM], anim_to[MAX_ANIM];   /* atributo<<8 | código */
+static int n_anim;
+
+static void map_anim(uint8_t *code, uint8_t attr) {
+    uint16_t k = (uint16_t)(attr << 8 | *code);
+    for (int i = 0; i < n_anim; i++)
+        if (anim_from[i] == k) { *code = (uint8_t)anim_to[i]; return; }
+}
+
+/* ¿Coincide lo decodificado con el fondo de la pantalla? Las únicas
+   diferencias admitidas son de tiles animados (mismo atributo, mismo código
+   base siempre con el mismo fotograma). */
+static int map_check(void) {
+    const uint8_t *ram = board.ram;
+    int sx = (board.scroll[0] | board.scroll[1] << 8) & 511;
+    int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+    map_ax = 256 * (ram[0x6d] & 0x1F) + ((sx + 17) & 255) - 17;
+    int n = 0, bad = 0;
+    n_anim = 0;
+    for (int x = 8; x < SCREEN_W - 8; x += 16) {
+        int ci = ((sx + x) & 511) >> 4;
+        for (int y = 16; y < 240; y += 16) {
+            int r = ((y + sy) & 511) >> 4;
+            uint8_t vc = ram[0x2800 + ci * 32 + r], va = ram[0x2C00 + ci * 32 + r], dc, da;
+            if (!vc && !va) continue;
+            n++;
+            if (map_tile(map_ax + x, r, &dc, &da) < 0 || da != va) { bad++; continue; }
+            if (dc == vc) continue;
+            uint16_t from = (uint16_t)(da << 8 | dc), to = (uint16_t)(va << 8 | vc);
+            int i = 0;
+            while (i < n_anim && anim_from[i] != from) i++;
+            if (i < n_anim) { if (anim_to[i] != to) bad++; continue; }
+            if (n_anim == MAX_ANIM) { bad++; continue; }
+            anim_from[n_anim] = from;
+            anim_to[n_anim++] = to;
+        }
+    }
+    /* Se toleran unos pocos tiles distintos (el juego cambia alguno: puertas,
+       cosas que se rompen, filas a medio dibujar); si el mapa estuviera mal
+       leído fallarían casi todos */
+    return n >= 20 && bad * 20 <= n;
+}
+
+static void render_side(uint32_t *out, int x0, int x1, const uint32_t *pal) {
+    static uint8_t pen[256][WIDE_MARGIN], front[256][WIDE_MARGIN], ok[256][WIDE_MARGIN];
+    const uint8_t *ram = board.ram;
+    int sx = board.scroll[0] | board.scroll[1] << 8;
+    int sy = board.scroll[2] | board.scroll[3] << 8;
+    int w = x1 - x0;
+    /* Fondo: solo las columnas que sabemos que son de este sitio del nivel */
+    for (int y = 16; y < 240; y++) {
+        int my = (y + sy) & 511;
+        for (int i = 0; i < w; i++) {
+            int x = x0 + i;
+            int k = floor_div16(world_x + x);
+            int mx = (x + sx) & 511;
+            int ci = mx >> 4;
+            /* Siempre del mapa de la ROM (cuando coincide con la pantalla): lo
+               que ya dibujó el juego fuera de la vista puede estar a medias
+               (al subir o bajar solo redibuja filas de 256 de ancho) */
+            int X = map_ax + x;
+            int use_map = 1;
+            ok[y][i] = map_trusted && X >= level_x0 && X < level_x1;
+            if (!ok[y][i]) continue;
+            (void)k;
+            int ti = ci * 32 + (my >> 4);
+            uint8_t attr = ram[0x2C00 + ti];
+            int code = ram[0x2800 + ti] | (attr & 0xC0) << 2;
+            if (use_map) {                  /* del mapa de la ROM */
+                uint8_t c8, a8;
+                if (map_tile(map_ax + x, my >> 4, &c8, &a8) < 0) { ok[y][i] = 0; continue; }
+                map_anim(&c8, a8);
+                attr = a8;
+                code = c8 | (attr & 0xC0) << 2;
+            }
+            int tx = mx & 15, ty = my & 15;
+            if (attr & 0x10) tx = 15 - tx;
+            if (attr & 0x20) ty = 15 - ty;
+            uint8_t p = tiles[code][ty][tx];
+            pen[y][i] = (attr & 7) * 8 + p;
+            front[y][i] = (attr & 0x08) && p != 0 && p != 6;
+        }
+    }
+    /* Sprites. La X del hardware tiene 9 bits y el juego la calcula módulo
+       512 (rutina f841: X - cámara, AND 0x1FF): un objeto a 256-299 píxeles
+       queda con el bit 8 puesto y byte bajo 0-43, que la placa dibuja en
+       -256..-213 (fuera de pantalla). Así que la lista de sprites sí tiene
+       lo que hay a la derecha: bit 8 y byte bajo pequeño = margen derecho;
+       bit 8 y byte bajo grande = margen izquierdo. */
+    for (int offs = 0x200 - 4; offs >= 0; offs -= 4) {
+        const uint8_t *s = board.sprite_buf + offs;
+        uint8_t attr = s[1];
+        int code = s[0] | (attr << 2 & 0x300);
+        int col = 0x40 + ((attr >> 4) & 3) * 16;
+        int px0, py0 = s[2];
+        if (!(attr & 1)) px0 = s[3];                    /* 0..255: puede asomar a la derecha */
+        else if (s[3] < 128) px0 = s[3] + 0x100;        /* a la derecha de la pantalla */
+        else px0 = s[3] - 0x100;                        /* a la izquierda */
+        if (px0 + 16 <= x0 || px0 >= x1) continue;
+        for (int py = 0; py < 16; py++) {
+            int y = py0 + py;
+            if (y < 16 || y > 239) continue;
+            int ty = (attr & 0x08) ? 15 - py : py;
+            for (int px = 0; px < 16; px++) {
+                int i = px0 + px - x0;
+                if (i < 0 || i >= w || !ok[y][i]) continue;
+                int tx = (attr & 0x04) ? 15 - px : px;
+                uint8_t p = sprites[code][ty][tx];
+                if (p != 15 && !front[y][i]) pen[y][i] = col + p;
+            }
+        }
+    }
+    for (int y = 0; y < SCREEN_H; y++)
+        for (int i = 0; i < w; i++)
+            out[y * WIDE_W + WIDE_MARGIN + x0 + i] = ok[y + 16][i] ? pal[pen[y + 16][i]] : 0;
+}
+
+int video_wide_map_ok(void) { return map_trusted; }
+#ifdef GNG_WIDE_DEBUG
+int video_wide_debug_tile(int x, int y, uint8_t *c, uint8_t *a) {
+    int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+    return map_tile(map_ax + x, ((y + sy) & 511) >> 4, c, a);
+}
+int video_wide_debug_ax(void) { return map_ax; }
+#endif
+
+void video_render_margins(uint32_t *out, int extend) {
+    for (int y = 0; y < SCREEN_H; y++) {
+        memset(out + y * WIDE_W, 0, WIDE_MARGIN * sizeof(uint32_t));
+        memset(out + y * WIDE_W + WIDE_MARGIN + SCREEN_W, 0, WIDE_MARGIN * sizeof(uint32_t));
+    }
+    if (!extend || !wide_ok || !map_trusted || board.flip) return;
+    uint32_t pal[256];
+    for (int i = 0; i < 256; i++) pal[i] = palette_rgb(i);
+    render_side(out, -WIDE_MARGIN, 0, pal);
+    render_side(out, SCREEN_W, SCREEN_W + WIDE_MARGIN, pal);
+}
+
+/* ---- Texto con la fuente de la ROM, en UTF-8 ----
+   La ROM solo tiene mayúsculas, números y unos pocos signos. Las letras con
+   tilde, diéresis, Ñ o Ç se dibujan con la letra de la ROM y la marca encima
+   (o debajo) pintada aquí: como las letras ocupan las 8 filas del carácter,
+   la marca va en la fila de texto de arriba, que en el menú siempre está
+   libre. ¿ y ¡ son ? y ! girados. Las minúsculas pasan a mayúsculas. */
+
+int video_utf8_next(const char **ps, int *mark) {
+    const unsigned char *s = (const unsigned char *)*ps;
+    unsigned cp = s[0];
+    int len = 1;
+    if (cp >= 0xC0 && cp < 0xE0 && (s[1] & 0xC0) == 0x80) { cp = ((cp & 0x1F) << 6) | (s[1] & 0x3F); len = 2; }
+    else if (cp >= 0xE0 && cp < 0xF0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
+        cp = ((cp & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
+        len = 3;
+        /* flechas: la ROM tiene ^ (flecha arriba), < y >; abajo es ^ girada */
+        *ps += len;
+        *mark = MARK_NONE;
+        if (cp == 0x2191) return '^';
+        if (cp == 0x2193) { *mark = MARK_INVERT; return '^'; }
+        if (cp == 0x2190) return '<';
+        if (cp == 0x2192) return '>';
+        return '?';
+    }
+    else if (cp >= 0xF0 && (s[1] & 0xC0) == 0x80) { cp = '?'; len = 4; }
+    else if (cp >= 0x80) cp = '?';
+    *ps += len;
+    *mark = MARK_NONE;
+    if (cp >= 'a' && cp <= 'z') return (int)(cp - 32);
+    if (cp < 0x80) return (int)cp;
+    if (cp >= 0xE0 && cp <= 0xFE && cp != 0xF7) cp -= 0x20;      /* minúsculas latinas */
+    static const struct { unsigned cp; char base; int mark; } map[] = {
+        { 0xC0, 'A', MARK_GRAVE }, { 0xC1, 'A', MARK_ACUTE }, { 0xC2, 'A', MARK_CIRC },
+        { 0xC3, 'A', MARK_TILDE }, { 0xC4, 'A', MARK_DIAER }, { 0xC7, 'C', MARK_CEDIL },
+        { 0xC8, 'E', MARK_GRAVE }, { 0xC9, 'E', MARK_ACUTE }, { 0xCA, 'E', MARK_CIRC },
+        { 0xCB, 'E', MARK_DIAER }, { 0xCC, 'I', MARK_GRAVE }, { 0xCD, 'I', MARK_ACUTE },
+        { 0xCE, 'I', MARK_CIRC }, { 0xCF, 'I', MARK_DIAER }, { 0xD1, 'N', MARK_TILDE },
+        { 0xD2, 'O', MARK_GRAVE }, { 0xD3, 'O', MARK_ACUTE }, { 0xD4, 'O', MARK_CIRC },
+        { 0xD5, 'O', MARK_TILDE }, { 0xD6, 'O', MARK_DIAER }, { 0xD9, 'U', MARK_GRAVE },
+        { 0xDA, 'U', MARK_ACUTE }, { 0xDB, 'U', MARK_CIRC }, { 0xDC, 'U', MARK_DIAER },
+        { 0xA1, '!', MARK_INVERT }, { 0xBF, '?', MARK_INVERT },
+        { 0xAA, 'A', MARK_NONE }, { 0xBA, 'O', MARK_NONE }, { 0xB7, '.', MARK_NONE },
+    };
+    for (size_t i = 0; i < sizeof map / sizeof map[0]; i++)
+        if (map[i].cp == cp) { *mark = map[i].mark; return map[i].base; }
+    return '?';
+}
+
+int video_text_len(const char *s) {
+    int n = 0, m;
+    while (*s) { video_utf8_next(&s, &m); n++; }
+    return n;
+}
+
+/* Marcas: 8 columnas; filas -3 y -2 respecto al carácter (encima, dejando una
+   fila de aire) o 8 y 9 (debajo, la cedilla) */
+static const char *const mark_px[][2] = {
+    [MARK_ACUTE] = { "....##..", "...##..." },
+    [MARK_GRAVE] = { "..##....", "...##..." },
+    [MARK_CIRC]  = { "...##...", "..#..#.." },
+    [MARK_DIAER] = { "..#..#..", "........" },
+    [MARK_TILDE] = { "..##..#.", ".#..##.." },
+    [MARK_CEDIL] = { "...##...", "..##...." },
+};
+
+static void put_px(uint32_t *fb, int x, int y, uint32_t rgb) {
+    if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) fb[y * SCREEN_W + x] = rgb;
+}
+
+void video_text(uint32_t *fb, int col, int row, const char *s, uint32_t rgb) {
+    for (; *s; col++) {
+        int mark, code = video_utf8_next(&s, &mark);
+        if (col < 0 || col >= 32 || row < 0 || row >= SCREEN_H / 8) continue;
+        int x0 = col * 8, y0 = row * 8;
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                if (chars[code][y][x] != 3) {
+                    if (mark == MARK_INVERT) put_px(fb, x0 + 7 - x, y0 + 7 - y, rgb);
+                    else put_px(fb, x0 + x, y0 + y, rgb);
+                }
+        if (mark == MARK_NONE || mark == MARK_INVERT) continue;
+        int ytop = mark == MARK_CEDIL ? y0 + 8 : y0 - 3;
+        for (int r = 0; r < 2; r++)
+            for (int x = 0; x < 8; x++)
+                if (mark_px[mark][r][x] == '#') put_px(fb, x0 + x, ytop + r, rgb);
+    }
 }

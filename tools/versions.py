@@ -1,0 +1,212 @@
+"""
+versions.py - Versiones de Ghosts'n Goblins que sabe compilar el port.
+
+Cada versión se define por diferencias con gngb (la base del port):
+  - chips:     chips que cambian: nombre lógico (el de gngb) -> lista de trozos
+               (crc32, tamaño). Si un chip lógico se reparte en varios ficheros
+               (las piratas usan chips de 16 KB), se ponen todos en orden.
+  - code:      conjunto de código recompilado. Versiones con el mismo programa
+               del 6809 (gngbl = gngb) lo comparten y solo se compila una vez.
+  - ram_code:  dirección (banco 3) de la rutina que el juego copia a RAM en 1a00
+               ("ninguno" si la versión no lo hace).
+  - hooks:     direcciones de los ganchos del modo dios -> (RTS al que saltar, id).
+  - cross:     1 si el arma 3 es el crucifijo en vez del escudo.
+  - invincible: 1 si la placa tiene el interruptor de invencibilidad de
+               fábrica (DSW2 bit 7; solo makaimur, la revisión A).
+
+Para una versión nueva, tools/find_version_data.py localiza ram_code y hooks.
+
+Los chips se buscan por CRC en TODOS los zip de roms/, así que da igual cómo se
+llamen los ficheros, si el set es "split" (solo trae lo que cambia) o si viene
+dentro de una carpeta.
+"""
+from collections import OrderedDict
+
+HOOK_GOD_ENEMY = 1      # colisión Arthur-enemigos
+HOOK_GOD_SHOT = 2       # colisión Arthur-proyectiles enemigos
+HOOK_WIDE_VISIBLE = 3   # 16:9 ampliado: objetos visibles 43 px más allá de los bordes
+
+VERSIONS = OrderedDict()
+
+VERSIONS["gngb"] = dict(
+    name="MUNDIAL 3", desc="GNGB: MUNDIAL SET 3 (LA BASE)",
+    code="gngb", ram_code=0x55D1, cross=0,
+    hooks={0xF0FB: (0xF157, HOOK_GOD_ENEMY), 0xF530: (0xF5A1, HOOK_GOD_SHOT), 0x8E54: (0x8E54, HOOK_WIDE_VISIBLE)},
+    chips={},
+)
+
+VERSIONS["gng"] = dict(
+    name="MUNDIAL 1", desc="GNG: MUNDIAL SET 1",
+    code="gng", ram_code=0x55D1, cross=0,
+    hooks={0xF108: (0xF164, HOOK_GOD_ENEMY), 0xF53D: (0xF5AE, HOOK_GOD_SHOT), 0x8E61: (0x8E61, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x4f94130f, 0x4000)],     # mm_c_04
+        "gg3.bin": [(0x1def138a, 0x8000)],     # mm_c_03
+        "gg5.bin": [(0xed28e86e, 0x8000)],     # mm_c_05
+    },
+)
+
+VERSIONS["gnga"] = dict(
+    name="MUNDIAL 2", desc="GNGA: MUNDIAL 2, GRÁFICOS JAPONESES",
+    code="gngb", ram_code=0x55D1, cross=1,         # el programa es el de gngb
+    hooks={0xF0FB: (0xF157, HOOK_GOD_ENEMY), 0xF530: (0xF5A1, HOOK_GOD_SHOT), 0x8E54: (0x8E54, HOOK_WIDE_VISIBLE)},
+    chips={
+        # placa con chips de gráficos de 32 KB (dos de 16 KB dentro; gng_rom
+        # indexa también las mitades). Letras y sprites de Makaimura.
+        "gg1.bin": [(0x178366b4, 0x4000)],     # mjg_01.11e (mitad)
+        "gg17.bin": [(0x4613afdc, 0x4000)],    # mjg_12.4n (mitad): crucifijo
+        "gg14.bin": [(0x608d68d5, 0x4000)],    # mjg_10.4l (mitad)
+    },
+)
+
+VERSIONS["gngc"] = dict(
+    name="MUNDIAL 4", desc="GNGC: MUNDIAL SET 4",
+    code="gngc", ram_code=0x55D1, cross=0,
+    hooks={0xF028: (0xF084, HOOK_GOD_ENEMY), 0xF45D: (0xF4CE, HOOK_GOD_SHOT), 0x8CB7: (0x8CB7, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x60343188, 0x4000)],                          # gng.n10
+        "gg3.bin": [(0xb6b91cfb, 0x4000), (0xa5cfa928, 0x4000)],    # gng.n9 + gng.n8
+        "gg5.bin": [(0xfd9a8dda, 0x4000), (0x13cf6238, 0x4000)],    # gng.n13 + gng.n12
+    },
+)
+
+VERSIONS["gngt"] = dict(
+    name="EE.UU.", desc="GNGT: ESTADOS UNIDOS (TAITO)",
+    code="gngt", ram_code=0x55E7, cross=0,
+    hooks={0xF11B: (0xF177, HOOK_GOD_ENEMY), 0xF550: (0xF5C1, HOOK_GOD_SHOT), 0x8E64: (0x8E64, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x652406f6, 0x4000)],     # mm04
+        "gg3.bin": [(0xfb040b42, 0x8000)],     # mm03
+        "gg5.bin": [(0x8f7cff61, 0x8000)],     # mm05
+    },
+)
+
+VERSIONS["makaimur"] = dict(
+    name="JAPÓN A", desc="MAKAIMURA: JAPÓN REVISIÓN A",
+    code="makaimur", ram_code=0x560C, cross=1, invincible=1,
+    hooks={0xF04B: (0xF0AD, HOOK_GOD_ENEMY), 0xF486: (0xF4FD, HOOK_GOD_SHOT), 0x8CAB: (0x8CAB, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x81e567e0, 0x4000)],     # 10n.rom
+        "gg3.bin": [(0x9612d66c, 0x8000)],     # 8n.rom
+        "gg5.bin": [(0x65a6a97b, 0x8000)],     # 12n.rom
+        "gg17.bin": [(0x4613afdc, 0x4000)],    # gng13.n4 (crucifijo)
+        "gg14.bin": [(0x608d68d5, 0x4000)],    # gng16.l4
+    },
+)
+
+VERSIONS["makaimurb"] = dict(
+    name="JAPÓN B", desc="MAKAIMURA: JAPÓN REVISIÓN B",
+    code="makaimurb", ram_code=0x560C, cross=1,
+    hooks={0xF033: (0xF08F, HOOK_GOD_ENEMY), 0xF468: (0xF4D9, HOOK_GOD_SHOT), 0x8CA7: (0x8CA7, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0xf8bda78f, 0x4000)],     # mj04b.10n
+        "gg3.bin": [(0x0ba14114, 0x8000)],     # mj03b.8n
+        "gg5.bin": [(0x3040a574, 0x8000)],     # mj05b.12n
+        "gg1.bin": [(0x178366b4, 0x4000)],     # mj01.11e: letras japonesas (como gnga)
+        "gg17.bin": [(0x4613afdc, 0x4000)],    # mj17.4n (crucifijo)
+        "gg14.bin": [(0x608d68d5, 0x4000)],    # mj14.4l
+    },
+)
+
+VERSIONS["makaimurc"] = dict(
+    name="JAPÓN C", desc="MAKAIMURA: JAPÓN REVISIÓN C",
+    code="makaimurc", ram_code=0x560C, cross=1,
+    hooks={0xF040: (0xF09C, HOOK_GOD_ENEMY), 0xF475: (0xF4E6, HOOK_GOD_SHOT), 0x8CB4: (0x8CB4, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x1294edb1, 0x4000)],     # mj04c.bin
+        "gg3.bin": [(0xd343332d, 0x8000)],     # mj03c.bin
+        "gg5.bin": [(0x535342c2, 0x8000)],     # mj05c.bin
+        "gg17.bin": [(0x4613afdc, 0x4000)],    # gng13.n4 (crucifijo)
+        "gg14.bin": [(0x608d68d5, 0x4000)],    # gng16.l4
+    },
+)
+
+VERSIONS["makaimurg"] = dict(
+    name="JAPÓN G", desc="MAKAIMURA: JAPÓN REVISIÓN G",
+    code="makaimurg", ram_code=0x560C, cross=1,
+    hooks={0xF057: (0xF0B3, HOOK_GOD_ENEMY), 0xF48C: (0xF4FD, HOOK_GOD_SHOT), 0x8CB7: (0x8CB7, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x757c94d3, 0x4000)],     # mj04g.bin
+        "gg3.bin": [(0x61b043bb, 0x8000)],     # mj03g.bin
+        "gg5.bin": [(0xf2fdccf5, 0x8000)],     # mj05g.bin
+        "gg17.bin": [(0x4613afdc, 0x4000)],    # gng13.n4 (crucifijo)
+        "gg14.bin": [(0x608d68d5, 0x4000)],    # gng16.l4
+    },
+)
+
+VERSIONS["gngprot"] = dict(
+    name="PROTOTIPO", desc="GNGPROT: PROTOTIPO (INCOMPLETO)",
+    code="gngprot", ram_code="ninguno", cross=0,
+    hooks={0xEE38: (0xEE93, HOOK_GOD_ENEMY), 0xF123: (0xF194, HOOK_GOD_SHOT), 0x8BD5: (0x8BD5, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x5d2a2c90, 0x4000)],                          # gg10n
+        "gg3.bin": [(0x30eb183d, 0x4000), (0x4b5e2145, 0x4000)],    # gg9n + gg8n
+        "gg5.bin": [(0x2664aae6, 0x4000), (0xc7ef4ae8, 0x4000)],    # gg13n + gg12n
+        "gg2.bin": [(0x55cfb196, 0x8000)],     # gg14h: el mismo sonido que gngbl
+        "gg6.bin": [(0x7b9899bc, 0x4000)],     # gg1b  (fondos distintos)
+        "gg7.bin": [(0x03a96d9b, 0x4000)],     # gg3b
+        "gg8.bin": [(0x7314d095, 0x4000)],     # gg1c
+        "gg9.bin": [(0x7a158323, 0x4000)],     # gg3c
+        "gg10.bin": [(0xdad8dd2f, 0x4000)],    # gg1e
+        "gg11.bin": [(0x68db22c8, 0x4000)],    # gg3e
+        "gg16.bin": [(0xe61437b1, 0x4000)],    # gg3l (sprites algo distintos)
+        "gg13.bin": [(0xd589caeb, 0x4000)],    # gg3n
+        "gg17.bin": [(0x49cf81b4, 0x4000)],    # gg4l
+        "gg14.bin": [(0xd5aff5a7, 0x4000)],    # gg4n
+        "tbp24s10.14k": [], "63s141.2e": [],   # no los trae (y el port no los usa)
+    },
+)
+
+VERSIONS["gngbl"] = dict(
+    name="PIRATA CRUZ", desc="GNGBL: PIRATA CON CRUCIFIJO",
+    code="gngb", ram_code=0x55D1, cross=1,       # el programa es el de gngb
+    hooks={0xF0FB: (0xF157, HOOK_GOD_ENEMY), 0xF530: (0xF5A1, HOOK_GOD_SHOT), 0x8E54: (0x8E54, HOOK_WIDE_VISIBLE)},
+    chips={
+        # mismo programa que gngb, repartido en chips de 16 KB
+        "gg4.bin": [(0x66606beb, 0x4000)],                          # 5.84490.10n
+        "gg3.bin": [(0x527f5c39, 0x4000), (0x1c5175d5, 0x4000)],    # 4.84490.9n + 3.84490.8n
+        "gg5.bin": [(0xfd9a8dda, 0x4000), (0xc83dbd10, 0x4000)],    # 7.84490.13n + 6.84490.12n
+        "gg2.bin": [(0x55cfb196, 0x8000)],     # 2.8529.13h: sonido distinto
+        "gg17.bin": [(0x4613afdc, 0x4000)],    # 19.84472.4n (crucifijo)
+        "gg14.bin": [(0x608d68d5, 0x4000)],    # 16.84472.4l
+        "tbp24s10.14k": [], "63s141.2e": [],   # no los trae (y el port no los usa)
+    },
+)
+
+VERSIONS["gngbla"] = dict(
+    name="PIRATA (A)", desc="GNGBLA: COPIA DE GNG CON CRUZ",
+    code="gng", ram_code=0x55D1, cross=1,          # el programa es el de gng
+    hooks={0xF108: (0xF164, HOOK_GOD_ENEMY), 0xF53D: (0xF5AE, HOOK_GOD_SHOT), 0x8E61: (0x8E61, HOOK_WIDE_VISIBLE)},
+    chips={
+        # copia exacta de gng; el zip no trae el chip de 4000-7fff (lo pone gng.zip)
+        "gg4.bin": [(0x4f94130f, 0x4000)],     # mm_c_04 de gng
+        "gg3.bin": [(0x08322bef, 0x4000), (0xb6582167, 0x4000)],    # 4.9n + 5.8n
+        "gg5.bin": [(0xfd9a8dda, 0x4000), (0xf32c2e55, 0x4000)],    # 1.13n + 2.12n
+        "gg17.bin": [(0x4613afdc, 0x4000)],    # 13.n4 (crucifijo)
+        "gg14.bin": [(0x608d68d5, 0x4000)],    # 16.l4
+    },
+)
+
+VERSIONS["gngblita"] = dict(
+    name="PIRATA ITALIA", desc="GNGBLITA: GNG CON MÁS DIFICULTAD",
+    code="gngblita", ram_code=0x55D1, cross=0,
+    hooks={0xF108: (0xF164, HOOK_GOD_ENEMY), 0xF53D: (0xF5AE, HOOK_GOD_SHOT), 0x8E61: (0x8E61, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0x4859d068, 0x4000)],     # 3: mm_c_04 de gng con 12 bytes cambiados
+        "gg3.bin": [(0x233a4589, 0x8000)],     # 4-5
+        "gg5.bin": [(0xed28e86e, 0x8000)],     # 1-2 = mm_c_05 de gng
+    },
+)
+
+VERSIONS["makaimurbbl"] = dict(
+    name="PIRATA JAPÓN", desc="MAKAIMURBBL: COPIA DE LA JAPÓN B",
+    code="makaimurb", ram_code=0x560C, cross=0,     # copia exacta del programa de makaimurb
+    hooks={0xF033: (0xF08F, HOOK_GOD_ENEMY), 0xF468: (0xF4D9, HOOK_GOD_SHOT), 0x8CA7: (0x8CA7, HOOK_WIDE_VISIBLE)},
+    chips={
+        "gg4.bin": [(0xf8bda78f, 0x4000)],                          # gg5.bin
+        "gg3.bin": [(0xac0b25fb, 0x4000), (0x762b5af0, 0x4000)],    # gg4.bin + gg3.bin
+        "gg5.bin": [(0xfd9a8dda, 0x4000), (0x2e44634f, 0x4000)],    # gg7.bin + gg6.bin
+        # sprites y letras como gng/gngb: escudo en vez de crucifijo (según MAME,
+        # sus sprites son los de gng; su zip no los trae y los toma del padre)
+    },
+)

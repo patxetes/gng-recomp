@@ -101,6 +101,61 @@ def load_regions(path, verbose=False):
     return regions
 
 
+# ---- Varias versiones (tools/versions.py) --------------------------------
+
+def index_roms(romdir="roms"):
+    """Todos los ficheros de todos los zip de romdir, indexados por CRC32."""
+    import os
+    by_crc = {}
+    for fn in sorted(os.listdir(romdir)):
+        if not fn.lower().endswith(".zip"):
+            continue
+        try:
+            for name, data in read_zip(os.path.join(romdir, fn)).items():
+                by_crc.setdefault(zlib.crc32(data), data)
+            # Algunas placas usan chips de 32 KB con dos de 16 KB dentro (gnga):
+            # indexamos también cada mitad
+            for name, data in read_zip(os.path.join(romdir, fn)).items():
+                if len(data) == 0x8000:
+                    by_crc.setdefault(zlib.crc32(data[:0x4000]), data[:0x4000])
+                    by_crc.setdefault(zlib.crc32(data[0x4000:]), data[0x4000:])
+        except zipfile.BadZipFile:
+            print(f"  aviso: {fn} no es un zip válido")
+    return by_crc
+
+
+def load_version(vid, by_crc):
+    """Regiones de la versión vid, o (None, [chips que faltan])."""
+    from versions import VERSIONS
+    v = VERSIONS[vid]
+    files, missing = {}, []
+    for name, (size, crc) in ROMS.items():
+        pieces = v["chips"].get(name, [(crc, size)])
+        if not pieces:                      # chip que esta versión no usa
+            fill = next((f for _, f, parts in LAYOUT.values() if any(n == name for n, _ in parts)), 0)
+            files[name] = bytes([fill]) * size  # en los sprites, 0xFF = transparente
+            continue
+        data = b""
+        for pcrc, psize in pieces:
+            d = by_crc.get(pcrc)
+            if d is None or len(d) != psize:
+                missing.append(f"{name} (crc {pcrc:08x})")
+                break
+            data += d
+        else:
+            files[name] = data
+    if missing:
+        return None, missing
+    regions = {}
+    for rname, (size, fill, parts) in LAYOUT.items():
+        buf = bytearray([fill]) * size
+        for fname, off in parts:
+            d = files[fname]
+            buf[off:off + len(d)] = d
+        regions[rname] = bytes(buf)
+    return regions, []
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         print(__doc__)

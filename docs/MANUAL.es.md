@@ -1,0 +1,209 @@
+# Manual de uso
+
+**[Read in English](MANUAL.md)** · [Volver al README](../README.es.md)
+
+- [Controles](#controles)
+- [El menú de configuración](#el-menú-de-configuración)
+- [Dos jugadores](#dos-jugadores)
+- [Cambiar de versión](#cambiar-de-versión)
+- [Vídeo](#vídeo)
+- [Sonido](#sonido)
+- [Puntuaciones](#puntuaciones)
+- [Modo depuración](#modo-depuración)
+- [Pantalla de carga personalizada](#pantalla-de-carga-personalizada)
+
+El menú sale en castellano o en inglés (Tab > SISTEMA > IDIOMA). La primera vez
+se usa el idioma del sistema. Los textos del propio juego (marcador, GAME
+OVER...) son los de la placa original.
+
+## Controles
+
+Controles de serie. Todos los de los jugadores se pueden cambiar en
+**Tab > SISTEMA > CONTROLES**.
+
+| Acción | Jugador 1: teclado | Jugador 2: teclado | Mando (uno por jugador) |
+|---|---|---|---|
+| Echar moneda | 5 | 6 | Select / Back |
+| Empezar | 1 | 2 | Start |
+| Moverse | flechas | R F D G | cruceta o stick |
+| Disparar | Ctrl izquierdo o Z | A | X o B |
+| Saltar | Alt izquierdo o X | S | A |
+
+El primer mando que conectes es el del jugador 1 y el segundo, el del jugador 2.
+
+Teclas del port (fijas, no se pueden asignar a los jugadores):
+
+| Acción | Tecla |
+|---|---|
+| Menú de configuración | Tab (o el botón central del mando) |
+| Pausa | P |
+| Sonido sí / no | M |
+| Aspecto: 4:3 de recreativa / píxel cuadrado | F2 |
+| Reiniciar la placa | F3 |
+| Formato: 4:3 / 16:9 | F4 |
+| Pantalla completa | F11 |
+| Salir | Esc |
+
+Con el menú abierto el juego se para. Flechas o cruceta para moverse, Enter o A
+para entrar o cambiar, Esc o B para volver, Tab o el botón central para cerrar.
+
+## El menú de configuración
+
+| Entrada | Qué contiene |
+|---|---|
+| **VERSIÓN** | Elegir entre las versiones que hayas compilado. Ver [Cambiar de versión](#cambiar-de-versión) |
+| **PARTIDA** | Los DIP switches de la placa (vidas, dificultad, vida extra, tarifa, sonido en la demo, mueble, imagen girada, modo test) y la **DEPURACIÓN** (modo depuración). **R** (o el botón Y del mando) los deja como de fábrica |
+| **SISTEMA** | Lo que añade el port: **SONIDO**, **VÍDEO**, **CONTROLES**, **PROCESADOR** e **IDIOMA** |
+| **PUNTUACIONES** | Las 10 mejores de cada versión |
+| **REINICIAR LA PLACA** | Como apagar y encender la máquina |
+| **SALIR DEL JUEGO** | |
+
+Todo se guarda solo. Vidas, vida extra y dificultad se notan en la siguiente
+partida.
+
+- **PROCESADOR:** ORIGINAL va a la velocidad de la placa real, ralentizaciones
+  incluidas. RÁPIDO va al doble, sin ralentizaciones (las partidas jugadas así
+  se marcan en las puntuaciones).
+- **Solo en la japonesa A:** esa revisión tiene un interruptor de invencibilidad
+  de fábrica, que aparece como PARTIDA > INVENCIBLE solo con esa versión.
+
+### Cambiar los controles
+
+En **SISTEMA > CONTROLES** eliges el jugador (1 o 2), te pones sobre una acción y
+pulsas Enter; luego pulsas la tecla o el botón del mando que quieras.
+
+- La nueva **sustituye** a la anterior. Teclas y botones van por separado:
+  cambiar la tecla no quita el botón, y al revés.
+- Supr o Retroceso borran la acción; Esc cancela.
+- **Cada tecla hace una sola cosa.** Si eliges una que ya usaba otra acción (o
+  el otro jugador), se le quita a esa, y esa acción muestra «-» hasta que le des
+  otra. Por ejemplo, para poner W A S D al jugador 2 hay que darle después otras
+  teclas para disparar y saltar, porque eran la A y la S.
+- **VALORES POR DEFECTO** devuelve las teclas de la tabla de arriba a ese jugador.
+
+## Dos jugadores
+
+En la recreativa de pie (lo normal) los dos jugadores comparten los mandos y
+juegan **por turnos**: cuando le toca al jugador 2, valen tanto sus controles como
+los del jugador 1. Con la placa en modo **mesa** (PARTIDA > MUEBLE) cada jugador
+usa solo los suyos, como en la mesa de bar original, y en el turno del jugador 2
+la placa da la vuelta a la imagen para que la vea derecha desde su lado.
+
+## Cambiar de versión
+
+En **VERSIÓN** puedes elegir cualquiera de las versiones que hayas compilado (ver
+la [guía de ROMs](../roms/README.es.md)).
+
+- **Fuera de partida**, la placa se reinicia con la versión nueva.
+- **En plena partida**, el cambio queda pendiente («CAMBIARÁ AL MORIR O PASAR DE
+  NIVEL») y se hace en el siguiente momento natural: cuando Arthur pierde una
+  vida o cuando terminas el nivel. La otra versión se arranca rápido por detrás y
+  se restauran nivel, punto de control, vidas, puntuación, arma y vidas extra ya
+  ganadas: sigues en el mismo sitio.
+- Si pierdes la última vida antes, o la partida es de dos jugadores, el cambio se
+  hace al acabar la partida.
+- Volver a elegir la versión actual cancela el cambio. Reiniciar la placa con un
+  cambio pendiente arranca ya la versión elegida.
+
+## Vídeo
+
+**SISTEMA > VÍDEO:**
+
+| Opción | Valores |
+|---|---|
+| **FORMATO** (F4) | **4:3**, como el monitor de la recreativa, o **16:9**, con 43 píxeles más de escenario a cada lado |
+| **ASPECTO** (F2) | **4:3 ARCADE**: la imagen estirada como en la pantalla de la máquina; **PÍXEL CUADRADO** |
+| **SCANLINES** | NO, SUAVES, MARCADAS |
+| **MONITOR CRT** | NO, SUAVE, FUERTE: máscara de ranura y resplandor; las scanlines pasan a ser el haz de un tubo, más grueso donde la imagen es más brillante |
+| **CURVATURA** | NO, BAJA, MEDIA, ALTA: el cristal abombado de un tubo |
+| **PANT.COMPLETA** (F11) | |
+
+La ventana se ensancha o se estrecha al cambiar entre 4:3 y 16:9.
+
+**Sobre el 16:9.** El escenario de más a la derecha se lee del mapa del nivel en
+la ROM, porque el juego solo dibuja cada columna nueva justo antes de que entre;
+a la izquierda es lo que el juego acaba de dibujar. En cada frame se comprueba
+que las dos cosas coinciden. En pantallas fijas, o con el prototipo (que guarda
+sus mapas de otra forma), los márgenes quedan en negro. En 16:9 se le dice al
+juego que los objetos hasta 43 píxeles más allá de cada borde son visibles, así
+que los enemigos se ven venir por los márgenes; eso puede cambiar un poco la
+partida, porque algunos enemigos empiezan a actuar algo antes. Poniendo
+`ampliado_como_la_placa = 1` en `gng.cfg` se desactiva.
+
+**Sobre el CRT y la curvatura.** Con MONITOR CRT o CURVATURA la imagen la genera
+el procesador al tamaño de tu pantalla, usando varios núcleos; cualquier equipo
+de los últimos años va sobrado. Se ve mejor a pantalla completa o en ventanas
+grandes.
+
+## Sonido
+
+**SISTEMA > SONIDO:** volumen, silencio, salida y calidad.
+
+- **SALIDA:** MONO (un altavoz, como la placa), ESTÉREO (por defecto) o ESTÉREO
+  AMPLIO. La placa tiene un solo altavoz; en estéreo se reparten sus 12 voces: la
+  música va en las 6 voces FM (melodía y bajo al centro, el resto a los lados) y
+  los efectos en las voces SSG (las de un chip algo a la izquierda y las del otro
+  algo a la derecha).
+- **CALIDAD:** ALTA (por defecto) pasa de los 20,8 kHz de los chips a 48 kHz con
+  un filtro sinc que quita los agudos metálicos de la interpolación lineal;
+  NORMAL es la interpolación lineal.
+
+## Puntuaciones
+
+El juego original tiene su propia tabla de récords (la BEST RANKING que sale en
+la demo). Funciona como en la recreativa: empieza de cero cada vez que arrancas
+el juego, y si entras en ella pones tus iniciales.
+
+Aparte, el port lleva un **histórico** que no se borra: las 10 mejores de cada
+versión. No tienes que hacer nada. Al terminar una partida, si tu puntuación
+entra en ese top 10 se guarda en silencio, con la fase a la que llegaste, la
+fecha y las iniciales que pusiste en el juego (o las últimas que usaste, si esta
+vez no entraste en la tabla del juego).
+
+**Tab > PUNTUACIONES** las enseña versión a versión (izquierda/derecha para
+cambiar, o TODAS). Cada puntuación lleva marcas si la partida no fue «limpia» (y
+sale en gris si hubo trucos):
+
+| Marca | Significa |
+|---|---|
+| **T** | Trucos: modo depuración (vidas infinitas, tiempo parado, modo dios, nivel inicial), cambio de arma o cargar un estado guardado |
+| **R** | Se jugó con el procesador RÁPIDO (sin ralentizaciones) |
+| **V** | Se cambió de versión durante la partida, así que la puntuación mezcla dos versiones; se guarda en la que estabas al terminar |
+
+No se apunta la partida si reinicias la placa o sales del juego a mitad.
+
+El histórico está en `~/.config/gng-recomp/puntuaciones.txt`. Cada línea va
+**firmada**: si se cambia a mano una puntuación o se añade una inventada, la
+firma deja de cuadrar y el juego la ignora (avisa en la terminal). Borrar líneas
+sí se puede. Como el código es público no es infalible; solo evita que baste con
+abrir el fichero y cambiar un número.
+
+## Modo depuración
+
+Desactivado por defecto, como en la máquina original. Se activa en
+**PARTIDA > DEPURACIÓN**; solo entonces funcionan estas teclas (al
+desactivarlo se quitan los trucos que hubiera):
+
+| Tecla | Acción |
+|---|---|
+| F1 | Panel de depuración |
+| L | Vidas infinitas |
+| T | Parar el tiempo |
+| G | Modo dios: los enemigos y sus disparos no hacen daño (el agua, los fosos y el tiempo sí) |
+| W | Cambiar de arma en plena partida |
+| + / − (o RePág / AvPág) | Nivel de la siguiente partida (se aplica tras la intro de la princesa) |
+| F5 / F7 | Guardar / cargar estado (uno por versión) |
+
+Las puntuaciones de las partidas en las que se usen se marcan con **T**.
+
+## Pantalla de carga personalizada
+
+Pon una imagen PNG en `~/.config/gng-recomp/pantalla_carga.png` (el instalador
+la copia ahí si se lo indicas). Se ve de fondo mientras la placa arranca, con el
+texto de carga, la versión y la barra de progreso abajo, sobre una franja
+oscurecida para que se lean.
+
+- Vale cualquier tamaño: se escala para que quepa entera, sin deformarla.
+- Lo ideal es **256×224** (la pantalla de la recreativa), o **342×224** si juegas
+  en 16:9, para que la imagen ocupe también los laterales.
+- Borra el fichero para volver a la pantalla de carga normal.

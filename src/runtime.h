@@ -21,11 +21,15 @@ typedef struct {
 
 extern board_t board;
 
-void board_init(uint8_t *maincpu);
+void board_init(uint8_t *maincpu, const uint8_t *audiocpu);
 void board_frame(void);
 int board_dump_frame(const char *path);
 
-/* build/gng_code.c (generado por tools/recomp.py) */
-void cpu_run(int32_t budget);
+/* Código recompilado de la versión elegida (src/version.c) */
+extern void (*cpu_run)(int32_t budget);
+extern int32_t cpu_cycles_frame;      /* CYCLES_PER_FRAME, o el doble en modo rápido */
+const uint8_t *board_rom(void);      /* región maincpu (0x18000 bytes) */
+extern int irq_delay;               /* ciclos del frame hasta el vblank (99; GNG_IRQ_DELAY) */
+extern void (*vblank_hook)(void);   /* para --ciclos: se llama al pedir la IRQ */
 
 #endif

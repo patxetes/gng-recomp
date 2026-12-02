@@ -1,0 +1,402 @@
+/*
+ * input.c - Teclado y mandos de los dos jugadores, configurables.
+ *
+ * En la configuración cada acción es una línea como
+ *     control1_disparar = tecla:Left Ctrl; tecla:Z; mando:x; mando:b
+ * con los nombres de tecla y botón de SDL.
+ */
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+#include "input.h"
+#include "config.h"
+#include "cpu.h"
+#include "runtime.h"
+#include "gamevars.h"
+#include "lang.h"
+
+binding_t binds[2][NUM_ACTIONS];
+
+static SDL_GameController *pads[2];
+static SDL_JoystickID pad_id[2] = { -1, -1 };
+
+#define STICK_DEADZONE 12000
+
+static int has_key(const binding_t *b, int sc) { return sc && (b->keys[0] == sc || b->keys[1] == sc); }
+static int has_button(const binding_t *b, int bt) { return bt >= 0 && (b->buttons[0] == bt || b->buttons[1] == bt); }
+
+/* Una tecla solo puede hacer una cosa: en la recreativa de pie los dos
+   jugadores van al mismo puerto, así que una tecla repetida (en dos acciones
+   o en los dos jugadores) se mezcla, p. ej. izquierda+derecha = quieto.
+   Quitar la tecla sc de todas las acciones salvo (keep_p, keep_a). */
+static void drop_key(int sc, int keep_p, int keep_a) {
+    for (int p = 0; p < 2; p++)
+        for (int a = 0; a < NUM_ACTIONS; a++) {
+            if (p == keep_p && a == keep_a) continue;
+            binding_t *b = &binds[p][a];
+            if (b->keys[1] == sc) b->keys[1] = 0;
+            if (b->keys[0] == sc) { b->keys[0] = b->keys[1]; b->keys[1] = 0; }
+        }
+}
+
+/* Lo mismo con un botón, dentro del mando de un jugador */
+static void drop_button(int p, int bt, int keep_a) {
+    for (int a = 0; a < NUM_ACTIONS; a++) {
+        if (a == keep_a) continue;
+        binding_t *b = &binds[p][a];
+        if (b->buttons[1] == bt) b->buttons[1] = -1;
+        if (b->buttons[0] == bt) { b->buttons[0] = b->buttons[1]; b->buttons[1] = -1; }
+    }
+}
+
+/* Deja cada tecla en un solo sitio: la primera vez que sale (jugador 1
+   antes que 2, en el orden de las acciones) */
+static int dedupe(void) {
+    int fixed = 0;
+    for (int p = 0; p < 2; p++)
+        for (int a = 0; a < NUM_ACTIONS; a++) {
+            binding_t *b = &binds[p][a];
+            if (b->keys[0] && b->keys[0] == b->keys[1]) { b->keys[1] = 0; fixed++; }
+            for (int i = 0; i < 2; i++) {
+                int sc = b->keys[i];
+                if (!sc) continue;
+                for (int q = p; q < 2; q++)
+                    for (int c = (q == p ? a + 1 : 0); c < NUM_ACTIONS; c++)
+                        if (has_key(&binds[q][c], sc)) { fixed++; drop_key(sc, p, a); }
+            }
+            for (int i = 0; i < 2; i++) {
+                int bt = b->buttons[i];
+                if (bt < 0) continue;
+                for (int c = a + 1; c < NUM_ACTIONS; c++)
+                    if (has_button(&binds[p][c], bt)) { fixed++; drop_button(p, bt, a); }
+            }
+        }
+    return fixed;
+}
+
+/* ---- valores por defecto ---- */
+
+static void set(binding_t *b, int k1, int k2, int b1, int b2) {
+    b->keys[0] = k1; b->keys[1] = k2;
+    b->buttons[0] = b1; b->buttons[1] = b2;
+}
+
+void input_defaults(int p) {
+    binding_t *b = binds[p];
+    if (p == 0) {
+        set(&b[ACT_UP],    SDL_SCANCODE_UP, 0, SDL_CONTROLLER_BUTTON_DPAD_UP, -1);
+        set(&b[ACT_DOWN],  SDL_SCANCODE_DOWN, 0, SDL_CONTROLLER_BUTTON_DPAD_DOWN, -1);
+        set(&b[ACT_LEFT],  SDL_SCANCODE_LEFT, 0, SDL_CONTROLLER_BUTTON_DPAD_LEFT, -1);
+        set(&b[ACT_RIGHT], SDL_SCANCODE_RIGHT, 0, SDL_CONTROLLER_BUTTON_DPAD_RIGHT, -1);
+        set(&b[ACT_FIRE],  SDL_SCANCODE_LCTRL, SDL_SCANCODE_Z, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_B);
+        set(&b[ACT_JUMP],  SDL_SCANCODE_LALT, SDL_SCANCODE_X, SDL_CONTROLLER_BUTTON_A, -1);
+        set(&b[ACT_START], SDL_SCANCODE_1, 0, SDL_CONTROLLER_BUTTON_START, -1);
+        set(&b[ACT_COIN],  SDL_SCANCODE_5, 0, SDL_CONTROLLER_BUTTON_BACK, -1);
+    } else {
+        /* las de MAME para el jugador 2 */
+        set(&b[ACT_UP],    SDL_SCANCODE_R, 0, SDL_CONTROLLER_BUTTON_DPAD_UP, -1);
+        set(&b[ACT_DOWN],  SDL_SCANCODE_F, 0, SDL_CONTROLLER_BUTTON_DPAD_DOWN, -1);
+        set(&b[ACT_LEFT],  SDL_SCANCODE_D, 0, SDL_CONTROLLER_BUTTON_DPAD_LEFT, -1);
+        set(&b[ACT_RIGHT], SDL_SCANCODE_G, 0, SDL_CONTROLLER_BUTTON_DPAD_RIGHT, -1);
+        set(&b[ACT_FIRE],  SDL_SCANCODE_A, 0, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_B);
+        set(&b[ACT_JUMP],  SDL_SCANCODE_S, 0, SDL_CONTROLLER_BUTTON_A, -1);
+        set(&b[ACT_START], SDL_SCANCODE_2, 0, SDL_CONTROLLER_BUTTON_START, -1);
+        set(&b[ACT_COIN],  SDL_SCANCODE_6, 0, SDL_CONTROLLER_BUTTON_BACK, -1);
+    }
+}
+
+void input_reset_player(int p) {
+    input_defaults(p);
+    /* si el otro jugador usaba alguna de estas teclas, se la queda este */
+    for (int a = 0; a < NUM_ACTIONS; a++)
+        for (int i = 0; i < 2; i++)
+            if (binds[p][a].keys[i]) drop_key(binds[p][a].keys[i], p, a);
+}
+
+/* ---- guardar / leer ---- */
+
+void input_save(void) {
+    for (int p = 0; p < 2; p++)
+        for (int a = 0; a < NUM_ACTIONS; a++) {
+            char *s = cfg.controls[p][a];
+            size_t n = sizeof cfg.controls[p][a], used = 0;
+            s[0] = 0;
+            for (int i = 0; i < 2; i++)
+                if (binds[p][a].keys[i])
+                    used += (size_t)snprintf(s + used, used < n ? n - used : 0, "%stecla:%s",
+                                             used ? "; " : "", SDL_GetScancodeName(binds[p][a].keys[i]));
+            for (int i = 0; i < 2; i++)
+                if (binds[p][a].buttons[i] >= 0)
+                    used += (size_t)snprintf(s + used, used < n ? n - used : 0, "%smando:%s",
+                                             used ? "; " : "",
+                                             SDL_GameControllerGetStringForButton(binds[p][a].buttons[i]));
+            if (!used) snprintf(s, n, "-");
+        }
+}
+
+void input_load(void) {
+    for (int p = 0; p < 2; p++) {
+        input_defaults(p);
+        for (int a = 0; a < NUM_ACTIONS; a++) {
+            const char *s = cfg.controls[p][a];
+            if (!s[0]) continue;                    /* no estaba en el fichero: por defecto */
+            binding_t b = { { 0, 0 }, { -1, -1 } };
+            int nk = 0, nb = 0;
+            char tmp[sizeof cfg.controls[p][a]];
+            snprintf(tmp, sizeof tmp, "%s", s);
+            for (char *tok = strtok(tmp, ";"); tok; tok = strtok(NULL, ";")) {
+                while (*tok == ' ') tok++;
+                char *e = tok + strlen(tok);
+                while (e > tok && e[-1] == ' ') *--e = 0;
+                if (!strncmp(tok, "tecla:", 6) && nk < 2) {
+                    SDL_Scancode sc = SDL_GetScancodeFromName(tok + 6);
+                    if (sc != SDL_SCANCODE_UNKNOWN) b.keys[nk++] = sc;
+                } else if (!strncmp(tok, "mando:", 6) && nb < 2) {
+                    SDL_GameControllerButton bt = SDL_GameControllerGetButtonFromString(tok + 6);
+                    if ((int)bt != SDL_CONTROLLER_BUTTON_INVALID) b.buttons[nb++] = (int)bt;
+                }
+            }
+            binds[p][a] = b;
+        }
+    }
+    int fixed = dedupe();
+    if (fixed) fprintf(stderr, "controles: había teclas o botones repetidos; se quedan donde salen primero (%d)\n", fixed);
+}
+
+/* ---- mandos: el primero que se conecta es el del jugador 1 ---- */
+
+static void open_into(int slot, int index) {
+    pads[slot] = SDL_GameControllerOpen(index);
+    if (!pads[slot]) return;
+    pad_id[slot] = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pads[slot]));
+    printf(tr(TXT_C_PAD), SDL_GameControllerName(pads[slot]));
+    printf(" (%d)\n", slot + 1);
+}
+
+void input_open_pads(void) {
+    for (int i = 0; i < SDL_NumJoysticks(); i++) {
+        if (!SDL_IsGameController(i)) continue;
+        SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
+        if (id == pad_id[0] || id == pad_id[1]) continue;
+        for (int s = 0; s < 2; s++)
+            if (!pads[s]) { open_into(s, i); break; }
+    }
+}
+
+void input_close_pads(void) {
+    for (int s = 0; s < 2; s++)
+        if (pads[s]) { SDL_GameControllerClose(pads[s]); pads[s] = NULL; pad_id[s] = -1; }
+}
+
+int input_device_event(const SDL_Event *e) {
+    if (e->type == SDL_CONTROLLERDEVICEADDED) { input_open_pads(); return 1; }
+    if (e->type == SDL_CONTROLLERDEVICEREMOVED) {
+        for (int s = 0; s < 2; s++)
+            if (pads[s] && pad_id[s] == e->cdevice.which) {
+                SDL_GameControllerClose(pads[s]);
+                pads[s] = NULL;
+                pad_id[s] = -1;
+            }
+        input_open_pads();
+        return 1;
+    }
+    return 0;
+}
+
+const char *input_pad_name(int p) { return pads[p] ? SDL_GameControllerName(pads[p]) : NULL; }
+
+static int pad_slot(SDL_JoystickID id) {
+    for (int s = 0; s < 2; s++) if (pads[s] && pad_id[s] == id) return s;
+    return -1;
+}
+
+/* ---- moneda y empezar: pulsos ---- */
+
+typedef struct { int queued, phase; } pulse_t;
+static pulse_t coin_pulse[2], start_pulse[2];
+
+static int pulse_step(pulse_t *p, int on_frames) {
+    if (p->phase == 0 && p->queued) { p->queued--; p->phase = on_frames + 3; }
+    if (p->phase == 0) return 0;
+    p->phase--;
+    return p->phase >= 3;      /* primeros on_frames: pulsado; últimos 3: suelto */
+}
+
+
+int input_press_event(const SDL_Event *e) {
+    int hit = 0;
+    for (int p = 0; p < 2; p++) {
+        int coin = 0, start = 0;
+        if (e->type == SDL_KEYDOWN && !e->key.repeat) {
+            coin = has_key(&binds[p][ACT_COIN], e->key.keysym.scancode);
+            start = has_key(&binds[p][ACT_START], e->key.keysym.scancode);
+        } else if (e->type == SDL_CONTROLLERBUTTONDOWN && pad_slot(e->cbutton.which) == p) {
+            coin = has_button(&binds[p][ACT_COIN], e->cbutton.button);
+            start = has_button(&binds[p][ACT_START], e->cbutton.button);
+        }
+        if (coin) coin_pulse[p].queued++;
+        if (start) start_pulse[p].queued++;
+        hit |= coin | start;
+    }
+    return hit;
+}
+
+/* ---- lectura de cada frame ---- */
+
+static int pressed(int p, int a, const Uint8 *k) {
+    const binding_t *b = &binds[p][a];
+    for (int i = 0; i < 2; i++) if (b->keys[i] && k[b->keys[i]]) return 1;
+    if (pads[p])
+        for (int i = 0; i < 2; i++)
+            if (b->buttons[i] >= 0 && SDL_GameControllerGetButton(pads[p], b->buttons[i])) return 1;
+    return 0;
+}
+
+static uint8_t player_bits(int p, const Uint8 *k) {
+    uint8_t v = 0;
+    if (pressed(p, ACT_RIGHT, k)) v |= IN_RIGHT;
+    if (pressed(p, ACT_LEFT, k)) v |= IN_LEFT;
+    if (pressed(p, ACT_DOWN, k)) v |= IN_DOWN;
+    if (pressed(p, ACT_UP, k)) v |= IN_UP;
+    if (pressed(p, ACT_FIRE, k)) v |= IN_FIRE;
+    if (pressed(p, ACT_JUMP, k)) v |= IN_JUMP;
+    if (pads[p]) {
+        Sint16 ax = SDL_GameControllerGetAxis(pads[p], SDL_CONTROLLER_AXIS_LEFTX);
+        Sint16 ay = SDL_GameControllerGetAxis(pads[p], SDL_CONTROLLER_AXIS_LEFTY);
+        if (ax > STICK_DEADZONE) v |= IN_RIGHT;
+        if (ax < -STICK_DEADZONE) v |= IN_LEFT;
+        if (ay > STICK_DEADZONE) v |= IN_DOWN;
+        if (ay < -STICK_DEADZONE) v |= IN_UP;
+    }
+    /* Izquierda+derecha o arriba+abajo a la vez no existen en un joystick real */
+    if ((v & (IN_LEFT | IN_RIGHT)) == (IN_LEFT | IN_RIGHT)) v &= (uint8_t)~(IN_LEFT | IN_RIGHT);
+    if ((v & (IN_UP | IN_DOWN)) == (IN_UP | IN_DOWN)) v &= (uint8_t)~(IN_UP | IN_DOWN);
+    return v;
+}
+
+void input_read(void) {
+    const Uint8 *k = SDL_GetKeyboardState(NULL);
+    uint8_t p1 = player_bits(0, k), p2 = player_bits(1, k), sys = 0;
+    if (pulse_step(&start_pulse[0], 3)) sys |= SYS_START1;
+    if (pulse_step(&start_pulse[1], 3)) sys |= SYS_START2;
+    if (pulse_step(&coin_pulse[0], 4)) sys |= SYS_COIN1;
+    if (pulse_step(&coin_pulse[1], 4)) sys |= SYS_COIN2;
+    if (k[SDL_SCANCODE_9]) sys |= SYS_SERVICE;
+
+    int cocktail = (cfg.dsw2 & 0x04) != 0;      /* DIP «MUEBLE: MESA» */
+    if (!cocktail) {
+        /* Mueble vertical: los dos se turnan con el puerto del jugador 1 */
+        uint8_t m = p1 | p2;
+        if ((m & (IN_LEFT | IN_RIGHT)) == (IN_LEFT | IN_RIGHT)) m &= (uint8_t)~(IN_LEFT | IN_RIGHT);
+        if ((m & (IN_UP | IN_DOWN)) == (IN_UP | IN_DOWN)) m &= (uint8_t)~(IN_UP | IN_DOWN);
+        p1 = m;
+        p2 = 0;
+    }
+    board.in_p1 = (uint8_t)~p1;
+    board.in_p2 = (uint8_t)~p2;
+    board.in_system = (uint8_t)~sys;
+}
+
+/* ---- teclas ---- */
+
+int input_reserved(SDL_Scancode sc) {
+    return sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_TAB || sc == SDL_SCANCODE_P ||
+           sc == SDL_SCANCODE_M || sc == SDL_SCANCODE_9 ||
+           (sc >= SDL_SCANCODE_F1 && sc <= SDL_SCANCODE_F12);
+}
+
+int input_key_bound(SDL_Scancode sc) {
+    for (int p = 0; p < 2; p++)
+        for (int a = 0; a < NUM_ACTIONS; a++)
+            if (has_key(&binds[p][a], sc)) return 1;
+    return 0;
+}
+
+/* ---- texto para el menú ---- */
+
+static void short_key(SDL_Scancode sc, char *out, size_t n) {
+    const char *name = SDL_GetScancodeName(sc);
+    char tmp[40];
+    if (!strncmp(name, "Left ", 5)) snprintf(tmp, sizeof tmp, "L%s", name + 5);
+    else if (!strncmp(name, "Right ", 6) && name[6]) snprintf(tmp, sizeof tmp, "R%s", name + 6);
+    else if (!strncmp(name, "Keypad ", 7)) snprintf(tmp, sizeof tmp, "KP%s", name + 7);
+    else snprintf(tmp, sizeof tmp, "%s", name);
+    size_t j = 0;
+    for (size_t i = 0; tmp[i] && j + 1 < n; i++)
+        if (tmp[i] != ' ') out[j++] = (char)toupper((unsigned char)tmp[i]);
+    out[j] = 0;
+}
+
+static const char *short_button(int bt) {
+    switch (bt) {
+    case SDL_CONTROLLER_BUTTON_A: return "A";
+    case SDL_CONTROLLER_BUTTON_B: return "B";
+    case SDL_CONTROLLER_BUTTON_X: return "X";
+    case SDL_CONTROLLER_BUTTON_Y: return "Y";
+    case SDL_CONTROLLER_BUTTON_BACK: return "BACK";
+    case SDL_CONTROLLER_BUTTON_GUIDE: return "GUIDE";
+    case SDL_CONTROLLER_BUTTON_START: return "START";
+    case SDL_CONTROLLER_BUTTON_LEFTSTICK: return "L3";
+    case SDL_CONTROLLER_BUTTON_RIGHTSTICK: return "R3";
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return "LB";
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "RB";
+    case SDL_CONTROLLER_BUTTON_DPAD_UP: return "CURSOR\xE2\x86\x91";
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return "CURSOR\xE2\x86\x93";
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return "CURSOR<";
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return "CURSOR>";
+    default: return "?";
+    }
+}
+
+const char *input_binding_text(int p, int a, char *buf, size_t n) {
+    const binding_t *b = &binds[p][a];
+    size_t used = 0;
+    buf[0] = 0;
+    for (int i = 0; i < 2; i++)
+        if (b->keys[i]) {
+            char k[24];
+            short_key(b->keys[i], k, sizeof k);
+            used += (size_t)snprintf(buf + used, used < n ? n - used : 0, "%s%s", used ? " " : "", k);
+        }
+    if (!used && (b->buttons[0] >= 0 || b->buttons[1] >= 0))
+        used = (size_t)snprintf(buf, n, "-");          /* sin tecla, con botón */
+    int first = 1;
+    for (int i = 0; i < 2; i++)
+        if (b->buttons[i] >= 0) {
+            used += (size_t)snprintf(buf + used, used < n ? n - used : 0, "%s%s",
+                                     first ? (used ? " / " : "/ ") : " ", short_button(b->buttons[i]));
+            first = 0;
+        }
+    if (!buf[0]) snprintf(buf, n, "-");
+    return buf;
+}
+
+/* ---- captura ---- */
+
+int input_capture(int p, int a, const SDL_Event *e) {
+    binding_t *b = &binds[p][a];
+    if (e->type == SDL_KEYDOWN && !e->key.repeat) {
+        SDL_Scancode sc = e->key.keysym.scancode;
+        if (sc == SDL_SCANCODE_ESCAPE) return 1;                    /* cancelar */
+        if (sc == SDL_SCANCODE_DELETE || sc == SDL_SCANCODE_BACKSPACE) {
+            b->keys[0] = b->keys[1] = 0;
+            b->buttons[0] = b->buttons[1] = -1;
+            return 1;
+        }
+        if (input_reserved(sc)) return 0;                           /* no vale: seguir esperando */
+        drop_key(sc, p, a);                                         /* se quita de donde estuviera */
+        b->keys[0] = sc;                                            /* y sustituye a las de esta acción */
+        b->keys[1] = 0;
+        return 1;
+    }
+    if (e->type == SDL_CONTROLLERBUTTONDOWN) {
+        int bt = e->cbutton.button;
+        if (bt == SDL_CONTROLLER_BUTTON_GUIDE || bt == SDL_CONTROLLER_BUTTON_MISC1) return 0;   /* abre el menú */
+        drop_button(p, bt, a);
+        b->buttons[0] = bt;
+        b->buttons[1] = -1;
+        return 1;
+    }
+    return 0;
+}

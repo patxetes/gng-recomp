@@ -1,0 +1,304 @@
+/*
+ * debug.c - Modo de depuración: panel con las variables del juego, trucos,
+ * selector de nivel y guardar/cargar estado.
+ *
+ * Todo funciona leyendo y escribiendo la RAM del juego desde fuera, entre
+ * frame y frame: el código original no se toca.
+ */
+#include <stdio.h>
+#include <string.h>
+
+#include "cpu.h"
+#include "debug.h"
+#include "runtime.h"
+#include "sound.h"
+#include "video.h"
+#include "version.h"
+#include "lang.h"
+
+debug_t dbg = { .weapon_req = -1, .force_weapon = -1 };
+
+/* Nombres de las armas por su número en $73 (comprobados disparando cada una) */
+static const int weapon_names[NUM_WEAPONS] = { TXT_W_TORCH, TXT_W_LANCE, TXT_W_AXE, TXT_W_SHIELD, TXT_W_DAGGER };
+
+const char *debug_weapon_name(int w) {
+    if (w == 3 && version_cur()->cross) return tr(TXT_W_CROSS);   /* versiones japonesas */
+    return (w >= 0 && w < NUM_WEAPONS) ? tr(weapon_names[w]) : "?";
+}
+
+/* Ganchos del código recompilado (HOOKS en tools/recomp.py; sus direcciones,
+   por versión, en tools/versions.py). Modo dios: las rutinas que comprueban si un enemigo (f0fb) o un proyectil
+   enemigo (f530) tocan a Arthur terminan nada más empezar, igual que hacen
+   cuando Arthur es invulnerable tras un golpe, pero sin el parpadeo. */
+int wide_objects;       /* 16:9: objetos visibles también en los márgenes */
+
+int gng_hook(int id) {
+    switch (id) {
+    case 1:     /* colisión Arthur-enemigos */
+    case 2:     /* colisión Arthur-proyectiles enemigos */
+        return dbg.god;
+    case 3:     /* ¿objeto visible? (8e41: cmpd 2,y con D = X + ancla - cámara) */
+        if (wide_objects) {
+            /* El juego solo pone en la lista de sprites lo que cae dentro de
+               la pantalla (más un poco). En 16:9 se le dice que
+               también es visible lo que está hasta WIDE_MARGIN píxeles más
+               allá de cada borde, para que se vea llegar. */
+            uint16_t d = (uint16_t)(c.a << 8 | c.b);
+            uint16_t w = (uint16_t)(RD8(c.y + 2) << 8 | RD8((uint16_t)(c.y + 3)));
+            if ((d > w && d <= w + WIDE_MARGIN) || ((int16_t)d >= -WIDE_MARGIN && (int16_t)d < 0)) {
+                d = (int16_t)d < 0 ? 0 : w;
+                c.a = (uint8_t)(d >> 8);
+                c.b = (uint8_t)d;
+            }
+        }
+        return 0;
+    }
+    return 0;
+}
+
+/* Mete una orden en la cola del juego, igual que su rutina 6909 */
+void debug_push_command(uint16_t cmd) {
+    unsigned y = (unsigned)(board.ram[RAM_CMD_WPTR] << 8 | board.ram[RAM_CMD_WPTR + 1]);
+    if (y < 0x100 || y >= 0x140) return;          /* puntero raro: no tocar */
+    board.ram[y] = (uint8_t)(cmd >> 8);
+    board.ram[y + 1] = (uint8_t)cmd;
+    y += 2;
+    if (y >= 0x13F) y = 0x100;
+    board.ram[RAM_CMD_WPTR] = (uint8_t)(y >> 8);
+    board.ram[RAM_CMD_WPTR + 1] = (uint8_t)y;
+}
+
+static uint8_t prev_intro;
+static unsigned prev_credits;
+static unsigned prev_time = 0xFFFF;
+static char msg[128];      /* UTF-8: hasta 2 bytes por letra */
+static int msg_frames;
+
+static unsigned ram16(int a) { return (unsigned)(board.ram[a] << 8 | board.ram[a + 1]); }
+
+/* ¿Hay una partida en curso? Ojo: durante el test de RAM del arranque la
+   memoria se llena de patrones (00, 11, 22...) y cualquier escritura nuestra
+   haría fallar el test, así que exigimos valores exactos y el arranque hecho. */
+static int in_game(void) {
+    return board.frame > 600 && board.ram[RAM_MODE] == MODE_GAME && board.ram[RAM_PLAYING] == 1;
+}
+
+void debug_message(const char *m) {
+    snprintf(msg, sizeof msg, "%s", m);
+    msg_frames = 120;
+    printf("%s\n", m);
+}
+
+void debug_after_frame(void) {
+    uint8_t *ram = board.ram;
+
+    /* Selector de nivel. Al empezar partida se ve la intro (el rapto de la
+       princesa), que siempre termina poniendo el nivel a 0. Cuando acaba, $71
+       pasa a 1 y en el frame siguiente se prepara el nivel (rutina 6c65, que
+       lee $72 para elegir mapa, posición de salida y tiempo). Ese es el momento. */
+    if (in_game() && prev_intro == 0 && ram[RAM_INTRO_DONE] == 1 && dbg.start_level > 0) {
+        ram[RAM_LEVEL] = (uint8_t)dbg.start_level;
+        ram[RAM_CHECKPT] = 0;
+        char m[128];
+        snprintf(m, sizeof m, tr(TXT_MSG_START_LEVEL), dbg.start_level + 1);
+        debug_message(m);
+    }
+
+    /* Durante la partida el juego acepta monedas sin sonido ni contador:
+       avisamos nosotros */
+    unsigned cr = ram16(RAM_CREDITS);
+    if (in_game() && cr > prev_credits) {
+        char m[128];
+        snprintf(m, sizeof m, tr(TXT_MSG_CREDITS), cr);
+        debug_message(m);
+    }
+    prev_credits = cr;
+
+    if (in_game()) {
+        /* Cambio de arma en plena partida: $73 decide qué se dispara; la orden
+           0800 (rutina 523f) redibuja el icono del arma en el marcador */
+        int w = dbg.weapon_req;
+        if (dbg.force_weapon >= 0 && ram[RAM_WEAPON] != dbg.force_weapon) w = dbg.force_weapon;
+        if (w >= 0 && w < NUM_WEAPONS) {
+            ram[RAM_WEAPON] = (uint8_t)w;
+            debug_push_command(CMD_DRAW_WEAPON);
+            if (dbg.weapon_req >= 0) {
+                char m[128];
+                snprintf(m, sizeof m, tr(TXT_MSG_WEAPON), debug_weapon_name(w));
+                debug_message(m);
+            }
+        }
+        dbg.weapon_req = -1;
+
+        /* Vidas infinitas: no dejar que bajen de 3 */
+        if (dbg.inf_lives && ram[RAM_LIVES] > 0 && ram[RAM_LIVES] < 3) ram[RAM_LIVES] = 3;
+
+        /* Tiempo congelado: si el reloj baja un segundo, lo devolvemos.
+           Si sube (nivel nuevo o vida nueva), aceptamos el valor nuevo. */
+        unsigned t = ram16(RAM_TIME);
+        if (dbg.freeze_time && prev_time != 0xFFFF && t + 1 == prev_time) {
+            ram[RAM_TIME] = (uint8_t)(prev_time >> 8);
+            ram[RAM_TIME + 1] = (uint8_t)prev_time;
+            t = prev_time;
+        }
+        prev_time = t;
+    } else {
+        prev_time = 0xFFFF;
+        dbg.weapon_req = -1;
+    }
+    prev_intro = ram[RAM_INTRO_DONE];
+    if (msg_frames) msg_frames--;
+}
+
+/* ---- dibujo ---- */
+
+/* Fuente propia de 3x5 píxeles (celdas de 4x6), mucho más discreta que la de
+   la ROM. Cada carácter: 5 filas de 3 bits (bit 2 = columna izquierda). */
+static const struct { char c; uint8_t r[5]; } font3x5[] = {
+    {'A',{2,5,7,5,5}}, {'B',{6,5,6,5,6}}, {'C',{3,4,4,4,3}}, {'D',{6,5,5,5,6}},
+    {'E',{7,4,6,4,7}}, {'F',{7,4,6,4,4}}, {'G',{3,4,5,5,3}}, {'H',{5,5,7,5,5}},
+    {'I',{7,2,2,2,7}}, {'J',{1,1,1,5,2}}, {'K',{5,5,6,5,5}}, {'L',{4,4,4,4,7}},
+    {'M',{5,7,7,5,5}}, {'N',{6,5,5,5,5}}, {'O',{2,5,5,5,2}}, {'P',{6,5,6,4,4}},
+    {'Q',{2,5,5,6,3}}, {'R',{6,5,6,5,5}}, {'S',{3,4,2,1,6}}, {'T',{7,2,2,2,2}},
+    {'U',{5,5,5,5,7}}, {'V',{5,5,5,5,2}}, {'W',{5,5,7,7,5}}, {'X',{5,5,2,5,5}},
+    {'Y',{5,5,2,2,2}}, {'Z',{7,1,2,4,7}},
+    {'0',{7,5,5,5,7}}, {'1',{2,6,2,2,7}}, {'2',{6,1,2,4,7}}, {'3',{6,1,2,1,6}},
+    {'4',{5,5,7,1,1}}, {'5',{7,4,6,1,6}}, {'6',{3,4,7,5,7}}, {'7',{7,1,2,2,2}},
+    {'8',{7,5,7,5,7}}, {'9',{7,5,7,1,6}},
+    {':',{0,2,0,2,0}}, {'-',{0,0,7,0,0}}, {'+',{0,2,7,2,0}}, {'/',{1,1,2,4,4}},
+    {'.',{0,0,0,0,2}}, {'(',{1,2,2,2,1}}, {')',{4,2,2,2,4}}, {'=',{0,7,0,7,0}},
+    {'!',{2,2,2,0,2}}, {'?',{6,1,2,0,2}}, {'>',{4,2,1,2,4}}, {'<',{1,2,4,2,1}},
+};
+
+static const uint8_t *glyph(char ch) {
+    if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
+    for (size_t i = 0; i < sizeof font3x5 / sizeof font3x5[0]; i++)
+        if (font3x5[i].c == ch) return font3x5[i].r;
+    return NULL;   /* espacio o desconocido */
+}
+
+static void put(uint32_t *fb, int x, int y, uint32_t rgb) {
+    if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) fb[y * SCREEN_W + x] = rgb;
+}
+
+/* Texto pequeño en coordenadas de píxel, con sombra para leerse sobre el juego.
+   En UTF-8; esta fuente es tan pequeña que las tildes no caben: letra base. */
+static void text(uint32_t *fb, int x, int y, const char *s, uint32_t rgb) {
+    for (; *s; x += 4) {
+        int mark;
+        const uint8_t *g = glyph((char)video_utf8_next(&s, &mark));
+        if (!g) continue;
+        for (int r = 0; r < 5; r++)
+            for (int cl = 0; cl < 3; cl++)
+                if (g[r] & (4 >> cl)) {
+                    put(fb, x + cl + 1, y + r + 1, 0x000000);
+                    put(fb, x + cl, y + r, rgb);
+                }
+    }
+}
+
+static void box(uint32_t *fb, int x0, int y0, int w, int h) {
+    for (int y = y0; y < y0 + h; y++)
+        for (int x = x0; x < x0 + w; x++)
+            if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) {
+                uint32_t p = fb[y * SCREEN_W + x];
+                fb[y * SCREEN_W + x] = (p >> 1) & 0x7F7F7F;   /* oscurecer a la mitad */
+            }
+}
+
+#define C_TITLE 0xFFD040
+#define C_TEXT  0xE8E8E8
+#define C_ON    0x60FF60
+#define C_OFF   0xFF7070
+#define C_KEY   0x80C0FF
+
+void debug_draw(uint32_t *fb) {
+    char s[64];
+    if (dbg.panel) {
+        const uint8_t *ram = board.ram;
+        unsigned t = ram16(RAM_TIME);
+        int x = 4, y = 26, L = 7;               /* bajo el marcador del juego */
+        box(fb, x - 3, y - 3, 33 * 4 + 6, 11 * L + 4);
+        const char *yes = tr(TXT_YES), *no = tr(TXT_NO);
+        text(fb, x, y, tr(TXT_P_TITLE), C_TITLE);
+        text(fb, x + 23 * 4, y, tr(TXT_P_CLOSE), C_KEY);
+        y += L + 2;
+        snprintf(s, sizeof s, tr(TXT_P_STATUS), ram[RAM_LEVEL] + 1,
+                 ram[RAM_CHECKPT] ? yes : no, ram[RAM_LIVES]);
+        text(fb, x, y, s, C_TEXT); y += L;
+        char score[12];
+        snprintf(score, sizeof score, "%02X%02X%02X%02X",
+                 ram[RAM_SCORE], ram[RAM_SCORE + 1], ram[RAM_SCORE + 2], ram[RAM_SCORE + 3]);
+        snprintf(s, sizeof s, tr(TXT_P_TIME), t / 60, t % 60, score);
+        text(fb, x, y, s, C_TEXT); y += L;
+        snprintf(s, sizeof s, tr(TXT_P_WEAPON_CREDITS), debug_weapon_name(ram[RAM_WEAPON]), ram16(RAM_CREDITS));
+        text(fb, x, y, s, C_TEXT); y += L + 2;
+
+        static const struct { const char *key; int label; } rows[3] = {
+            { "L", TXT_MSG_INF_LIVES }, { "T", TXT_MSG_FREEZE }, { "G", TXT_MSG_GOD } };
+        const int on[3] = { dbg.inf_lives, dbg.freeze_time, dbg.god };
+        for (int i = 0; i < 3; i++, y += L) {
+            text(fb, x, y, rows[i].key, C_KEY);
+            text(fb, x + 8, y, tr(rows[i].label), C_TEXT);
+            text(fb, x + 27 * 4, y, on[i] ? yes : no, on[i] ? C_ON : C_OFF);
+        }
+        text(fb, x, y, "W", C_KEY);
+        text(fb, x + 8, y, tr(TXT_P_CHANGE_WEAPON), C_TEXT); y += L;
+        text(fb, x, y, "+ -", C_KEY);
+        snprintf(s, sizeof s, tr(TXT_P_NEXT_LEVEL), dbg.start_level + 1);
+        text(fb, x + 16, y, s, C_TEXT); y += L;
+        text(fb, x, y, "F5 F7", C_KEY);
+        text(fb, x + 24, y, tr(TXT_P_STATE), C_TEXT);
+    }
+    if (msg_frames) {
+        int w = video_text_len(msg) * 4;
+        int x = (SCREEN_W - w) / 2, y = 186;
+        box(fb, x - 3, y - 3, w + 6, 11);
+        text(fb, x, y, msg, C_TITLE);
+    }
+}
+
+/* ---- guardar / cargar estado ---- */
+#define STATE_MAGIC "GNGSAVE3"   /* 3: sonido en estéreo */
+
+int debug_save_state(const char *path) {
+    FILE *f = fopen(path, "wb");
+    if (!f) { debug_message(tr(TXT_MSG_CANT_SAVE)); return -1; }
+    static uint8_t snd[SOUND_STATE_SIZE];
+    sound_save(snd);
+    fwrite(STATE_MAGIC, 1, 8, f);
+    fwrite(&c, sizeof c, 1, f);
+    fwrite(&cycles, sizeof cycles, 1, f);
+    fwrite(&irq_line, sizeof irq_line, 1, f);
+    fwrite(&board, sizeof board, 1, f);
+    fwrite(snd, 1, sizeof snd, f);
+    fclose(f);
+    debug_message(tr(TXT_MSG_SAVED));
+    return 0;
+}
+
+int debug_load_state(const char *path) {
+    FILE *f = fopen(path, "rb");
+    char magic[8];
+    if (!f) { debug_message(tr(TXT_MSG_NO_STATE)); return -1; }
+    static uint8_t snd[SOUND_STATE_SIZE];
+    cpu_t c2;
+    int32_t cyc2;
+    int irq2;
+    static board_t b2;
+    int ok = fread(magic, 1, 8, f) == 8 && !memcmp(magic, STATE_MAGIC, 8) &&
+             fread(&c2, sizeof c2, 1, f) == 1 && fread(&cyc2, sizeof cyc2, 1, f) == 1 &&
+             fread(&irq2, sizeof irq2, 1, f) == 1 && fread(&b2, sizeof b2, 1, f) == 1 &&
+             fread(snd, 1, sizeof snd, f) == sizeof snd;
+    fclose(f);
+    if (!ok) { debug_message(tr(TXT_MSG_BAD_STATE)); return -1; }
+    c = c2;
+    cycles = cyc2;
+    irq_line = irq2;
+    board = b2;
+    sound_load(snd);
+    prev_intro = board.ram[RAM_INTRO_DONE];
+    prev_time = 0xFFFF;
+    debug_message(tr(TXT_MSG_LOADED));
+    return 0;
+}

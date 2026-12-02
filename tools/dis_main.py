@@ -32,7 +32,7 @@ from m6809 import decode, EXT, IDX, IMM8, IMM16  # noqa: E402
 VECTORS = {0xFFF2: "SWI3", 0xFFF4: "SWI2", 0xFFF6: "FIRQ", 0xFFF8: "IRQ",
            0xFFFA: "SWI", 0xFFFC: "NMI", 0xFFFE: "RESET"}
 BANK_REG = 0x3E00
-NBANKS = 5   # ⚠ páginas 0-3 en gg5, página 4 = primera mitad de gg4 (ver hardware.md)
+NBANKS = 5   # ⚠ páginas 0-3 en gg5, página 4 = primera mitad de gg4 (ver docs/HARDWARE.md)
 
 IO_NAMES = {
     0x3000: "IN_SYSTEM", 0x3001: "IN_P1", 0x3002: "IN_P2", 0x3003: "DSW1",

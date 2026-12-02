@@ -1,1 +1,273 @@
-Copia aquí tu `gngb.zip` (set `gngb` de MAME 0.289, chips gg1…gg17). Esta carpeta está ignorada por git.
+# ROMs guide
+
+**[Leer en castellano](README.es.md)** · [Back to the README](../README.md)
+
+Put the zip files of the versions you own in this folder (it is ignored by
+git: nothing in here is ever uploaded). **`gngb.zip` is required**; every
+other version is optional. `make` builds every version whose chips it finds.
+
+- The names of the zip files, and of the files inside them, do not matter:
+  each chip is recognised by its CRC.
+- MAME "split" sets only contain the chips that differ from their parent.
+  The missing ones are taken from the other zips in this folder, so keep the
+  parent sets (`gng.zip`, `gngb.zip`) next to them.
+- Supported sets are those of the `gng` driver in MAME 0.289. Older MAME
+  versions sometimes used other names (see [makaimurbbl](#makaimurbbl)).
+- The full technical list (chips, CRCs, code addresses) is in
+  [`tools/versions.py`](../tools/versions.py).
+
+## Overview
+
+| MAME set | MAME description | Menu name | What changes compared with gngb |
+|---|---|---|---|
+| [gngb](#gngb) | World? set 3 | WORLD 3 | (the base) |
+| [gng](#gng) | World? set 1 | WORLD 1 | program |
+| [gnga](#gnga) | World? set 2 | WORLD 2 | Japanese graphics only (cross, Japanese characters) |
+| [gngc](#gngc) | World? set 4 | WORLD 4 | program |
+| [gngt](#gngt) | US (Taito America license) | USA | program |
+| [makaimur](#makaimur) | Makaimura, Japan revision A? | JAPAN A | program, cross, invincibility switch |
+| [makaimurb](#makaimurb) | Makaimura, Japan revision B | JAPAN B | program, cross, Japanese characters |
+| [makaimurc](#makaimurc) | Makaimura, Japan revision C | JAPAN C | program, cross |
+| [makaimurg](#makaimurg) | Makaimura, Japan revision G | JAPAN G | program, cross |
+| [gngprot](#gngprot) | prototype | PROTOTYPE | program, backgrounds, some sprites, sound |
+| [gngbl](#gngbl) | bootleg with Cross | BOOTLEG CROSS | cross, sound program |
+| [gngbla](#gngbla) | bootleg | BOOTLEG (A) | gng's program, cross |
+| [gngblita](#gngblita) | Italian bootleg, harder | BOOTLEG ITALY | gng's program with patches |
+| [makaimurbbl](#makaimurbbl) | Makaimura, Japan revision B bootleg | BOOTLEG JAPAN | makaimurb's program |
+
+"Cross": in the Japanese versions (and some bootlegs) weapon number 3 is a
+cross instead of the shield of the export versions.
+
+### Program families
+
+Comparing the 6809 programs byte by byte, the 14 versions use 10 different
+programs:
+
+- **gngb** = gnga = gngbl
+- **gng** = gngbla, and gngblita is gng with a 30-byte patch
+- **makaimurb** = makaimurbbl
+- gngc, gngt, makaimur, makaimurc, makaimurg and gngprot each have their own
+
+Sound: all of them use the same sound program except gngprot and gngbl, which
+share a different one.
+
+### Difficulty
+
+The DIP switch difficulty selects one value from a 4-byte table stored in the
+program and copies it to `$57`. Found by comparing the programs:
+
+| Versions | Easy | Normal | Hard | Very hard |
+|---|---|---|---|---|
+| All the official versions, gngbl, gngbla, makaimurbbl | 0 | 6 | 24 | 32 |
+| gngprot | 4 | 0 | 24 | 32 |
+| **gngblita** | **24** | **32** | **48** | **128** |
+
+---
+
+## The versions
+
+### gngb
+
+*World? set 3* — the base of the project. This is the dump the port was built
+from: it is the version used for the verification against MAME, and the one
+every other version is compared with.
+
+### gng
+
+*World? set 1* — MAME's parent set, with its own program. MAME's source marks
+it as "rev c?", a guess about its revision.
+
+- Its program is identical, byte for byte, to that of the bootleg
+  [gngbla](#gngbla).
+
+### gnga
+
+*World? set 2* — same program as gngb, with the graphics of the Japanese board.
+
+- Exactly the same 6809 program as gngb; what changes are the graphics: the
+  cross instead of the shield, and the Japanese character set (characters 512
+  to 1023, shared with [makaimurb](#makaimurb)). The title screen looks the
+  same as gngb's.
+- According to MAME, it is a newer board with visible wires and mask ROMs,
+  whose labels read "CAPSOM" instead of Capcom. It has the cross as a weapon
+  sprite but still shows the shield icon in the tiles.
+- Its graphics chips are 32 KB instead of 16 KB; in one of them the second
+  half is empty (all bytes FF).
+- It is the most recent find: according to TCRF it was discovered and added to
+  MAME in February 2026, which made MAME renumber the world sets (this one
+  became World 2).
+
+### gngc
+
+*World? set 4* — its own program. According to TCRF it is probably the last
+revision, yet in several details (stage 6 unicorns, skeleton and boss hit
+points) it matches the Japanese revisions rather than the other world sets.
+See the [comparison of official revisions](#differences-between-official-revisions).
+
+### gngt
+
+*US version, licensed to Taito America* — its own program. MAME lists its
+boards as 85606-A-4 (CPU and sound) and 85606-B-3 (video).
+
+- Its title screen changes the copyright notice (see
+  [differences between regions](#differences-between-regions)).
+
+### makaimur
+
+*Makaimura, Japan revision A?* — its own program, with the cross.
+
+- It is the only version with a **factory invincibility switch** (DSW2 bit 7,
+  unused in the other versions): the game checks it in its collision routines.
+  The port shows it as GAME > INVINCIBLE only with this version.
+- According to TCRF, its sound test has two bugs (each track plays only once per
+  press, and music never stops once started), and it has no ROM/RAM check at
+  start-up. See the [comparison of official revisions](#differences-between-official-revisions).
+
+### makaimurb
+
+*Makaimura, Japan revision B* — its own program, with the cross and the
+Japanese character set (characters 512 to 1023 differ). MAME identifies its
+boards as 85606-A-3 / 85606-B-3.
+
+### makaimurc
+
+*Makaimura, Japan revision C* — its own program, with the cross. See the
+[comparison of official revisions](#differences-between-official-revisions).
+
+### makaimurg
+
+*Makaimura, Japan revision G* — its own program, with the cross. See the
+[comparison of official revisions](#differences-between-official-revisions).
+
+### gngprot
+
+*Prototype* — unfinished by origin: its own program, backgrounds, part of the
+sprites and sound program.
+
+- It is the only version that does not copy its ROM check routine to RAM.
+- It stores the level maps in a different way, so in 16:9 its side margins
+  stay black.
+- Its high-score table is at `$1508` instead of `$1518`.
+- Its difficulty table is 4 / 0 / 24 / 32: on this board "normal" is actually
+  easier than "easy".
+- It shares its sound program with [gngbl](#gngbl).
+- According to TCRF, it plays a short tune after each boss that the final game
+  never uses (track 39).
+
+### gngbl
+
+*Bootleg with Cross* — gngb's program with the cross sprites of the Japanese
+versions and the prototype's sound program.
+
+### gngbla
+
+*Bootleg* — an exact copy of [gng](#gng)'s program, with the cross.
+
+- Its zip does not include the chip for addresses 4000-7FFF: it is gng's
+  (`mm_c_04`, CRC 4f94130f), so **it also needs `gng.zip`**.
+- It was added to MAME in version 0.276.
+
+### gngblita
+
+*Italian bootleg, harder* — gng's program with 30 bytes changed:
+
+1. **Difficulty:** the table becomes 24 / 32 / 48 / 128, so its "normal" is
+   the original "very hard", and its "very hard" goes far beyond anything in
+   the official versions.
+2. **Timer:** a new routine checks whether the time is already 0 before
+   subtracting; if so it goes straight to "time over". Without that check the
+   counter could wrap from 0 to 65535 seconds.
+3. **ROM test removed:** the call to the checksum routine is replaced with NOPs.
+4. One byte at 4000 changes (CC → 04); its purpose is unknown.
+
+### makaimurbbl
+
+*Makaimura, Japan revision B bootleg* — an exact copy of [makaimurb](#makaimurb)'s
+program, in chips of different sizes and arrangement.
+
+- According to MAME, its sprites are those of gng, so it has the **shield**
+  instead of the cross, and its zip does not include the sprite and character
+  chips (they are taken from the parent set).
+- In MAME 0.272 and 0.273 this set was called **makaimurba** ("Japan revision
+  B, alt GFX"); later versions renamed it makaimurbbl. So if you are looking
+  for makaimurba, this is it.
+
+---
+
+## Differences between official revisions
+
+[The Cutting Room Floor](https://tcrf.net/Ghosts%27n_Goblins_(Arcade))
+(TCRF) compares the eight official revisions using the
+current MAME names. In February 2026 a previously unknown world set was found
+and MAME renumbered the world sets (the new one became World 2), so older
+sources use different numbers.
+
+The probable release order, according to TCRF, is Japan A, Japan C, World 1,
+USA, World 2, Japan G, World 3, World 4.
+
+| | Japan A<br>makaimur | Japan C<br>makaimurc | Japan G<br>makaimurg | USA<br>gngt | World 1<br>gng | World 2<br>gnga | World 3<br>gngb | World 4<br>gngc |
+|---|---|---|---|---|---|---|---|---|
+| Invincibility switch | yes | no | no | no | no | no | no | no |
+| ROM/RAM check at start-up | no | yes | yes | yes | yes | yes | yes | yes |
+| Sound test bugs | yes | no | no | no | no | no | no | no |
+| Boss scroll bug | yes | yes | no | yes | no | no | no | yes |
+| Attract mode crash | ? | ? | no | ? | ? | yes | yes | ? |
+| Low-time alarm bug | no | no | no | no | yes | yes | yes | yes |
+| Unicorns at the start of stage 6 | 1 | 2 | 1 | 2 | 2 | 2 | 2 | 1 |
+| Last skeleton of stage 6 | far | far | far | near | near | near | near | far |
+| Hit points of each stage 6 boss | 4 | 4 | 4 | 8 | 8 | 8 | 8 | 4 |
+
+- **Sound test bugs:** in Japan A a track can only be played once per button
+  press, and music never stops once started.
+- **Boss scroll bug:** scrolling a boss off screen destroys it and the game
+  acts as if it had been defeated (easiest in stages 4 and 5).
+- **Attract mode crash:** the demo is pseudo-random; left running for many
+  hours, it eventually crashes at the level 1 gate (seen at least in World 2
+  and 3).
+- **Low-time alarm bug:** once the alarm starts it never stops, even if the
+  timer is reset in a new part of the level.
+- **Stage 6 skeleton:** when it is next to the ladder, the player has to climb
+  up to wake it and climb back down to avoid being hit.
+
+These are TCRF's findings; they have not been checked one by one in the port.
+The bootlegs [gngbla](#gngbla) and [gngbl](#gngbl) have exactly the same
+program as World 1 and World 3 respectively.
+
+## Differences between regions
+
+Also from TCRF:
+
+- **Cross:** the Japanese cross and the export shield are only cosmetic; both
+  weapons behave the same.
+- **Stage 6:** the last climb before the two final bosses is harder in the
+  Japanese revisions: there is one more Red Arremer (one of them invisible
+  until the player gets close), and every nook with one ogre in the export
+  versions has two.
+- **US title screen:** the Taito version changes the copyright notice: the year
+  in Arabic numerals instead of Roman, Taito America instead of Capcom, and a
+  "licensed from Capcom" line.
+
+## Curiosities common to all versions
+
+According to TCRF:
+
+- The sound program contains a hidden message from its programmer, **Toshio
+  Arima**, starting at address 003E of the audio CPU.
+- The graphics include an unused alternative design for the TIME indicator, a
+  cursor (probably for the name entry screen) and unused "!?" and "!!" glyphs.
+- One short music track (number 39) is not used in the final game; it played
+  after defeating a boss in the prototype.
+
+## Sources
+
+- MAME, `gng` driver: [`src/mame/capcom/gng.cpp`](https://github.com/mamedev/mame/blob/master/src/mame/capcom/gng.cpp)
+  (set list, board notes, invincibility switch, ROM contents).
+- Arcade Database (arcadeitalia):
+  [makaimurba](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=makaimurba) (rename to makaimurbbl),
+  [gngbla](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=gngbla) (first MAME version).
+- The Cutting Room Floor: [Ghosts'n Goblins (Arcade)](https://tcrf.net/Ghosts%27n_Goblins_(Arcade))
+  (revision and regional differences, unused content, hidden message), which in
+  turn credits Insert Coyne and its own research.
+- This project: the program families, difficulty tables, the gngblita patch and
+  the 32 KB chips of gnga come from comparing the ROMs byte by byte while adding
+  each version ([`tools/versions.py`](../tools/versions.py)).

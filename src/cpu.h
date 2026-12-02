@@ -29,12 +29,14 @@ extern cpu_t c;
 extern int32_t cycles;        /* ciclos que quedan en este trozo de ejecución */
 extern int irq_line;          /* línea IRQ activa (la pone el vblank) */
 extern uint16_t dbg_pc;       /* última instrucción iniciada (para depurar) */
+extern int cpu_stop;          /* el código generado lo pone a 1 al agotar el frame */
 
 /* Memoria (runtime.c) */
 uint8_t RD8(uint16_t a);
 void WR8(uint16_t a, uint8_t v);
 int current_bank(void);
 void fatal(const char *msg, uint16_t pc);
+int gng_hook(int id);   /* ganchos del código generado (src/debug.c) */
 
 static inline uint16_t RD16(uint16_t a) { return (uint16_t)(RD8(a) << 8 | RD8((uint16_t)(a + 1))); }
 static inline void WR16(uint16_t a, uint16_t v) { WR8(a, v >> 8); WR8((uint16_t)(a + 1), v & 0xFF); }

@@ -1,0 +1,130 @@
+# Guía de instalación
+
+**[Read in English](INSTALL.md)** · [Volver al README](../README.es.md)
+
+No hace falta saber programar: son unos pocos comandos que se copian y se pegan
+en una terminal.
+
+## 1. Instala lo necesario
+
+Copia la línea de tu distribución:
+
+**Arch, EndeavourOS, Manjaro**
+```bash
+sudo pacman -S --needed base-devel git python python-numpy python-pillow sdl2
+```
+
+**Debian, Ubuntu, Linux Mint**
+```bash
+sudo apt install build-essential git python3 python3-numpy python3-pil libsdl2-dev
+```
+
+**Fedora**
+```bash
+sudo dnf install gcc make git python3 python3-numpy python3-pillow SDL2-devel
+```
+
+Si tu sistema ya usa `sdl2-compat` en lugar de SDL2, también vale. Estas listas
+están probadas en Debian estable, Ubuntu 24.04 y Fedora con
+[`tools/probar_distros.sh`](DEVELOPMENT.es.md#probar-en-otras-distribuciones).
+
+## 2. Descarga el proyecto
+
+```bash
+cd ~
+git clone https://github.com/patxetes/gng-recomp.git
+cd gng-recomp
+```
+
+También puedes descargar el zip desde la página de GitHub (**Code > Download
+ZIP**), descomprimirlo y abrir una terminal en la carpeta.
+
+## 3. Pon tus ROMs
+
+Copia `gngb.zip` (y las demás versiones que tengas) en la carpeta **`roms/`**.
+Da igual cómo se llamen los zip y los ficheros de dentro: cada chip se reconoce
+por su CRC.
+
+```bash
+cp ~/Descargas/gngb.zip roms/
+```
+
+`gngb.zip` es imprescindible; lo demás, opcional. La
+[guía de ROMs](../roms/README.es.md) explica las 14 versiones y qué ficheros
+necesita cada una.
+
+## 4. Compila
+
+```bash
+make -j$(nproc)
+```
+
+La primera vez tarda entre medio minuto y unos minutos, según el equipo y las
+versiones que hayas puesto. Las siguientes solo recompila lo que cambie. Si más
+adelante añades ROMs, vuelve a ejecutar `make`.
+
+## 5. Juega
+
+```bash
+./build/gng
+```
+
+Al arrancar, la placa pasa unos segundos comprobando su memoria (igual que la
+recreativa); mientras tanto verás la pantalla de carga. El
+[manual de uso](MANUAL.es.md) explica los controles y el menú.
+
+## 6. Instálalo (opcional)
+
+Para tener el juego en el menú de aplicaciones como cualquier otro programa:
+
+```bash
+./instalar.sh        # o: make install
+```
+
+El asistente hace dos preguntas:
+
+1. **Para quién:** solo para ti (en `~/.local`, sin contraseña) o para todos los
+   usuarios del equipo (en `/usr/local`, con `sudo`).
+2. **Pantalla de carga personalizada:** la ruta de una imagen PNG, o Enter para
+   ninguna (ver [el manual](MANUAL.es.md#pantalla-de-carga-personalizada)).
+
+Copia el ejecutable (`gng-recomp`) y los datos de las versiones que hayas
+compilado, y añade **«Ghosts'n Goblins (recomp)»** a la sección Juegos del menú,
+con su propio icono. A partir de ahí ya no hacen falta ni las ROMs ni la carpeta
+del proyecto. Vuelve a ejecutar `./instalar.sh` después de recompilar para
+actualizar la copia instalada.
+
+Para desinstalar: `make uninstall`, o el `desinstalar.sh` que te indica el
+asistente. Tu configuración y tus puntuaciones se conservan.
+
+> Lo instalado lleva dentro el código y los gráficos del juego, sacados de tus
+> ROMs. Es para tu uso y no se puede compartir: quien quiera jugar, que lo
+> compile con sus propias ROMs.
+
+## Dónde se guarda cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Configuración | `~/.config/gng-recomp/gng.cfg` |
+| Histórico de puntuaciones | `~/.config/gng-recomp/puntuaciones.txt` |
+| Estados guardados (modo depuración) | `~/.config/gng-recomp/estado_<versión>.sav` |
+| Pantalla de carga personalizada | `~/.config/gng-recomp/pantalla_carga.png` |
+| Datos del juego instalado | `~/.local/share/gng-recomp/` (o `/usr/local/share/gng-recomp/`) |
+
+## Si algo no funciona
+
+- **«Falta .../maincpu.bin»:** no se han preparado los datos de las ROMs.
+  Comprueba que `gngb.zip` está en `roms/` y vuelve a ejecutar `make -j$(nproc)`.
+- **`make` no encuentra `SDL.h` o `sdl2-config`:** falta SDL2 del paso 1.
+- **Error de Python con `numpy` o `PIL`:** faltan esos paquetes del paso 1.
+- **Una versión no aparece en el menú:** su zip no está en `roms/` o le faltan
+  chips. Algunos sets de MAME (los «split») necesitan también el zip de la
+  versión de la que dependen; ver la [guía de ROMs](../roms/README.es.md).
+- **No hay sonido:** mira que no esté en silencio (tecla M) y el volumen en
+  Tab > SISTEMA > SONIDO.
+- **El mando no responde:** conéctalo antes de arrancar, o desconéctalo y vuelve
+  a conectarlo; su nombre sale en la terminal al detectarlo.
+
+Al arrancar, el programa escribe en la terminal su versión, el fichero de
+configuración que usa, la versión del juego y los mandos detectados. Si pides
+ayuda, copia esas líneas.

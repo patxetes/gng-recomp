@@ -2,14 +2,17 @@
 recomp.py - Recompilador estático 6809 -> C de Ghosts'n Goblins.
 
 Toma el código encontrado por el desensamblador (dis_main.py, opcionalmente
-reforzado con una traza de MAME) y escribe build/gng_code.c: una función
-enorme con una etiqueta C por cada instrucción del juego.
+reforzado con una traza de MAME) y escribe build/code_<versión>/<versión>_code_NN.c (16 trozos,
+una etiqueta C por cada instrucción) y <versión>_dispatch.c (el trampolín
+que pasa de un trozo a otro).
+
+Normalmente no se llama a mano: lo usa tools/build_versions.py (vía make)
+para cada versión de tools/versions.py que encuentre en roms/. Para probar
+la versión base sola:
 
     python3 tools/recomp.py roms/gngb.zip [out/trace_unique.log]
 
-También escribe build/maincpu.bin (la ROM del 6809 que carga el runtime) y
-build/gfx.bin (los gráficos decodificados que usa src/video.c).
-Ninguno de los dos ficheros se sube al repositorio: se generan con TU ROM.
+Los ficheros generados no se suben al repositorio: se generan con TU ROM.
 
 Cómo se ejecuta:
   - Saltos con destino fijo en la ROM fija -> 'goto' directo a su etiqueta.
@@ -19,6 +22,9 @@ Cómo se ejecuta:
     diciendo qué dirección falta, para añadirla.
   - Antes de cada instrucción se comprueba si quedan ciclos en este frame
     y si hay una interrupción pendiente.
+  - Cobertura total: se traduce una instrucción en cada dirección de la ROM
+    (fija y bancos) donde se pueda decodificar, aunque el análisis no la haya
+    visto ejecutarse. Así nunca falta código, sea cual sea el camino del juego.
 """
 import os
 import sys
@@ -29,7 +35,16 @@ from gng_rom import load_regions  # noqa: E402
 from m6809 import decode, INH, IMM8, IMM16, DIR, IDX, EXT, REL8, REL16, REGS, PSH  # noqa: E402
 from dis_main import Analyzer, Memory, VECTORS, NBANKS, read_trace  # noqa: E402
 
-RAM_CODE = (0x1A00, 0x4E, 3, 0x55D1)   # destino, tamaño, banco y origen de la rutina copiada
+RAM_CODE = (0x1A00, 0x4E, 3, 0x55D1)   # gngb; cada versión pone su origen
+NCHUNKS = 16                           # nº de ficheros en que se reparte el código
+
+# Ganchos: al llegar a 'dirección', el código generado pregunta a gng_hook(id)
+# (src/debug.c); si devuelve 1, salta a 'destino' en vez de seguir.
+# Por defecto los de gngb; cada versión trae los suyos (tools/versions.py).
+HOOKS = {
+    0xF0FB: (0xF157, 1),   # colisión Arthur-enemigos: saltar a su RTS (como si $AD != 0)
+    0xF530: (0xF5A1, 2),   # colisión Arthur-proyectiles enemigos: ídem
+}
 
 REG = {"a": "c.a", "b": "c.b", "x": "c.x", "y": "c.y", "u": "c.u", "s": "c.s",
        "dp": "c.dp", "cc": "c.cc"}
@@ -60,18 +75,32 @@ def label(key):
     return f"B{bank}_{addr:04x}"
 
 
+# Ciclos comprobados contra MAME frame a frame (mame/ciclos.lua y ram_frames.lua);
+# los tres coinciden con el manual del MC6809:
+#  - bit 1: aritmética de 16 bits con memoria (addd/subd/cmpx... 6/7/6+)
+#           (bucle del test de ROM: 29 ciclos por byte, como MAME)
+#  - bit 4: desplazamiento indexado de 5 bits +1 (test de RAM: 19 por byte)
+#  - bit 2: lbcc 5 sin tomar / 6 tomado (con él, la RAM entera, pila incluida,
+#           es idéntica a la de MAME frame a frame)
+#  - bit 8: [n] 5 del manual: sin efecto medible en la partida de prueba; se deja 2
+# GNG_CYC permite probar otras combinaciones sin tocar el código.
+_V = int(os.environ.get("GNG_CYC", "7"))
+
+
 def idx_extra_cycles(idx):
+    """Ciclos extra del modo indexado (tabla del manual del MC6809)."""
     k = idx.kind
-    base = {"off": 0 if idx.size == 1 else (1 if idx.size == 2 else 4), "inc1": 2, "inc2": 3,
-            "dec1": 2, "dec2": 3, "acc": 1 if idx.acc in "ab" else 4,
-            "pcr": 1 if idx.size == 2 else 5, "ext": 2}[k]
-    if k == "off" and idx.size == 1 and idx.offset == 0:
-        base = 0
+    if k == "off":
+        base = (1 if _V & 4 else 0) if idx.short5 else (0 if idx.size == 1 else (1 if idx.size == 2 else 4))
+    else:
+        base = {"inc1": 2, "inc2": 3, "dec1": 2, "dec2": 3, "acc": 1 if idx.acc in "ab" else 4,
+                "pcr": 1 if idx.size == 2 else 5, "ext": 5 if _V & 8 else 2}[k]
     return base + (3 if idx.indirect and k != "ext" else 0)
 
 
 def cycles_of(ins):
-    """Ciclos aproximados (se afinarán al verificar contra MAME)."""
+    """Ciclos de cada instrucción, según el manual del MC6809.
+    (Los saltos largos condicionales cuestan 1 más si se toman: lo resta el emisor.)"""
     m, mode = ins.mnem, ins.mode
     pre = 1 if ins.opcode > 0xFF else 0
     extra = idx_extra_cycles(ins.idx) if mode == IDX else 0
@@ -89,7 +118,7 @@ def cycles_of(ins):
     if mode == REL8:
         return 3
     if mode == REL16:
-        return 5 + pre
+        return 5 if _V & 2 else 5 + pre   # lbcc: 5 sin tomar, 6 tomado; lbra: 5
     if m.startswith("lea"):
         return 4 + extra
     if mode == PSH:
@@ -114,6 +143,8 @@ def cycles_of(ins):
         base += 2
     if wide:
         base += 1
+    if m in ("subd", "addd", "cmpd", "cmpx", "cmpy", "cmpu", "cmps"):
+        base += 1 if _V & 1 else 0        # aritmética de 16 bits con memoria: 6/7/6+
     return base + pre
 
 
@@ -191,13 +222,15 @@ class Emitter:
         if m == "sync":
             # SYNC no atiende la IRQ aquí: si llega, se atiende en la instrucción
             # siguiente (así RTI vuelve detrás del SYNC, como en el chip real)
-            L.append(f"{label(key)}: if (cycles <= 0) {{ c.pc = 0x{addr:04x}; return; }}"
+            L.append(f"{label(key)}: if (cycles <= 0) {{ c.pc = 0x{addr:04x}; cpu_stop = 1; return; }}"
                      f" dbg_pc = 0x{addr:04x}; cycles -= 4;  /* sync */")
         else:
             L.append(f"{label(key)}: STEP(0x{addr:04x}); cycles -= {cycles_of(ins)};"
                      f"  /* {ins.text()} */")
         body = []
         flow_end = False
+        if bank is None and addr in HOOKS:
+            body.append(f"if (gng_hook({HOOKS[addr][1]})) {self.jump(None, HOOKS[addr][0])}")
 
         def rget(r):
             return "D" if r == "d" else REG[r]
@@ -332,7 +365,7 @@ class Emitter:
             pass
         elif m == "sync":
             # Espera a que llegue una interrupción (aunque esté enmascarada)
-            body.append(f"if (!irq_line) {{ c.pc = 0x{addr:04x}; cycles = 0; return; }}")
+            body.append(f"if (!irq_line) {{ c.pc = 0x{addr:04x}; cycles = 0; cpu_stop = 1; return; }}")
         else:   # cwai, swi, swi2, swi3: este juego no los usa
             body.append(f'fatal("instrucción no soportada ({m})", 0x{addr:04x});')
             flow_end = True
@@ -369,8 +402,28 @@ def collect_code(rom, trace):
     code = {}
     for (bank, addr), ins in an.code.items():
         code[(bank, addr)] = ins
+    found = len(code)
+    # Cobertura total: además del código encontrado, traducimos una instrucción
+    # en CADA dirección de la ROM donde se pueda decodificar una. Así ningún
+    # salto puede caer en código sin traducir, aunque el análisis no lo viera
+    # (tablas de saltos que se usan solo en fases avanzadas, etc.).
+    for a in range(0x6000, 0x10000):
+        if (None, a) not in code:
+            ins = decode(lambda x: mem.read(x, None) or 0, a)
+            if ins:
+                code[(None, a)] = ins
+    for bank in range(NBANKS):
+        for a in range(0x4000, 0x6000):
+            if (bank, a) not in code:
+                ins = decode(lambda x: mem.read(x, bank) if mem.read(x, bank) is not None else 0, a)
+                if ins:
+                    code[(bank, a)] = ins
+    an.found = found
     # Rutina que el juego copia a RAM al arrancar (la traducimos desde su origen)
     dst, size, bank, src = RAM_CODE
+    if src is None:                 # versión que no copia código a RAM
+        an.found = found
+        return code, an
     src_bytes = [mem.read(src + i, bank) for i in range(size)]
     a = 0
     while a < size:
@@ -382,66 +435,135 @@ def collect_code(rom, trace):
     return code, an
 
 
+def write_if_changed(path, text):
+    """Solo reescribe si cambia: así make no recompila lo que no ha cambiado."""
+    try:
+        if open(path, encoding="utf-8").read() == text:
+            return
+    except FileNotFoundError:
+        pass
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def generate(rom, outdir, prefix, trace=None, ram_src=None, hooks=None):
+    """Traduce la ROM rom (región maincpu) a outdir/<prefix>_code_NN.c y
+    outdir/<prefix>_dispatch.c. La función de entrada es <prefix>_cpu_run()."""
+    global RAM_CODE, HOOKS
+    RAM_CODE = (RAM_CODE[0], RAM_CODE[1], RAM_CODE[2], ram_src if ram_src is not None else 0x55D1)
+    if ram_src == "ninguno":
+        RAM_CODE = (RAM_CODE[0], RAM_CODE[1], RAM_CODE[2], None)
+    if hooks is not None:
+        HOOKS = hooks
+    os.makedirs(outdir, exist_ok=True)
+    code, an = collect_code(rom, trace)
+    order = sorted(code, key=lambda k: ({None: -1, "ram": 99}.get(k[0], k[0]), k[1]))
+
+    # El código se reparte en NCHUNKS ficheros/funciones: GCC compila mucho más
+    # rápido funciones medianas que una gigante, y 'make -j' los compila en paralelo.
+    # Cada función salta con 'goto' dentro de su trozo; para ir a otro trozo
+    # vuelve al trampolín (cpu_run), que llama a la función dueña de la dirección.
+    per = (len(order) + NCHUNKS - 1) // NCHUNKS
+    owner = {}
+    total = defaultdict(int)
+    for n in range(NCHUNKS):
+        keys = order[n * per:(n + 1) * per]
+        for k in keys:
+            owner[k] = n
+        chunk = {k: code[k] for k in keys}
+        em = Emitter(chunk)
+        for i, k in enumerate(keys):
+            em.emit(k, code[k], keys[i + 1] if i + 1 < len(keys) else None)
+        for st, v in em.stats.items():
+            total[st] += v
+        import io
+        with io.StringIO() as f:
+            f.write("/* GENERADO por tools/recomp.py a partir de la ROM. No editar ni subir a git. */\n")
+            f.write('#include "cpu.h"\n#include "runtime.h"\n\n')
+            f.write("#define STEP(addr) do { \\\n"
+                    "    if (cycles <= 0) { c.pc = (addr); cpu_stop = 1; return; } \\\n"
+                    "    if (irq_line && !(c.cc & CC_I)) { c.pc = (addr); take_irq(); goto dispatch; } \\\n"
+                    "    dbg_pc = (addr); } while (0)\n\n")
+            f.write(f"void {prefix}_chunk_{n:02d}(void) {{\n")
+            f.write("    static void *tab_fixed[0x10000], *tab_bank[5][0x2000], *tab_ram[0x3000];\n")
+            f.write("    static int init = 0;\n    uint16_t ea;\n    (void)ea; (void)tab_fixed; (void)tab_bank; (void)tab_ram;\n")
+            f.write("    if (!init) {\n        init = 1;\n")
+            for k in keys:
+                bank, addr = k
+                if bank is None:
+                    f.write(f"        tab_fixed[0x{addr:04x}] = &&{label(k)};\n")
+                elif bank == "ram":
+                    f.write(f"        tab_ram[0x{addr:04x}] = &&{label(k)};\n")
+                else:
+                    f.write(f"        tab_bank[{bank}][0x{addr - 0x4000:04x}] = &&{label(k)};\n")
+            f.write("    }\n")
+            f.write("dispatch:\n    {\n        void *t;\n"
+                    "        if (c.pc >= 0x6000) t = tab_fixed[c.pc];\n"
+                    "        else if (c.pc >= 0x4000) t = tab_bank[current_bank()][c.pc - 0x4000];\n"
+                    "        else if (c.pc < 0x3000) t = tab_ram[c.pc];\n"
+                    "        else t = 0;\n"
+                    "        if (!t) return;      /* la dirección es de otro trozo */\n"
+                    "        goto *t;\n    }\n")
+            for line in em.out:
+                f.write(line + "\n")
+            f.write("}\n")
+            write_if_changed(f"{outdir}/{prefix}_code_{n:02d}.c", f.getvalue())
+
+    # Trampolín y tablas de "qué trozo tiene cada dirección"
+    def table(name, size, keyf):
+        vals = [owner.get(keyf(i), 255) for i in range(size)]
+        rows = ",".join(str(v) for v in vals)
+        return f"static const uint8_t {name}[{size}] = {{{rows}}};\n"
+
+    import io
+    with io.StringIO() as f:
+        f.write("/* GENERADO por tools/recomp.py. No editar. */\n")
+        f.write('#include "cpu.h"\n#include "runtime.h"\n\n')
+        for n in range(NCHUNKS):
+            f.write(f"void {prefix}_chunk_{n:02d}(void);\n")
+        f.write("static void (*const chunks[])(void) = {"
+                + ", ".join(f"{prefix}_chunk_{n:02d}" for n in range(NCHUNKS)) + "};\n\n")
+        f.write(table("own_fixed", 0x10000, lambda i: (None, i)))
+        f.write("static const uint8_t own_bank[5][0x2000] = {\n")
+        for b in range(NBANKS):
+            f.write("{" + ",".join(str(owner.get((b, 0x4000 + i), 255)) for i in range(0x2000)) + "},\n")
+        f.write("};\n")
+        f.write(table("own_ram", 0x3000, lambda i: ("ram", i)))
+        f.write("""
+void PREFIX_cpu_run(int32_t budget) {
+    cycles += budget;
+    cpu_stop = 0;
+    while (!cpu_stop) {
+        uint8_t n;
+        if (c.pc >= 0x6000) n = own_fixed[c.pc];
+        else if (c.pc >= 0x4000) n = own_bank[current_bank()][c.pc - 0x4000];
+        else if (c.pc < 0x3000) n = own_ram[c.pc];
+        else n = 255;
+        if (n == 255) fatal("salto a código no recompilado", c.pc);
+        chunks[n]();
+    }
+}
+""".replace("PREFIX", prefix))
+        write_if_changed(f"{outdir}/{prefix}_dispatch.c", f.getvalue())
+    em = type("E", (), {"stats": total})
+    nb = defaultdict(int)
+    for b, a in code:
+        nb[b] += 1
+    print(f"Código encontrado por el análisis: {an.found} instrucciones; "
+          f"con cobertura total de la ROM: {len(code)}")
+    print(f"{outdir}/{prefix}_code_00..{NCHUNKS - 1}.c: {em.stats['instrucciones']} instrucciones "
+          f"(fija {nb[None]}, " + ", ".join(f"banco {b} {nb[b]}" for b in range(NBANKS))
+          + f", RAM {nb['ram']}), {em.stats['saltos dinámicos']} saltos dinámicos, "
+          f"{em.stats['no soportadas']} no soportadas")
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         print(__doc__)
         sys.exit(1)
     regions = load_regions(sys.argv[1])
-    rom = regions["maincpu"]
-    trace = sys.argv[2] if len(sys.argv) == 3 else None
-    os.makedirs("build", exist_ok=True)
-    open("build/maincpu.bin", "wb").write(rom)
-    # Gráficos ya decodificados (un byte por píxel) para src/video.c
-    from extract_gfx import decode_all
-    with open("build/gfx.bin", "wb") as f:
-        for g in decode_all(regions):
-            f.write(g.tobytes())
-
-    code, an = collect_code(rom, trace)
-    order = sorted(code, key=lambda k: ({None: -1, "ram": 99}.get(k[0], k[0]), k[1]))
-    em = Emitter(code)
-    for i, k in enumerate(order):
-        em.emit(k, code[k], order[i + 1] if i + 1 < len(order) else None)
-
-    with open("build/gng_code.c", "w") as f:
-        f.write("/* GENERADO por tools/recomp.py a partir de la ROM. No editar ni subir a git. */\n")
-        f.write('#include "cpu.h"\n#include "runtime.h"\n\n')
-        f.write("#define STEP(addr) do { \\\n"
-                "    if (cycles <= 0) { c.pc = (addr); return; } \\\n"
-                "    if (irq_line && !(c.cc & CC_I)) { c.pc = (addr); take_irq(); goto dispatch; } \\\n"
-                "    dbg_pc = (addr); } while (0)\n\n")
-        f.write("void cpu_run(int32_t budget) {\n")
-        f.write("    static void *tab_fixed[0x10000], *tab_bank[5][0x2000], *tab_ram[0x3000];\n")
-        f.write("    static int init = 0;\n    uint16_t ea;\n    (void)ea;\n")
-        f.write("    if (!init) {\n        init = 1;\n")
-        for k in order:
-            bank, addr = k
-            if bank is None:
-                f.write(f"        tab_fixed[0x{addr:04x}] = &&{label(k)};\n")
-            elif bank == "ram":
-                f.write(f"        tab_ram[0x{addr:04x}] = &&{label(k)};\n")
-            else:
-                f.write(f"        tab_bank[{bank}][0x{addr - 0x4000:04x}] = &&{label(k)};\n")
-        f.write("    }\n")
-        f.write("    cycles += budget;\n")
-        f.write("dispatch:\n    {\n        void *t;\n"
-                "        if (c.pc >= 0x6000) t = tab_fixed[c.pc];\n"
-                "        else if (c.pc >= 0x4000) t = tab_bank[current_bank()][c.pc - 0x4000];\n"
-                "        else if (c.pc < 0x3000) t = tab_ram[c.pc];\n"
-                "        else t = 0;\n"
-                "        if (!t) fatal(\"salto a código no recompilado\", c.pc);\n"
-                "        goto *t;\n    }\n")
-        for line in em.out:
-            f.write(line + "\n")
-        f.write("}\n")
-
-    nb = defaultdict(int)
-    for b, a in code:
-        nb[b] += 1
-    print(f"build/gng_code.c: {em.stats['instrucciones']} instrucciones "
-          f"(fija {nb[None]}, " + ", ".join(f"banco {b} {nb[b]}" for b in range(NBANKS))
-          + f", RAM {nb['ram']}), {em.stats['saltos dinámicos']} saltos dinámicos, "
-          f"{em.stats['no soportadas']} no soportadas")
+    generate(regions["maincpu"], "build/code_gngb", "gngb",
+             sys.argv[2] if len(sys.argv) == 3 else None)
 
 
 if __name__ == "__main__":

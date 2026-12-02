@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Icono de gng-recomp: una lápida bajo la luna y una lanza clavada.
+     Dibujo propio (no es material del juego). GPL-3.0, como el resto. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1036"/>
+      <stop offset="1" stop-color="#4a1c6b"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="10" fill="url(#cielo)"/>
+  <circle cx="45" cy="17" r="8" fill="#efe6c4"/>
+  <circle cx="48" cy="15" r="7" fill="url(#cielo)" opacity="0.35"/>
+  <path d="M2 50 Q18 44 32 48 T62 46 V52 Q62 62 52 62 H12 Q2 62 2 52 Z" fill="#14101c"/>
+  <!-- lápida -->
+  <path d="M16 52 V30 Q16 20 26 20 Q36 20 36 30 V52 Z" fill="#8a8d99" stroke="#3a3b45" stroke-width="2"/>
+  <rect x="24.5" y="27" width="3" height="16" fill="#3a3b45"/>
+  <rect x="20" y="31" width="12" height="3" fill="#3a3b45"/>
+  <!-- lanza -->
+  <line x1="40" y1="54" x2="52" y2="26" stroke="#b07a3a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M51 28 L56 16 L54.5 29 Z" fill="#d9dde6" stroke="#5a5f6a" stroke-width="1"/>
+</svg>
