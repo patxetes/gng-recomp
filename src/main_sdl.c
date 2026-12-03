@@ -357,13 +357,16 @@ static void draw_scanlines(SDL_Renderer *r, SDL_Rect dst, int level) {
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 }
 
-/* CRT: la imagen se genera ya al tamaño de pantalla, con una altura
-   múltiplo de 224 para que las líneas y la máscara salgan regulares */
+/* CRT: la imagen se genera ya al tamaño exacto del área de juego (la misma
+   que sin efectos, para que el juego no encoja al activarlo). Por encima de
+   6 píxeles por línea se genera a 1344 líneas y la tarjeta la escala. */
+#define CRT_MAX_H (SCREEN_H * 6)
 static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int sw) {
     static SDL_Texture *t;
     static uint32_t *buf;
     static int tw, th;
-    int h = dst.h >= SCREEN_H * 2 ? dst.h / SCREEN_H * SCREEN_H : dst.h;
+    if (dst.w <= 0 || dst.h <= 0) return;
+    int h = dst.h > CRT_MAX_H ? CRT_MAX_H : dst.h;
     int w = (int)((double)dst.w * h / dst.h + 0.5);
     if (w != tw || h != th || !t) {
         if (t) SDL_DestroyTexture(t);
@@ -372,11 +375,11 @@ static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int 
         buf = malloc(sizeof *buf * (size_t)w * h);
         tw = w; th = h;
         if (!t || !buf) { tw = th = 0; return; }
+        SDL_SetTextureScaleMode(t, SDL_ScaleModeLinear);   /* solo cuenta si hay que escalar */
     }
     crt_render(src, sw, SCREEN_H, buf, w, h, cfg.scanlines, cfg.crt, cfg.crt_curve);
     SDL_UpdateTexture(t, NULL, buf, w * (int)sizeof(uint32_t));
-    SDL_Rect d = { dst.x + (dst.w - w) / 2, dst.y + (dst.h - h) / 2, w, h };
-    SDL_RenderCopy(r, t, NULL, &d);
+    SDL_RenderCopy(r, t, NULL, &dst);
 }
 
 int main(int argc, char **argv) {

@@ -156,8 +156,9 @@ espera está en +0x3E0). Si entran en el top 10 de la versión, se añaden a
 (o las últimas usadas). Cada línea acaba con una firma SipHash-2-4 (clave fija en
 `scores.c`); las que no cuadran se ignoran.
 
-**CRT.** `crt.c` genera la imagen al tamaño de pantalla (alto múltiplo de 224) a
-partir de la de la placa: cada línea es un haz gaussiano cuyo grosor depende de
+**CRT.** `crt.c` genera la imagen al tamaño exacto del área de juego (el mismo
+que sin efectos, hasta 1344 líneas; por encima la escala la tarjeta) a partir de
+la de la placa: cada línea es un haz gaussiano cuyo grosor depende de
 su brillo, interpolación horizontal afilada, resplandor (difuminado de 5×3 en luz
 lineal), máscara de ranura y curvatura de barril con esquinas redondeadas. Todo
 lo fijo (origen de cada píxel, máscara, viñeteado) va en tablas que solo se

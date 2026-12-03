@@ -2,9 +2,9 @@
 #define GNG_PORT_VERSION_H
 
 /* Versión del port y novedades de esta entrega (se ven al arrancar) */
-#define PORT_VERSION "2026.12.02-5"
+#define PORT_VERSION "2026.12.03-1"
 #define PORT_NOTES \
-    "gngbla pasa a llamarse PIRATA (A) en el menú: no hay ninguna fuente que diga\n" \
-    "  que sea un pirata español"
+    "CRT y curvatura: el juego ya no encoge al activarlos (la imagen se genera al\n" \
+    "  tamaño exacto del área de juego, también en 16:9)"
 
 #endif

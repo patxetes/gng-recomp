@@ -151,8 +151,9 @@ at +0x3E0). If it makes the version's top 10 it is appended to
 the last initials used). Each line ends with a SipHash-2-4 signature (fixed key
 in `scores.c`); lines that do not verify are ignored.
 
-**CRT.** `crt.c` builds the picture at screen size (height a multiple of 224)
-from the board's image: each line is a Gaussian beam whose width depends on its
+**CRT.** `crt.c` builds the picture at the exact size of the game area (the
+same as without effects, up to 1344 lines; beyond that the GPU scales it) from
+the board's image: each line is a Gaussian beam whose width depends on its
 brightness, sharpened horizontal interpolation, glow (5×3 blur in linear
 light), slot mask, and barrel curvature with rounded corners. Everything fixed
 (source of each pixel, mask, vignette) goes into tables rebuilt only when the
