@@ -11,12 +11,14 @@ typedef struct {
     int start_level;    /* nivel con el que empieza la próxima partida (0 = el primero) */
     int weapon_req;     /* arma pedida (-1 = ninguna): se aplica en el siguiente frame */
     int force_weapon;   /* (pruebas) arma fijada durante toda la partida, -1 = no */
+    int diamond_req;    /* Diamond Run: diamantes que coger (+) o devolver (-) en el siguiente frame */
 } debug_t;
 
 extern debug_t dbg;
 
 #include "gamevars.h"
 
+#define DR_NUM_SCENES 46                 /* Diamond Run: escenas 1-46 */
 void debug_after_frame(void);           /* aplica trucos y selector de nivel */
 void debug_draw(uint32_t *fb);          /* panel y mensajes sobre la imagen */
 void debug_message(const char *msg);    /* mensaje en pantalla durante ~2 s */

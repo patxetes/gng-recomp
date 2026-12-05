@@ -35,8 +35,9 @@ void video_text(uint32_t *fb, int col, int row, const char *s, uint32_t rgb);
 /* UTF-8 para la fuente de la ROM: siguiente carácter como letra base en
    mayúsculas (avanza *s) y la marca que lleva encima o debajo */
 enum { MARK_NONE, MARK_ACUTE, MARK_GRAVE, MARK_CIRC, MARK_DIAER, MARK_TILDE,
-       MARK_CEDIL, MARK_INVERT };
+       MARK_CEDIL, MARK_INVERT, MARK_BREVE };
 int video_utf8_next(const char **s, int *mark);
-int video_text_len(const char *s);      /* en caracteres (no bytes) */
+int video_text_len(const char *s);
+void video_text_own_font(int on);       /* 1: fuente del port en vez de la de la ROM */      /* en caracteres (no bytes) */
 
 #endif

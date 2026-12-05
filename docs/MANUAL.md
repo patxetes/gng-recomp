@@ -12,7 +12,7 @@
 - [Debug mode](#debug-mode)
 - [Custom loading screen](#custom-loading-screen)
 
-The menu is shown in English or Spanish (Tab > SYSTEM > LANGUAGE). The first
+The menu is shown in English, Spanish or Russian (Tab > SYSTEM > LANGUAGE). The first
 time, the language of the system is used. The texts of the game itself (score
 display, GAME OVER...) are those of the original board.
 

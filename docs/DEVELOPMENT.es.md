@@ -255,6 +255,11 @@ reproducir pulsaciones grabadas.
   tildes, la diéresis, la Ñ y la Ç se dibujan encima (o debajo) de la letra de la
   ROM; ¿ y ¡ son ? y ! girados; la flecha abajo es la flecha arriba de la ROM
   girada.
+- Cirílico (`src/cyr_font.h`, lo usa `lang/ru.txt`): las letras iguales a una
+  latina (А, В, Е, К, М...) usan esa letra de la ROM; И y Я son la N y la R de
+  la ROM dadas la vuelta; el resto las dibuja el port con el mismo estilo de
+  trazos de 2 píxeles. Hay también versión para la fuente propia del port y
+  para la fuente pequeña del panel.
 
 ## Windows
 

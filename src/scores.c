@@ -241,6 +241,7 @@ static void record_player(const uint8_t *r, int p, uint32_t score, int level) {
 
 void scores_frame(int fast, int transfer) {
     const uint8_t *r = board.ram;
+    if (!version_is_gng()) return;        /* la tabla y las variables son de Ghosts'n Goblins */
     int playing = r[RAM_MODE] == MODE_GAME && r[RAM_PLAYING] == 1;
     if (transfer) {                       /* arrancando otra versión: la partida sigue */
         if (active) { in_transfer = 1; flags |= SCORE_VERSION; }

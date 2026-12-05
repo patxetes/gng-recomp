@@ -15,6 +15,8 @@ config_t cfg;
 void config_defaults(config_t *c) {
     c->dsw1 = DSW1_DEFAULT;
     c->dsw2 = DSW2_DEFAULT;
+    c->dr_dsw1 = DR_DSW1_DEFAULT;
+    c->dr_dsw2 = DR_DSW2_DEFAULT;
     c->volume = 100;
     c->mute = 0;
     c->aspect43 = 1;
@@ -58,6 +60,8 @@ int config_load(void) {
         long v = strtol(eq + 1, NULL, 0);
         if (!strcmp(key, "dsw1")) cfg.dsw1 = (uint8_t)v;
         else if (!strcmp(key, "dsw2")) cfg.dsw2 = (uint8_t)v;
+        else if (!strcmp(key, "dr_dsw1")) cfg.dr_dsw1 = (uint8_t)v;
+        else if (!strcmp(key, "dr_dsw2")) cfg.dr_dsw2 = (uint8_t)v;
         else if (!strcmp(key, "volumen")) cfg.volume = clamp((int)v, 0, 100);
         else if (!strcmp(key, "silencio")) cfg.mute = v != 0;
         else if (!strcmp(key, "aspecto_4_3")) cfg.aspect43 = v != 0;
@@ -113,6 +117,8 @@ int config_save(void) {
     fprintf(f, "procesador_rapido = %d\n", cfg.fast_cpu);
     fprintf(f, "dsw1 = 0x%02X\n", cfg.dsw1);
     fprintf(f, "dsw2 = 0x%02X\n", cfg.dsw2);
+    fprintf(f, "dr_dsw1 = 0x%02X\n", cfg.dr_dsw1);
+    fprintf(f, "dr_dsw2 = 0x%02X\n", cfg.dr_dsw2);
     fprintf(f, "volumen = %d\n", cfg.volume);
     fprintf(f, "silencio = %d\n", cfg.mute);
     fprintf(f, "# 0 = mono como la placa, 1 = estéreo, 2 = estéreo amplio\n");

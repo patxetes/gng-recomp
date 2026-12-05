@@ -9,6 +9,7 @@
    los DIP switches por defecto de MAME. */
 typedef struct {
     uint8_t dsw1, dsw2;     /* DIP switches tal cual los lee la placa (activos a 0) */
+    uint8_t dr_dsw1, dr_dsw2;   /* los de Diamond Run (otro juego, otros interruptores) */
     int volume;             /* 0..100 % */
     int mute;
     int aspect43;           /* 1 = 4:3 de monitor arcade, 0 = píxeles cuadrados */
@@ -34,6 +35,8 @@ extern config_t cfg;
 
 #define DSW1_DEFAULT 0xDF   /* 1 moneda 1 crédito, sonido en la demo */
 #define DSW2_DEFAULT 0xFB   /* 3 vidas, de pie, 20K 70K y cada 70K, dificultad normal */
+#define DR_DSW1_DEFAULT 0x81    /* Diamond Run: 3 vidas, 1 moneda 1 crédito */
+#define DR_DSW2_DEFAULT 0x07    /* Diamond Run: pérdida de energía normal */
 
 void config_defaults(config_t *c);
 int config_load(void);          /* 0 si había fichero */

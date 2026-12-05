@@ -41,7 +41,7 @@ gng-recomp ejecuta ese programa original de forma nativa en Linux:
   americana, japonesas, prototipo y piratas), que se eligen en un menú.
 - **Comodidades modernas:** modo 16:9 que enseña más de cada nivel, sonido
   estéreo, efectos de monitor CRT, mandos, controles configurables, un
-  histórico de puntuaciones y menú en castellano e inglés.
+  histórico de puntuaciones y menú en castellano, inglés y ruso.
 
 ## Filosofía
 
@@ -112,7 +112,7 @@ las ROMs ni la carpeta del proyecto.
 | **Modo depuración** | Vidas infinitas, tiempo parado, modo dios, selector de nivel, cambio de arma y estados guardados, para practicar |
 | **Pantalla de carga** | Mientras la placa hace su test de memoria, con una imagen tuya de fondo si quieres |
 | **Instalador** | Pone el juego en el menú de aplicaciones (Linux) o en el menú Inicio (Windows), con su propio icono |
-| **Idiomas** | Menús en castellano e inglés; se pueden añadir más con un fichero de texto |
+| **Idiomas** | Menús en castellano, inglés y ruso; se pueden añadir más con un fichero de texto |
 
 ## Documentación
 

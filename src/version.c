@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "version.h"
+#include "debug.h"
 #include "platform.h"
 #include "runtime.h"
 #include "video.h"
@@ -62,8 +63,11 @@ int version_select(const char *id) {
     if (load_file(path, audiocpu, sizeof audiocpu)) goto missing;
     snprintf(path, sizeof path, "%s/%s/gfx.bin", dd, vid);
     if (video_init(path)) goto missing;
+    video_text_own_font(gng_versions[i].hw != HW_GNG);
     current = i;
     cpu_run = gng_versions[i].cpu_run;
+    if (board_hw != gng_versions[i].hw) dbg.start_level = 0;   /* niveles de otro juego */
+    board_hw = gng_versions[i].hw;
     board_init(maincpu, audiocpu);
     return i;
 missing:
@@ -73,4 +77,5 @@ missing:
 
 int version_index(void) { return current; }
 const gng_version_t *version_cur(void) { return &gng_versions[current < 0 ? 0 : current]; }
+int version_is_gng(void) { return version_cur()->hw == HW_GNG; }
 void version_reset(void) { board_init(maincpu, audiocpu); }

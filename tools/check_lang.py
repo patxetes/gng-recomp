@@ -15,8 +15,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;!?'()/+-<>%")
 EXTRA = set("ÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÄËÏÖÜÃÕÑÇ¡¿")      # se dibujan con su marca
+EXTRA |= set("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ")  # cirílico (src/cyr_font.h)
 VERSION_IDS = ["GNGB", "GNG", "GNGA", "GNGC", "GNGT", "MAKAIMUR", "MAKAIMURB", "MAKAIMURC",
-               "MAKAIMURG", "GNGPROT", "GNGBL", "GNGBLA", "GNGBLITA", "MAKAIMURBBL"]
+               "MAKAIMURG", "GNGPROT", "GNGBL", "GNGBLA", "GNGBLITA", "MAKAIMURBBL", "DIAMRUN"]
 
 
 def limit(key):
@@ -25,7 +26,7 @@ def limit(key):
         return None                                  # consola y ventana
     if key.startswith(("DIP_", "ITEM_")):
         return 13                                    # etiquetas de los submenús
-    if key.startswith("H_") or key.endswith("_DESC"):
+    if key.startswith(("H_", "LOADING_")) or key.endswith("_DESC"):
         return 32                                    # línea de ayuda (centrada)
     if key.endswith("_NAME") and key.startswith("VERSION_"):
         return 14
@@ -87,6 +88,8 @@ def check(path, es):
             print(f"{where}: {len(shown)} caracteres, caben {lim}")
             problems += 1
         bad = {c for c in v.upper() if c not in FONT and c not in EXTRA}
+        if k.endswith("_DR"):       # solo con Diamond Run: la fuente del port tiene '*'
+            bad.discard("*")
         if bad and not k.startswith(("MSG_", "P_", "W_")):
             print(f"{where}: la fuente no tiene {''.join(sorted(bad))!r}")
             problems += 1

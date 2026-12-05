@@ -48,12 +48,19 @@ static const uint8_t *bank_ptr(void) {
 #ifdef GNG_WRLOG
 void (*rd_log)(uint16_t a);              /* solo en pruebas: ver cada lectura */
 #endif
+int board_hw;
+
 uint8_t RD8(uint16_t a) {
 #ifdef GNG_WRLOG
     if (rd_log) rd_log(a);
 #endif
     if (a < 0x3000) return board.ram[a];
-    if (a >= 0x6000) return rom[a];
+    if (a >= 0x6000) {
+        /* Diamond Run escribe en 6048 y lee 6000 esperando 0, no lo que hay
+           en la ROM (protección; según el driver de MAME) */
+        if (a == 0x6000 && board_hw == 1) return 0;
+        return rom[a];
+    }
     if (a >= 0x4000) return bank_ptr()[a - 0x4000];
     switch (a) {
     case 0x3000: return board.in_system;
@@ -64,6 +71,7 @@ uint8_t RD8(uint16_t a) {
     case 0x3C00: return 0xFF;                               /* watchdog */
     }
     if (a >= 0x3800 && a < 0x3A00) return board.palette[a - 0x3800];
+    if (board_hw == 1 && a < 0x3400) return 0;      /* Diamond Run: 3005-33ff a 0, como en MAME */
     return 0xFF;
 }
 
@@ -92,7 +100,9 @@ void WR8(uint16_t a, uint8_t v) {
     case 0x3B0A: board.scroll[2] = v; return;
     case 0x3B0B: board.scroll[3] = v; return;
     case 0x3C00: return;                                    /* watchdog */
-    case 0x3D00: board.flip = !(v & 1); return;         /* 1 = normal, 0 = girada */
+    case 0x3D00:                                        /* 1 = normal, 0 = girada */
+        if (board_hw == 0) board.flip = !(v & 1);       /* Diamond Run no tiene ese circuito */
+        return;
     case 0x3E00: board.bank = (v == 4) ? 4 : (v & 3); return;   /* como gng.cpp */
     }
     /* 3d01-3d07 (contadores de monedas, etc.) y escrituras en ROM: se ignoran */
@@ -110,6 +120,10 @@ void board_init(uint8_t *maincpu, const uint8_t *audiocpu) {
        sonido en la demo, mueble vertical, 3 vidas, dificultad normal */
     board.dsw1 = 0xDF;
     board.dsw2 = 0xFB;
+    if (board_hw == 1) {        /* Diamond Run: los suyos (3 vidas, pérdida de energía normal) */
+        board.dsw1 = 0x81;
+        board.dsw2 = 0x07;
+    }
     c.cc = CC_I | CC_F;
     c.pc = RD16(0xFFFE);
     sound_init(audiocpu);

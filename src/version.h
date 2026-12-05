@@ -12,7 +12,12 @@ typedef struct {
     void (*cpu_run)(int32_t budget);    /* código recompilado de su programa */
     int cross;              /* 1: el arma 3 es el crucifijo */
     int invincible;         /* 1: tiene el interruptor de invencibilidad (DSW2 bit 7) */
+    int hw;                 /* placa: HW_GNG, o HW_DIAMRUN (otro juego en la misma placa) */
+    int hidden;             /* 1: no sale en la lista de versiones del menú */
 } gng_version_t;
+
+#define HW_GNG      0
+#define HW_DIAMRUN  1
 
 extern const gng_version_t gng_versions[];
 extern const int gng_nversions;
@@ -25,6 +30,9 @@ const char *version_data_dir(void);
 int version_select(const char *id);
 int version_index(void);
 const gng_version_t *version_cur(void);
+/* 1 si lo que corre es Ghosts'n Goblins: puntuaciones, depuración, DIP del
+   menú y cambio de versión en plena partida leen su RAM y solo valen para él */
+int version_is_gng(void);
 void version_reset(void);           /* apagar y encender la placa */
 
 #endif

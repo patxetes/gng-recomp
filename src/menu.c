@@ -64,6 +64,17 @@ static const dip_t DIP_INVINCIBLE = { 2, 0x80, 2, { 0x80, 0x00 },
 static const dip_t DIP_TEST = { 1, 0x40, 2, { 0x40, 0x00 },
     { TXT_NO, TXT_YES }, { TXT_H_TEST }, { 0 }, NULL };
 
+/* Diamond Run (registros 3 y 4 = sus DSW1 y DSW2; según el driver de MAME) */
+static const uint8_t dr_coin_table[4][2] = { {1,1}, {2,1}, {3,1}, {4,1} };
+static const dip_t DR_LIVES = { 3, 0x03, 4, { 0x00, 0x01, 0x02, 0x03 },
+    { 0 }, { TXT_H_LIVES }, { "2", "3", "4", "5" }, NULL };
+static const dip_t DR_COINS = { 3, 0x30, 4, { 0x00, 0x10, 0x20, 0x30 },
+    { 0 }, { TXT_H_COINS }, { 0 }, dr_coin_table };
+static const dip_t DR_ENERGY = { 4, 0x0F, 16,
+    { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F },
+    { 0 }, { TXT_H_ENERGY },
+    { "-7", "-6", "-5", "-4", "-3", "-2", "-1", "0", "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8" }, NULL };
+
 static const char *dip_text(const dip_t *d, int i, char *buf, size_t n) {
     if (d->coins) {
         if (!d->coins[i][0]) return tr(TXT_COINS_FREE);
@@ -73,7 +84,14 @@ static const char *dip_text(const dip_t *d, int i, char *buf, size_t n) {
     return d->lit[i] ? d->lit[i] : tr(d->name[i]);
 }
 
-static uint8_t *dip_reg(const dip_t *d) { return d->reg == 1 ? &cfg.dsw1 : &cfg.dsw2; }
+static uint8_t *dip_reg(const dip_t *d) {
+    switch (d->reg) {
+    case 1: return &cfg.dsw1;
+    case 2: return &cfg.dsw2;
+    case 3: return &cfg.dr_dsw1;
+    default: return &cfg.dr_dsw2;
+    }
+}
 
 static int dip_get(const dip_t *d) {
     uint8_t v = *dip_reg(d) & d->mask;
@@ -110,6 +128,7 @@ typedef struct {
 static const item_t main_items[] = {
     { T_VERSION, TXT_MENU_VERSION, NULL, 0 },
     { T_SUB, TXT_MENU_GAME, NULL, 1 },
+    { T_SUB, TXT_MENU_GAME, NULL, 7 },      /* la de Diamond Run */
     { T_SUB, TXT_MENU_SYSTEM, NULL, 6 },
     { T_SUB, TXT_MENU_SCORES, NULL, 5 },
     { T_RESET, TXT_MENU_RESET, NULL, 0 },
@@ -134,6 +153,12 @@ static const item_t game_items[] = {
     { T_DIP, TXT_DIP_TEST, &DIP_TEST, 0 },
     { T_DEBUG, TXT_ITEM_DEBUG, NULL, 0 },
     { T_DIP, TXT_DIP_INVINCIBLE, &DIP_INVINCIBLE, 0 },     /* solo si la placa lo tiene */
+};
+static const item_t dr_game_items[] = {
+    { T_DIP, TXT_DIP_LIVES, &DR_LIVES, 0 },
+    { T_DIP, TXT_DIP_ENERGY, &DR_ENERGY, 0 },
+    { T_DIP, TXT_DIP_COINS, &DR_COINS, 0 },
+    { T_DEBUG, TXT_ITEM_DEBUG, NULL, 0 },
 };
 static const item_t sound_items[] = {
     { T_VOLUME, TXT_ITEM_VOLUME, NULL, 0 },
@@ -175,15 +200,18 @@ static const page_t pages[] = {
     { TXT_MENU_CONTROLS, control_items, N(control_items) },
     { TXT_MENU_SCORES, score_items, N(score_items) },
     { TXT_MENU_SYSTEM, system_items, N(system_items) },
+    { TXT_MENU_GAME, dr_game_items, N(dr_game_items) },
 };
 #define PAGE_GAME   1
 #define PAGE_SCORES 5
+#define PAGE_DR_GAME 7
+#define IS_GAME_PAGE(p) ((p) == PAGE_GAME || (p) == PAGE_DR_GAME)
 #define NPAGES N(pages)
 /* A dónde vuelve Esc desde cada página */
-static const int parent[] = { 0, 0, 6, 6, 6, 0, 0 };
+static const int parent[] = { 0, 0, 6, 6, 6, 0, 0, 0 };
 
 static int page;                    /* 0 = menú principal */
-static int sel_of[7] = { 1 };       /* elemento elegido en cada página */
+static int sel_of[8] = { 1 };       /* elemento elegido en cada página */
 static int ctrl_player;             /* página de controles: jugador 0/1 */
 static int capturing;               /* esperando una tecla o botón */
 static int score_filter = -2;       /* -1 todas; si no, índice de versión (-2: la actual) */
@@ -208,7 +236,19 @@ static int shown_version(void) {
 
 /* Opciones que solo existen en algunas placas */
 static int available(const item_t *it) {
+    if (it->type == T_SUB && it->page == PAGE_GAME && !version_is_gng()) return 0;
+    if (it->type == T_SUB && it->page == PAGE_DR_GAME && version_cur()->hw != HW_DIAMRUN) return 0;
     return it->dip != &DIP_INVINCIBLE || version_cur()->invincible;
+}
+
+/* Versiones ocultas: no salen al recorrer la lista salvo la que está en marcha */
+static int listed(int v) { return !gng_versions[v].hidden || v == version_index(); }
+static int next_listed(int v, int d) {
+    for (int k = 0; k < gng_nversions; k++) {
+        v = (v + d + gng_nversions) % gng_nversions;
+        if (listed(v)) break;
+    }
+    return v;
 }
 static int selectable(const item_t *it) { return it->type != T_BLANK && available(it); }
 
@@ -260,7 +300,15 @@ static int next_language(int dir) {
     return MENU_LANGUAGE;
 }
 
+/* Si el elemento marcado no existe en esta placa (p.ej. la PARTIDA de
+   Ghosts'n Goblins con Diamond Run), pasar al siguiente que sí */
+static void fix_sel(void) {
+    const page_t *pg = &pages[page];
+    for (int k = 0; k < pg->n && !selectable(CUR); k++) SEL = (SEL + 1) % pg->n;
+}
+
 int menu_key(int key) {
+    fix_sel();
     const page_t *pg = &pages[page];
     int t = CUR->type;
     if (capturing) return 0;
@@ -268,7 +316,8 @@ int menu_key(int key) {
         if (score_filter == -2) score_filter = version_index();
         if (key == MK_LEFT || key == MK_RIGHT) {
             int d = key == MK_RIGHT ? 1 : -1, nf = gng_nversions + 1;
-            score_filter = (score_filter + 1 + d + nf) % nf - 1;
+            do score_filter = (score_filter + 1 + d + nf) % nf - 1;
+            while (score_filter >= 0 && gng_versions[score_filter].hw != HW_GNG);
             return 0;
         }
         if (key == MK_UP || key == MK_DOWN || key == MK_OK) return 0;
@@ -283,7 +332,7 @@ int menu_key(int key) {
     case MK_LEFT:
     case MK_RIGHT:
         if (t == T_VERSION) {       /* elegir; se carga con Enter */
-            pending = (pending + (key == MK_RIGHT ? 1 : -1) + gng_nversions) % gng_nversions;
+            pending = next_listed(pending, key == MK_RIGHT ? 1 : -1);
             return 0;
         }
         if (t == T_CPU) { cfg.fast_cpu = !cfg.fast_cpu; return MENU_CPU; }
@@ -314,6 +363,11 @@ int menu_key(int key) {
         if (t == T_QUIT) return MENU_QUIT | MENU_CLOSED;
         return change(+1);
     case MK_FACTORY:            /* página PARTIDA: interruptores de fábrica */
+        if (page == PAGE_DR_GAME) {
+            cfg.dr_dsw1 = DR_DSW1_DEFAULT;
+            cfg.dr_dsw2 = DR_DSW2_DEFAULT;
+            return 0;
+        }
         if (page == PAGE_GAME) {
             int test_was_on = !(cfg.dsw1 & 0x40);
             cfg.dsw1 = DSW1_DEFAULT;
@@ -417,14 +471,14 @@ static int help_id(const item_t *it) {
         int i = dip_get(it->dip);
         return it->dip->help[i] ? it->dip->help[i] : it->dip->help[0];
     }
-    case T_DEBUG: return TXT_H_DEBUG;
+    case T_DEBUG: return version_cur()->hw == HW_DIAMRUN ? TXT_H_DEBUG_DR : TXT_H_DEBUG;
     case T_CPU: return cfg.fast_cpu ? TXT_H_CPU_FAST : TXT_H_CPU_ORIGINAL;
     case T_VERSION:
         if (transfer_pending() >= 0 && pending == transfer_pending()) return TXT_H_VER_PENDING;
         if (pending != version_index())
             return board.ram[RAM_MODE] == MODE_GAME ? TXT_H_VER_CONTINUE : TXT_H_VER_LOAD;
         return transfer_pending() >= 0 ? TXT_H_VER_CANCEL : TXT_NONE;
-    case T_SUB: return it->page == 1 ? TXT_H_SUB_GAME : it->page == 2 ? TXT_H_SUB_SOUND :
+    case T_SUB: return (it->page == 1 || it->page == 7) ? TXT_H_SUB_GAME : it->page == 2 ? TXT_H_SUB_SOUND :
                        it->page == 3 ? TXT_H_SUB_VIDEO : it->page == 4 ? TXT_H_SUB_CONTROLS :
                        it->page == 6 ? TXT_H_SUB_SYSTEM : TXT_H_SUB_SCORES;
     case T_VOLUME: return TXT_H_VOLUME;
@@ -457,6 +511,7 @@ static const char *help_text(const item_t *it) {
 
 void menu_draw(uint32_t *fb) {
     if (!menu_visible) return;
+    fix_sel();
     /* Oscurecer el juego */
     for (int i = 0; i < SCREEN_W * SCREEN_H; i++)
         fb[i] = (fb[i] >> 3) & 0x1F1F1F;
@@ -465,11 +520,16 @@ void menu_draw(uint32_t *fb) {
     if (page == PAGE_SCORES) { draw_scores(fb); return; }   /* su título es la versión */
     center(fb, 1, tr(pg->title), page ? C_HEADER : C_TITLE);
     /* Una línea de por medio entre opciones; el menú principal, centrado */
-    int row = page ? 4 : (26 - pg->n * 2) / 2 + 1;
+    /* (las opciones que no existen en esta placa no ocupan línea) */
+    int shown = 0;
+    for (int i = 0; i < pg->n; i++) shown += pg->items[i].type == T_BLANK || available(&pg->items[i]);
+    int row = page ? 4 : (26 - shown * 2) / 2 + 1;
     char buf[64];
-    for (int i = 0; i < pg->n; i++, row += 2) {
+    int adv = 0;
+    for (int i = 0; i < pg->n; i++, row += adv) {
         const item_t *it = &pg->items[i];
         int on = i == SEL;
+        adv = (it->type == T_BLANK || available(it)) ? 2 : 0;
         if (it->type == T_BLANK || !available(it)) continue;
         if (on) row_fill(fb, row, C_BAR);
         const char *label = tr(it->label);
@@ -508,5 +568,5 @@ void menu_draw(uint32_t *fb) {
         }
     }
     center(fb, 25, help_text(CUR), C_HEADER);
-    center(fb, 27, tr(page == PAGE_GAME ? TXT_FOOT_GAME : page ? TXT_FOOT_SUB : TXT_FOOT_MAIN), C_DIM);
+    center(fb, 27, tr(IS_GAME_PAGE(page) ? TXT_FOOT_GAME : page ? TXT_FOOT_SUB : TXT_FOOT_MAIN), C_DIM);
 }

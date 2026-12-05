@@ -10,6 +10,8 @@
 
 #include "runtime.h"
 #include "video.h"
+#include "menu_font.h"
+#include "cyr_font.h"
 
 static uint8_t chars[1024][8][8];
 static uint8_t tiles[1024][16][16];
@@ -337,10 +339,73 @@ int video_wide_debug_tile(int x, int y, uint8_t *c, uint8_t *a) {
 int video_wide_debug_ax(void) { return map_ax; }
 #endif
 
+/* Diamond Run: cada escena cabe entera en el mapa de fondo de 512x512 y el
+   juego la mueve con el scroll del hardware, así que los márgenes salen del
+   propio mapa (sin dar la vuelta: fuera de la escena, negro). Sprites como
+   en render_side (X de 9 bits). */
+static void render_side_dr(uint32_t *out, int x0, int x1, const uint32_t *pal) {
+    static uint8_t pen[256][WIDE_MARGIN], front[256][WIDE_MARGIN], ok[256][WIDE_MARGIN];
+    const uint8_t *ram = board.ram;
+    int sx = board.scroll[0] | board.scroll[1] << 8;
+    int sy = board.scroll[2] | board.scroll[3] << 8;
+    int w = x1 - x0;
+    for (int y = 16; y < 240; y++) {
+        int my = (y + sy) & 511;
+        for (int i = 0; i < w; i++) {
+            int mx = x0 + i + (sx & 511);
+            ok[y][i] = mx >= 0 && mx < 512;
+            if (!ok[y][i]) continue;
+            int ti = (mx >> 4) * 32 + (my >> 4);
+            uint8_t attr = ram[0x2C00 + ti];
+            int code = ram[0x2800 + ti] | (attr & 0xC0) << 2;
+            int tx = mx & 15, ty = my & 15;
+            if (attr & 0x10) tx = 15 - tx;
+            if (attr & 0x20) ty = 15 - ty;
+            uint8_t p = tiles[code][ty][tx];
+            pen[y][i] = (attr & 7) * 8 + p;
+            front[y][i] = (attr & 0x08) && p != 0 && p != 6;
+        }
+    }
+    for (int offs = 0x200 - 4; offs >= 0; offs -= 4) {
+        const uint8_t *s = board.sprite_buf + offs;
+        uint8_t attr = s[1];
+        int code = s[0] | (attr << 2 & 0x300);
+        int col = 0x40 + ((attr >> 4) & 3) * 16;
+        int px0, py0 = s[2];
+        if (!(attr & 1)) px0 = s[3];
+        else if (s[3] < 128) px0 = s[3] + 0x100;
+        else px0 = s[3] - 0x100;
+        if (px0 + 16 <= x0 || px0 >= x1) continue;
+        for (int py = 0; py < 16; py++) {
+            int y = py0 + py;
+            if (y < 16 || y > 239) continue;
+            int ty = (attr & 0x08) ? 15 - py : py;
+            for (int px = 0; px < 16; px++) {
+                int i = px0 + px - x0;
+                if (i < 0 || i >= w || !ok[y][i]) continue;
+                int tx = (attr & 0x04) ? 15 - px : px;
+                uint8_t p = sprites[code][ty][tx];
+                if (p != 15 && !front[y][i]) pen[y][i] = col + p;
+            }
+        }
+    }
+    for (int y = 0; y < SCREEN_H; y++)
+        for (int i = 0; i < w; i++)
+            out[y * WIDE_W + WIDE_MARGIN + x0 + i] = ok[y + 16][i] ? pal[pen[y + 16][i]] : 0;
+}
+
 void video_render_margins(uint32_t *out, int extend) {
     for (int y = 0; y < SCREEN_H; y++) {
         memset(out + y * WIDE_W, 0, WIDE_MARGIN * sizeof(uint32_t));
         memset(out + y * WIDE_W + WIDE_MARGIN + SCREEN_W, 0, WIDE_MARGIN * sizeof(uint32_t));
+    }
+    if (board_hw == 1) {
+        if (!extend || board.flip) return;
+        uint32_t pal[256];
+        for (int i = 0; i < 256; i++) pal[i] = palette_rgb(i);
+        render_side_dr(out, -WIDE_MARGIN, 0, pal);
+        render_side_dr(out, SCREEN_W, SCREEN_W + WIDE_MARGIN, pal);
+        return;
     }
     if (!extend || !wide_ok || !map_trusted || board.flip) return;
     uint32_t pal[256];
@@ -360,7 +425,23 @@ int video_utf8_next(const char **ps, int *mark) {
     const unsigned char *s = (const unsigned char *)*ps;
     unsigned cp = s[0];
     int len = 1;
-    if (cp >= 0xC0 && cp < 0xE0 && (s[1] & 0xC0) == 0x80) { cp = ((cp & 0x1F) << 6) | (s[1] & 0x3F); len = 2; }
+    if (cp >= 0xC0 && cp < 0xE0 && (s[1] & 0xC0) == 0x80) {
+        cp = ((cp & 0x1F) << 6) | (s[1] & 0x3F);
+        len = 2;
+        /* Cirílico (U+0400-045F): minúsculas a mayúsculas; las iguales a una
+           latina, con esa letra; el resto, código propio (CYR_BASE + índice) */
+        if (cp >= 0x400 && cp < 0x460) {
+            *ps += len;
+            *mark = MARK_NONE;
+            if (cp >= 0x430 && cp < 0x450) cp -= 0x20;
+            if (cp == 0x451 || cp == 0x401) { *mark = MARK_DIAER; return 'E'; }     /* Ё */
+            if (cp < 0x410 || cp >= 0x430) return '?';
+            int i = (int)cp - 0x410;
+            if (cyr_latin[i]) return cyr_latin[i];
+            if (i == CYR_I_SHORT) *mark = MARK_BREVE;
+            return CYR_BASE + i;
+        }
+    }
     else if (cp >= 0xE0 && cp < 0xF0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
         cp = ((cp & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
         len = 3;
@@ -412,7 +493,39 @@ static const char *const mark_px[][2] = {
     [MARK_DIAER] = { "..#..#..", "........" },
     [MARK_TILDE] = { "..##..#.", ".#..##.." },
     [MARK_CEDIL] = { "...##...", "..##...." },
+    [MARK_BREVE] = { "..#..#..", "...##..." },
 };
+
+/* Fuente: la de la ROM si es Ghosts'n Goblins; si no (Diamond Run tiene otras
+   letras en esos códigos), la propia del port */
+static int own_font;
+void video_text_own_font(int on) { own_font = on; }
+
+static int glyph_px(int code, int x, int y) {
+    if (code >= CYR_BASE) {                         /* cirílico */
+        int i = code - CYR_BASE;
+        if (i < 0 || i >= 32) return 0;
+        if (own_font) {
+            if (y > 6) return 0;
+            const uint8_t *g = cyr5[i];
+            int c = x - 1;
+            int b = c >= 0 && c < 5 && (g[y] & (0x10 >> c));
+            int l = c >= 1 && c < 6 && (g[y] & (0x10 >> (c - 1)));
+            int r = c + 1 < 5 && c + 1 >= 0 && (g[y] & (0x10 >> (c + 1)));
+            return b || (l && !r);      /* negrita sin tapar los huecos (Ш, Ж, Ю) */
+        }
+        if (cyr_mirror[i]) return x < 7 && chars[(int)cyr_mirror[i]][y][6 - x] != 3;
+        return (cyr8[i][y] >> (7 - x)) & 1;
+    }
+    if (!own_font) return chars[code][y][x] != 3;
+    if (code < 0 || code >= 128 || y > 6) return 0;
+    const uint8_t *g = menu_font[code];
+    int c = x - 1;                                  /* columnas 1-6: negrita */
+    int b = c >= 0 && c < 5 && (g[y] & (0x10 >> c));
+    int l = c >= 1 && c < 6 && (g[y] & (0x10 >> (c - 1)));
+    int r = c + 1 >= 0 && c + 1 < 5 && (g[y] & (0x10 >> (c + 1)));
+    return b || (l && !r);          /* sin tapar los huecos entre trazos (M, W) */
+}
 
 static void put_px(uint32_t *fb, int x, int y, uint32_t rgb) {
     if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) fb[y * SCREEN_W + x] = rgb;
@@ -425,7 +538,7 @@ void video_text(uint32_t *fb, int col, int row, const char *s, uint32_t rgb) {
         int x0 = col * 8, y0 = row * 8;
         for (int y = 0; y < 8; y++)
             for (int x = 0; x < 8; x++)
-                if (chars[code][y][x] != 3) {
+                if (glyph_px(code, x, y)) {
                     if (mark == MARK_INVERT) put_px(fb, x0 + 7 - x, y0 + 7 - y, rgb);
                     else put_px(fb, x0 + x, y0 + y, rgb);
                 }

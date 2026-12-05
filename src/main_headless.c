@@ -79,8 +79,30 @@ static void apply_latch(unsigned frame) {
         if (latch_frame[i] == frame) board.sound_latch = latch_value[i];
 }
 
+/* --poke AAAA=VV@DESDE-HASTA (en cualquier sitio, varias veces): escribe VV
+   en la RAM en cada frame de ese tramo (para investigar variables) */
+static struct { unsigned addr, val, from, to; } pokes[32];
+static int npokes;
+
+#ifdef GNG_WRLOG
+/* --watch AAAA (solo en la compilación de investigación, -DGNG_WRLOG):
+   frame, PC y valor de cada escritura en esa dirección */
+extern void (*wr_log)(uint16_t a, uint8_t v);
+static unsigned watch_addr = 0x10000;
+static void watch_wr(uint16_t a, uint8_t v) {
+    if (a == watch_addr) printf("w %04x frame %u pc %04x val %02x\n", a, board.frame, dbg_pc, v);
+}
+#endif
+
+static unsigned level_at_frame, level_at_value;
+static unsigned diam_at_frame; static int diam_at_value;    /* --diamantes-en F N */    /* --nivel-en F N: elegir nivel en plena partida */
+
 static void apply_script(unsigned frame) {
     uint8_t p1 = 0, sys = 0;
+    if (level_at_frame && frame == level_at_frame) dbg.start_level = (int)level_at_value - 1;
+    if (diam_at_frame && frame == diam_at_frame) dbg.diamond_req = diam_at_value;
+    for (int i = 0; i < npokes; i++)
+        if (frame >= pokes[i].from && frame <= pokes[i].to) board.ram[pokes[i].addr & 0x1FFF] = (uint8_t)pokes[i].val;
     for (int i = 0; i < nscript; i++) {
         if (frame < script[i].from || frame > script[i].to) continue;
         for (const char *k = script[i].keys; *k; k++)
@@ -126,6 +148,23 @@ int main(int argc, char **argv) {
             argc -= 2;
             break;
         }
+    for (int i = 1; i + 1 < argc; )
+        if (strcmp(argv[i], "--poke") == 0 && npokes < 32) {
+            if (sscanf(argv[i + 1], "%x=%x@%u-%u", &pokes[npokes].addr, &pokes[npokes].val,
+                       &pokes[npokes].from, &pokes[npokes].to) == 4) npokes++;
+            for (int k = i; k + 2 <= argc; k++) argv[k] = argv[k + 2];
+            argc -= 2;
+        } else i++;
+#ifdef GNG_WRLOG
+    for (int i = 1; i + 1 < argc; i++)
+        if (strcmp(argv[i], "--watch") == 0) {
+            watch_addr = (unsigned)strtol(argv[i + 1], NULL, 16);
+            wr_log = watch_wr;
+            for (int k = i; k + 2 <= argc; k++) argv[k] = argv[k + 2];
+            argc -= 2;
+            break;
+        }
+#endif
     /* --dsw D1D2 en cualquier posición (para comparar con capturas antiguas de MAME) */
     int dsw = -1;
     for (int i = 1; i + 1 < argc; i++)
@@ -169,6 +208,34 @@ int main(int argc, char **argv) {
     /* --arma N (0-4) al final: fija el arma durante la partida (pruebas) */
     if (argc >= 3 && strcmp(argv[argc - 2], "--arma") == 0) {
         dbg.force_weapon = atoi(argv[argc - 1]);
+        argc -= 2;
+    }
+    for (int i = 1; i + 2 < argc; i++)
+        if (strcmp(argv[i], "--nivel-en") == 0) {
+            level_at_frame = (unsigned)atoi(argv[i + 1]);
+            level_at_value = (unsigned)atoi(argv[i + 2]);
+            for (int k = i; k + 3 <= argc; k++) argv[k] = argv[k + 3];
+            argc -= 3;
+            break;
+        }
+    for (int i = 1; i < argc; i++)          /* --energia: energía infinita (Diamond Run) */
+        if (strcmp(argv[i], "--energia") == 0) {
+            dbg.freeze_time = 1;
+            for (int k = i; k + 1 <= argc; k++) argv[k] = argv[k + 1];
+            argc -= 1;
+            break;
+        }
+    for (int i = 1; i + 2 < argc; i++)
+        if (strcmp(argv[i], "--diamantes-en") == 0) {
+            diam_at_frame = (unsigned)atoi(argv[i + 1]);
+            diam_at_value = atoi(argv[i + 2]);
+            for (int k = i; k + 3 <= argc; k++) argv[k] = argv[k + 3];
+            argc -= 3;
+            break;
+        }
+    /* --cargar FICHERO al final: parte de un estado guardado con F5 */
+    if (argc >= 3 && strcmp(argv[argc - 2], "--cargar") == 0) {
+        if (debug_load_state(argv[argc - 1])) return 1;
         argc -= 2;
     }
     /* --nivel N (1-7) puede ir al final: la partida empieza en ese nivel */

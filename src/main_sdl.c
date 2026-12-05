@@ -65,6 +65,11 @@ static int running = 1;
 
 /* Reiniciar la placa (o cargar un estado) deja los DIP de MAME: poner los nuestros */
 static void apply_dips(void) {
+    if (version_cur()->hw == HW_DIAMRUN) {
+        board.dsw1 = cfg.dr_dsw1;
+        board.dsw2 = cfg.dr_dsw2;
+        return;
+    }
     board.dsw1 = cfg.dsw1;
     board.dsw2 = cfg.dsw2;
 }
@@ -120,8 +125,19 @@ static int version_by_id(const char *id) {
 
 /* Pantalla de carga: src/loading.c */
 #define BOOT_FRAMES 340         /* lo que dura el test de arranque (gngb) */
+/* Solo en el primer arranque: aviso de que se ha compilado con Diamond Run */
+static int boot_notice = -1;
 static void draw_loading(uint32_t *out, const char *line, int progress) {
     loading_draw(out, line, progress, SDL_GetTicks(), cfg.wide);
+    if (boot_notice < 0) {
+        boot_notice = 0;
+        for (int i = 0; i < gng_nversions; i++)
+            if (gng_versions[i].hw == HW_DIAMRUN) boot_notice = 1;
+    }
+    if (boot_notice == 1) {
+        const char *m = tr(TXT_LOADING_DR);
+        video_text(out, (32 - video_text_len(m)) / 2, 19, m, 0x40E0F0);
+    }
 }
 
 static int frame_is_black(const uint32_t *f) {
@@ -284,10 +300,25 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
         cfg.fullscreen = !cfg.fullscreen;
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
     }
-    else if (!cfg.debug) return;
+    else if (!cfg.debug || (!version_is_gng() && version_cur()->hw != HW_DIAMRUN)) return;
     /* las letras de depuración no cuentan si la tecla es de un jugador */
     else if (input_key_bound(sc) && sc != SDL_SCANCODE_F1 && sc != SDL_SCANCODE_F5 && sc != SDL_SCANCODE_F7) return;
     else if (sc == SDL_SCANCODE_F1) dbg.panel = !dbg.panel;
+    else if (version_cur()->hw == HW_DIAMRUN) {     /* L, T (energía), G, +/- escena, F5/F7 */
+        if (sc == SDL_SCANCODE_L) toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES);
+        else if (sc == SDL_SCANCODE_T) toggle(&dbg.freeze_time, TXT_MSG_INF_ENERGY);
+        else if (sc == SDL_SCANCODE_G) toggle(&dbg.god, TXT_MSG_GOD);
+        else if (sym == SDLK_KP_DIVIDE || sym == SDLK_SLASH) dbg.diamond_req = 1;       /* coger uno */
+        else if (sym == SDLK_KP_MULTIPLY || sym == SDLK_ASTERISK) dbg.diamond_req = -1; /* devolver uno */
+        else if (sc == SDL_SCANCODE_F5) debug_save_state(state_path());
+        else if (sc == SDL_SCANCODE_F7) { debug_load_state(state_path()); apply_dips(); }
+        else if (plus || minus) {
+            dbg.start_level = (dbg.start_level + (plus ? 1 : DR_NUM_SCENES - 1)) % DR_NUM_SCENES;
+            char m[128];
+            snprintf(m, sizeof m, tr(TXT_MSG_NEXT_SCENE), dbg.start_level + 1);
+            debug_message(m);
+        }
+    }
     else if (sc == SDL_SCANCODE_L) toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES);
     else if (sc == SDL_SCANCODE_T) toggle(&dbg.freeze_time, TXT_MSG_FREEZE);
     else if (sc == SDL_SCANCODE_G) toggle(&dbg.god, TXT_MSG_GOD);
@@ -323,6 +354,7 @@ static void transfer_frames(void) {
         version_loaded();
         video_render(fb_clean);
         loading_off();
+        if (boot_notice == 1) boot_notice = 2;
     }
 }
 
@@ -487,6 +519,7 @@ int main(int argc, char **argv) {
             scores_frame(cfg.fast_cpu, 0);     /* en silencio */
             video_render(fb_clean);
             loading_off();
+            if (board.frame >= BOOT_FRAMES + 200 && boot_notice == 1) boot_notice = 2;   /* ya no */
             /* test de arranque de la placa: pantalla de carga en vez de negro */
             if (board.frame < BOOT_FRAMES + 200 && frame_is_black(fb_clean))
                 draw_loading(fb_clean, tr_version_name(version_index()), (int)board.frame * 100 / BOOT_FRAMES);

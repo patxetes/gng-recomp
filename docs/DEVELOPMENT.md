@@ -247,6 +247,10 @@ to replay recorded inputs.
 - The ROM font only has capitals, digits and a few symbols. Accents, the
   diaeresis, Ñ and Ç are drawn over (or under) the ROM letter; ¿ and ¡ are ?
   and ! rotated; the down arrow is the ROM's up arrow rotated.
+- Cyrillic (`src/cyr_font.h`, used by `lang/ru.txt`): letters that look like a
+  Latin one (А, В, Е, К, М...) use that ROM letter; И and Я are the ROM's N and
+  R mirrored; the rest are drawn by the port in the same 2-pixel style. There
+  are also versions for the port's own font and for the small panel font.
 
 ## Windows
 

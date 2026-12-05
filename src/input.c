@@ -13,6 +13,7 @@
 #include "config.h"
 #include "cpu.h"
 #include "runtime.h"
+#include "version.h"
 #include "gamevars.h"
 #include "lang.h"
 
@@ -295,7 +296,7 @@ void input_read(void) {
     if (pulse_step(&coin_pulse[1], 4)) sys |= SYS_COIN2;
     if (k[SDL_SCANCODE_9]) sys |= SYS_SERVICE;
 
-    int cocktail = (cfg.dsw2 & 0x04) != 0;      /* DIP «MUEBLE: MESA» */
+    int cocktail = version_is_gng() && (cfg.dsw2 & 0x04);   /* DIP «MUEBLE: MESA» */
     if (!cocktail) {
         /* Mueble vertical: los dos se turnan con el puerto del jugador 1 */
         uint8_t m = p1 | p2;

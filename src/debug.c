@@ -10,6 +10,7 @@
 
 #include "cpu.h"
 #include "debug.h"
+#include "cyr_font.h"
 #include "runtime.h"
 #include "sound.h"
 #include "video.h"
@@ -33,6 +34,8 @@ const char *debug_weapon_name(int w) {
 int wide_objects;       /* 16:9: objetos visibles también en los márgenes */
 
 int gng_hook(int id) {
+    if (id >= 4 && id <= 6) return dbg.god && version_cur()->hw == HW_DIAMRUN;   /* Diamond Run */
+    if (!version_is_gng()) return 0;
     switch (id) {
     case 1:     /* colisión Arthur-enemigos */
     case 2:     /* colisión Arthur-proyectiles enemigos */
@@ -89,8 +92,70 @@ void debug_message(const char *m) {
     printf("%s\n", m);
 }
 
+/* ---- Diamond Run ----
+   Modo dios: ganchos 4-6 (tools/versions.py) en sus tres comprobaciones de
+   muerte; en gng_hook.
+   Variables encontradas en su RAM (página directa $04): $0499 energía (128 =
+   llena; a 0, muere), $049B escena (1-46; la rutina c419 vuelve a 0 al llegar a
+   47), $049C vidas de reserva, $04A5 a 1 con créditos esperando a que se
+   pulse empezar (pasa a 0 al empezar cada partida, también tras un game over) */
+#define DR_ENERGY   0x0499
+#define DR_SCENE    0x049B
+#define DR_LIVES    0x049C
+#define DR_WAITING  0x04A5
+#define DR_SCENES   DR_NUM_SCENES
+/* Diamantes que faltan para abrir la puerta: $1000 decenas, $1001 unidades
+   (un dígito por byte). La rutina cd12 los resta al coger uno; al llegar a 0
+   pone $0498 a 1 (puerta abierta) y escribe los dígitos en el marcador
+   ($206F, dígito + $2C) */
+#define DR_DIAM     0x1000
+#define DR_DOOR     0x0498
+#define DR_DIAM_TXT 0x206F
+
+static void dr_after_frame(uint8_t *ram) {
+    static uint8_t prev_waiting, prev_lives, prev_energy;
+    /* Escena inicial: en el frame en que se pulsa empezar ($04A5 pasa de 1 a
+       0), antes de que el juego dibuje la escena. Solo si va a jugarse la 1:
+       al continuar tras un game over en otra escena, se respeta esa */
+    if (prev_waiting == 1 && ram[DR_WAITING] == 0 && ram[DR_SCENE] == 1 && dbg.start_level > 0) {
+        ram[DR_SCENE] = (uint8_t)(dbg.start_level + 1);
+        char m[128];
+        snprintf(m, sizeof m, tr(TXT_MSG_START_SCENE), dbg.start_level + 1);
+        debug_message(m);
+    }
+    /* Vidas y energía: solo deshacer lo que el juego RESTA (una vida al morir,
+       un punto de energía al gastarse), nunca escribir valores por nuestra
+       cuenta: fuera de la partida (continuar, récords) el juego usa la energía
+       a su manera, y forzarla allí bloquea el botón de empezar */
+    if (ram[0x04AD] == 0) {             /* $04AD: 1 en la demo, 0 desde la primera partida */
+        if (dbg.inf_lives && ram[DR_LIVES] + 1 == prev_lives) ram[DR_LIVES] = prev_lives;
+        if (dbg.freeze_time && ram[DR_ENERGY] + 1 == prev_energy) ram[DR_ENERGY] = prev_energy;
+    }
+    /* Coger o devolver diamantes (teclas / y *) */
+    if (dbg.diamond_req && ram[0x04AD] == 0 && ram[DR_SCENE] > 0) {
+        int n = ram[DR_DIAM] * 10 + ram[DR_DIAM + 1] - dbg.diamond_req;
+        if (n < 0) n = 0;
+        if (n > 99) n = 99;
+        ram[DR_DIAM] = (uint8_t)(n / 10);
+        ram[DR_DIAM + 1] = (uint8_t)(n % 10);
+        ram[DR_DIAM_TXT] = (uint8_t)(n / 10 + 0x2C);
+        ram[DR_DIAM_TXT + 1] = (uint8_t)(n % 10 + 0x2C);
+        if (n == 0) ram[DR_DOOR] = 1;
+        char m[128];
+        snprintf(m, sizeof m, tr(TXT_MSG_DIAMONDS), n);
+        debug_message(m);
+    }
+    dbg.diamond_req = 0;
+    prev_lives = ram[DR_LIVES];
+    prev_energy = ram[DR_ENERGY];
+    prev_waiting = ram[DR_WAITING];
+}
+
 void debug_after_frame(void) {
     uint8_t *ram = board.ram;
+    if (msg_frames) msg_frames--;       /* el aviso en pantalla se borra en cualquier juego */
+    if (version_cur()->hw == HW_DIAMRUN) { dr_after_frame(ram); return; }
+    if (!version_is_gng()) return;      /* todo lo de aquí es RAM de Ghosts'n Goblins */
 
     /* Selector de nivel. Al empezar partida se ve la intro (el rapto de la
        princesa), que siempre termina poniendo el nivel a 0. Cuando acaba, $71
@@ -147,7 +212,6 @@ void debug_after_frame(void) {
         dbg.weapon_req = -1;
     }
     prev_intro = ram[RAM_INTRO_DONE];
-    if (msg_frames) msg_frames--;
 }
 
 /* ---- dibujo ---- */
@@ -165,16 +229,32 @@ static const struct { char c; uint8_t r[5]; } font3x5[] = {
     {'0',{7,5,5,5,7}}, {'1',{2,6,2,2,7}}, {'2',{6,1,2,4,7}}, {'3',{6,1,2,1,6}},
     {'4',{5,5,7,1,1}}, {'5',{7,4,6,1,6}}, {'6',{3,4,7,5,7}}, {'7',{7,1,2,2,2}},
     {'8',{7,5,7,5,7}}, {'9',{7,5,7,1,6}},
-    {':',{0,2,0,2,0}}, {'-',{0,0,7,0,0}}, {'+',{0,2,7,2,0}}, {'/',{1,1,2,4,4}},
+    {':',{0,2,0,2,0}}, {'-',{0,0,7,0,0}}, {'+',{0,2,7,2,0}}, {'/',{1,1,2,4,4}}, {'*',{0,5,2,5,0}},
     {'.',{0,0,0,0,2}}, {'(',{1,2,2,2,1}}, {')',{4,2,2,2,4}}, {'=',{0,7,0,7,0}},
     {'!',{2,2,2,0,2}}, {'?',{6,1,2,0,2}}, {'>',{4,2,1,2,4}}, {'<',{1,2,4,2,1}},
 };
 
-static const uint8_t *glyph(char ch) {
+/* Letra de la fuente pequeña: filas y ancho en píxeles (NULL = espacio) */
+static const uint8_t *glyph(int code, int *w) {
+    *w = 3;
+    if (code >= CYR_BASE) {                         /* cirílico (src/cyr_font.h) */
+        int i = code - CYR_BASE;
+        if (i < 0 || i >= 32 || !cyr3w[i]) return NULL;
+        *w = cyr3w[i];
+        return cyr3[i];
+    }
+    char ch = (char)code;
     if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
     for (size_t i = 0; i < sizeof font3x5 / sizeof font3x5[0]; i++)
         if (font3x5[i].c == ch) return font3x5[i].r;
     return NULL;   /* espacio o desconocido */
+}
+
+/* Ancho en píxeles de un texto en la fuente pequeña */
+static int text_w(const char *s) {
+    int n = 0, mark, w;
+    while (*s) { glyph(video_utf8_next(&s, &mark), &w); n += w + 1; }
+    return n;
 }
 
 static void put(uint32_t *fb, int x, int y, uint32_t rgb) {
@@ -184,13 +264,13 @@ static void put(uint32_t *fb, int x, int y, uint32_t rgb) {
 /* Texto pequeño en coordenadas de píxel, con sombra para leerse sobre el juego.
    En UTF-8; esta fuente es tan pequeña que las tildes no caben: letra base. */
 static void text(uint32_t *fb, int x, int y, const char *s, uint32_t rgb) {
-    for (; *s; x += 4) {
+    for (int w; *s; x += w + 1) {
         int mark;
-        const uint8_t *g = glyph((char)video_utf8_next(&s, &mark));
+        const uint8_t *g = glyph(video_utf8_next(&s, &mark), &w);
         if (!g) continue;
         for (int r = 0; r < 5; r++)
-            for (int cl = 0; cl < 3; cl++)
-                if (g[r] & (4 >> cl)) {
+            for (int cl = 0; cl < w; cl++)
+                if (g[r] & ((1 << (w - 1)) >> cl)) {
                     put(fb, x + cl + 1, y + r + 1, 0x000000);
                     put(fb, x + cl, y + r, rgb);
                 }
@@ -212,9 +292,38 @@ static void box(uint32_t *fb, int x0, int y0, int w, int h) {
 #define C_OFF   0xFF7070
 #define C_KEY   0x80C0FF
 
+static void dr_panel(uint32_t *fb) {
+    const uint8_t *ram = board.ram;
+    char s[128];
+    int x = 4, y = 26, L = 7;
+    box(fb, x - 3, y - 3, 33 * 4 + 6, 9 * L + 4);
+    const char *yes = tr(TXT_YES), *no = tr(TXT_NO);
+    text(fb, x, y, tr(TXT_P_TITLE), C_TITLE);
+    text(fb, x + 23 * 4, y, tr(TXT_P_CLOSE), C_KEY);
+    y += L + 2;
+    snprintf(s, sizeof s, tr(TXT_P_DR_STATUS), ram[DR_SCENE], ram[DR_LIVES], ram[DR_ENERGY]);
+    text(fb, x, y, s, C_TEXT); y += L + 2;
+    static const struct { const char *key; int label; } rows[3] = {
+        { "L", TXT_MSG_INF_LIVES }, { "T", TXT_MSG_INF_ENERGY }, { "G", TXT_MSG_GOD } };
+    const int on[3] = { dbg.inf_lives, dbg.freeze_time, dbg.god };
+    for (int i = 0; i < 3; i++, y += L) {
+        text(fb, x, y, rows[i].key, C_KEY);
+        text(fb, x + 8, y, tr(rows[i].label), C_TEXT);
+        text(fb, x + 27 * 4, y, on[i] ? yes : no, on[i] ? C_ON : C_OFF);
+    }
+    text(fb, x, y, "+ -", C_KEY);
+    snprintf(s, sizeof s, tr(TXT_P_NEXT_SCENE), dbg.start_level + 1);
+    text(fb, x + 16, y, s, C_TEXT); y += L;
+    text(fb, x, y, "/ *", C_KEY);
+    text(fb, x + 16, y, tr(TXT_P_DIAMONDS), C_TEXT); y += L;
+    text(fb, x, y, "F5 F7", C_KEY);
+    text(fb, x + 24, y, tr(TXT_P_STATE), C_TEXT);
+}
+
 void debug_draw(uint32_t *fb) {
-    char s[64];
-    if (dbg.panel) {
+    char s[128];
+    if (dbg.panel && version_cur()->hw == HW_DIAMRUN) dr_panel(fb);
+    if (dbg.panel && version_is_gng()) {
         const uint8_t *ram = board.ram;
         unsigned t = ram16(RAM_TIME);
         int x = 4, y = 26, L = 7;               /* bajo el marcador del juego */
@@ -251,7 +360,7 @@ void debug_draw(uint32_t *fb) {
         text(fb, x + 24, y, tr(TXT_P_STATE), C_TEXT);
     }
     if (msg_frames) {
-        int w = video_text_len(msg) * 4;
+        int w = text_w(msg);
         int x = (SCREEN_W - w) / 2, y = 186;
         box(fb, x - 3, y - 3, w + 6, 11);
         text(fb, x, y, msg, C_TITLE);

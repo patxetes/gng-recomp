@@ -39,6 +39,8 @@ int transfer_busy(void) { return st != ST_IDLE; }
 int transfer_progress(void) { return st == ST_IDLE ? 100 : total >= 990 ? 99 : total / 10; }
 
 int transfer_request(int version) {
+    /* seguir la partida solo entre versiones de Ghosts'n Goblins */
+    if (!version_is_gng() || gng_versions[version].hw != HW_GNG) return 0;
     if (st != ST_IDLE || !playing()) return 0;
     pending = version;
     prev_lives = board.ram[RAM_LIVES];

@@ -90,7 +90,7 @@ def main():
     lines.append("const gng_version_t gng_versions[] = {")
     for vid, v, _ in found:
         lines.append(f'    {{ "{vid}", "{v["name"]}", "{v["desc"]}", {v["code"]}_cpu_run, '
-                     f'{v["cross"]}, {v.get("invincible", 0)} }},')
+                     f'{v["cross"]}, {v.get("invincible", 0)}, {v.get("hw", "HW_GNG")}, {v.get("hidden", 0)} }},')
     lines.append("};")
     lines.append(f"const int gng_nversions = {len(found)};")
     write_if_changed("build/versions.c", "\n".join(lines) + "\n")

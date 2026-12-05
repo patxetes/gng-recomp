@@ -22,6 +22,7 @@ typedef struct {
 extern board_t board;
 
 void board_init(uint8_t *maincpu, const uint8_t *audiocpu);
+extern int board_hw;                /* HW_GNG o HW_DIAMRUN (version.h); lo pone version_select */
 void board_frame(void);
 int board_dump_frame(const char *path);
 

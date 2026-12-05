@@ -12,7 +12,7 @@
 - [Modo depuración](#modo-depuración)
 - [Pantalla de carga personalizada](#pantalla-de-carga-personalizada)
 
-El menú sale en castellano o en inglés (Tab > SISTEMA > IDIOMA). La primera vez
+El menú sale en castellano, inglés o ruso (Tab > SISTEMA > IDIOMA). La primera vez
 se usa el idioma del sistema. Los textos del propio juego (marcador, GAME
 OVER...) son los de la placa original.
 

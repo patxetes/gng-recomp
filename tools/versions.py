@@ -13,6 +13,8 @@ Cada versión se define por diferencias con gngb (la base del port):
   - cross:     1 si el arma 3 es el crucifijo en vez del escudo.
   - invincible: 1 si la placa tiene el interruptor de invencibilidad de
                fábrica (DSW2 bit 7; solo makaimur, la revisión A).
+  - hw:        "HW_DIAMRUN" para Diamond Run (otro juego en la misma placa).
+  - hidden:    1 si no sale en la lista de versiones del menú.
 
 Para una versión nueva, tools/find_version_data.py localiza ram_code y hooks.
 
@@ -25,6 +27,9 @@ from collections import OrderedDict
 HOOK_GOD_ENEMY = 1      # colisión Arthur-enemigos
 HOOK_GOD_SHOT = 2       # colisión Arthur-proyectiles enemigos
 HOOK_WIDE_VISIBLE = 3   # 16:9 ampliado: objetos visibles 43 px más allá de los bordes
+HOOK_DR_DEATH = 4       # Diamond Run: muerte por lo que hay encima (roca, enemigo)
+HOOK_DR_DEATH_SUB = 5   # Diamond Run: muerte por lo que hay al lado (subrutina c568)
+HOOK_DR_CRUSHED = 6     # Diamond Run: muerte porque su casilla ya no es suya
 
 VERSIONS = OrderedDict()
 
@@ -208,5 +213,36 @@ VERSIONS["makaimurbbl"] = dict(
         "gg5.bin": [(0xfd9a8dda, 0x4000), (0x2e44634f, 0x4000)],    # gg7.bin + gg6.bin
         # sprites y letras como gng/gngb: escudo en vez de crucifijo (según MAME,
         # sus sprites son los de gng; su zip no los trae y los toma del padre)
+    },
+)
+
+# Diamond Run (KH Video, 1989): otro juego hecho sobre la placa de Ghosts'n
+# Goblins. Es el huevo de pascua: sale en la lista si se compila con su ROM
+# (y al arrancar se avisa en la pantalla de carga). Chips según el driver gng.cpp de MAME
+# (set diamrun): d3o va donde gg4, d3 donde gg3 y d5o donde gg5 (d5 no se usa);
+# el sonido (d2) y las PROM son las de gngb.
+VERSIONS["diamrun"] = dict(
+    name="DIAMOND RUN", desc="DIAMRUN: DIAMOND RUN (KH VIDEO)",
+    code="diamrun", ram_code="ninguno", cross=0, hw="HW_DIAMRUN", hidden=0,
+    # Modo dios: las tres comprobaciones que llevan a la muerte (c860).
+    # c489-c49b saltan a c49f si encima hay una roca o un enemigo; c568-c57c
+    # (subrutina) salta a c588 -> c49f por lo de al lado; c54a: su casilla no
+    # es la suya (aplastado). Con el modo dios se sigue como si nada.
+    hooks={0xC49F: (0xC4A8, HOOK_DR_DEATH), 0xC588: (0xC57E, HOOK_DR_DEATH_SUB),
+           0xC54E: (0xC551, HOOK_DR_CRUSHED)},
+    chips={
+        "gg4.bin": [(0xba4bf9f1, 0x4000)],     # d3o (4000-5fff: página 4)
+        "gg3.bin": [(0xf436d6fa, 0x8000)],     # d3
+        "gg5.bin": [(0xae58bd3a, 0x8000)],     # d5o (páginas 0-3)
+        "gg1.bin": [(0x3a24e504, 0x4000)],     # d1: letras
+        "gg11.bin": [(0x754357d7, 0x4000)],    # d11
+        "gg10.bin": [(0x7531edcd, 0x4000)],    # d10
+        "gg9.bin": [(0x22eeca08, 0x4000)],     # d9
+        "gg8.bin": [(0x6b61be60, 0x4000)],     # d8
+        "gg7.bin": [(0xfd595274, 0x4000)],     # d7
+        "gg6.bin": [(0x7f51dcd2, 0x4000)],     # d6
+        "gg17.bin": [(0x8164b005, 0x4000)],    # d17: sprites, planos 1-2
+        "gg14.bin": [(0x6f132163, 0x4000)],    # d14: sprites, planos 3-4
+        "gg16.bin": [], "gg15.bin": [], "gg13.bin": [], "gg12.bin": [],   # no los lleva
     },
 )

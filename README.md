@@ -40,7 +40,7 @@ gng-recomp runs that original arcade program natively on Linux:
   Japanese, prototype and bootlegs), selectable from a menu.
 - **Modern comforts:** a 16:9 mode that shows more of each level, stereo sound,
   CRT effects, gamepads, remappable controls, a persistent high-score history
-  and a menu in English and Spanish.
+  and a menu in English, Spanish and Russian.
 
 ## Philosophy
 
@@ -111,7 +111,7 @@ and the project folder are no longer needed.
 | **Debug mode** | Infinite lives, frozen time, god mode, level select, weapon change and save states, for practice |
 | **Loading screen** | Shown while the board runs its memory test, with your own background image if you like |
 | **Installer** | Adds the game to your applications menu (Linux) or Start menu (Windows), with its own icon |
-| **Languages** | Menus in English and Spanish; more can be added with a text file |
+| **Languages** | Menus in English, Spanish and Russian; more can be added with a text file |
 
 ## Documentation
 
