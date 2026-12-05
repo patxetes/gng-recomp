@@ -87,7 +87,7 @@ The details are in the [development documentation](docs/DEVELOPMENT.md).
 ## What you need
 
 - A PC with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu and Fedora)
-  or **Windows** (built with MSYS2).
+  or **Windows** (built with MSYS2). **macOS** should work too (not tested yet).
 - The game **ROMs in MAME format**: at least **`gngb.zip`**. The other versions
   are optional; see the [ROMs guide](roms/README.md).
 - Build dependencies: a C compiler, `make`, Python 3 with NumPy and Pillow, and

@@ -7,6 +7,7 @@ en una terminal.
 
 - [Linux](#1-instala-lo-necesario)
 - [Windows](#windows)
+- [macOS](#macos)
 
 ## 1. Instala lo necesario
 
@@ -142,6 +143,36 @@ mismas herramientas que en Linux (gcc, make, Python). Los pasos son los mismos.
 
 En Windows, la configuración, las puntuaciones, los estados guardados y la
 pantalla de carga personalizada se guardan en `%APPDATA%\gng-recomp`.
+
+## macOS
+
+Todavía no se ha probado en un Mac de verdad, pero el port no tiene nada propio
+de Linux o Windows, así que los mismos pasos deberían funcionar (Apple Silicon o
+Intel). Si algo falla, abre una issue.
+
+1. **Instala las herramientas de línea de comandos de Apple** (compilador, make,
+   git). En la Terminal:
+   ```bash
+   xcode-select --install
+   ```
+2. **Instala Homebrew** desde <https://brew.sh> y, con él, lo demás:
+   ```bash
+   brew install sdl2 python numpy pillow
+   ```
+3. Descarga el proyecto y copia tus ROMs en su carpeta **`roms`**:
+   ```bash
+   git clone https://github.com/patxetes/gng-recomp.git
+   cd gng-recomp
+   ```
+4. Compila y juega:
+   ```bash
+   make -j$(sysctl -n hw.ncpu)
+   ./build/gng
+   ```
+
+En macOS no hay instalador: se juega desde la carpeta del proyecto con
+`./build/gng`. La configuración, las puntuaciones y los estados guardados van a
+`~/.config/gng-recomp`, como en Linux.
 
 ## Dónde se guarda cada cosa
 

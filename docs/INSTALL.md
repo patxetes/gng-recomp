@@ -7,6 +7,7 @@ paste into a terminal.
 
 - [Linux](#1-install-the-dependencies)
 - [Windows](#windows)
+- [macOS](#macos)
 
 ## 1. Install the dependencies
 
@@ -142,6 +143,36 @@ the same tools as on Linux (gcc, make, Python). The steps are the same as above.
 
 On Windows, settings, high scores, save states and the custom loading screen
 are stored in `%APPDATA%\gng-recomp`.
+
+## macOS
+
+The port has not been tried on a real Mac yet, but nothing in it is specific
+to Linux or Windows, so the same steps should work (Apple Silicon or Intel).
+If something fails, please open an issue.
+
+1. **Install Apple's command line tools** (compiler, make, git). In the
+   Terminal:
+   ```bash
+   xcode-select --install
+   ```
+2. **Install Homebrew** from <https://brew.sh> and, with it, the rest:
+   ```bash
+   brew install sdl2 python numpy pillow
+   ```
+3. Get the project and copy your ROMs into its **`roms`** folder:
+   ```bash
+   git clone https://github.com/patxetes/gng-recomp.git
+   cd gng-recomp
+   ```
+4. Build and play:
+   ```bash
+   make -j$(sysctl -n hw.ncpu)
+   ./build/gng
+   ```
+
+There is no installer for macOS: play from the project folder with
+`./build/gng`. Settings, high scores and save states are stored in
+`~/.config/gng-recomp`, as on Linux.
 
 ## Where things are stored
 

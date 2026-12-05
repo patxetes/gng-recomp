@@ -88,7 +88,8 @@ Los detalles, en la [documentación de desarrollo](docs/DEVELOPMENT.es.md).
 ## Qué necesitas
 
 - Un PC con **Linux** (probado en Arch/EndeavourOS, Debian, Ubuntu y Fedora) o
-  **Windows** (se compila con MSYS2).
+  **Windows** (se compila con MSYS2). En **macOS** también debería funcionar
+  (sin probar todavía).
 - Las **ROMs del juego en formato MAME**: como mínimo **`gngb.zip`**. Las demás
   versiones son opcionales; ver la [guía de ROMs](roms/README.es.md).
 - Para compilar: un compilador de C, `make`, Python 3 con NumPy y Pillow, y SDL2.

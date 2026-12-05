@@ -18,6 +18,12 @@ say()  { printf '%s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 ask()  { local r; read -r -p "$1 " r || true; printf '%s' "$r"; }
 
+if [[ "$(uname -s)" == Darwin ]]; then
+    say "En macOS no hace falta instalar: juega con ./build/gng desde la carpeta del"
+    say "proyecto (ver docs/INSTALL.es.md, apartado macOS)."
+    exit 0
+fi
+
 say "== Instalar gng-recomp =="
 say
 

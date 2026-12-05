@@ -68,9 +68,11 @@ $(GEN_O:.o=.c): build/versions.mk
 # objetos del código generado (en build/win/ si se compila para Windows desde Linux)
 GEN_OBJ := $(patsubst build/%,$(OBJ)/%,$(GEN_O))
 
+# Sin avisos (-w): es código generado, y con clang (macOS) el análisis de
+# avisos de estas funciones enormes tarda minutos por fichero en vez de 1 s
 $(OBJ)/%.o: build/%.c src/cpu.h src/runtime.h src/version.h
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -Isrc -c -o $@ $<
+	$(CC) $(CFLAGS) -w -Isrc -c -o $@ $<
 
 build/gng_headless$(EXE): $(GEN_OBJ) $(COMMON) src/main_headless.c src/*.h src/*.def
 	$(CC) $(CFLAGS) -Isrc -o $@ $(GEN_OBJ) $(COMMON) src/main_headless.c -lm

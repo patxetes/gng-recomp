@@ -1,6 +1,10 @@
 /*
  * platform.c - Diferencias entre Linux y Windows (carpetas, ficheros, hilos).
  */
+#ifdef __APPLE__
+#include <stdint.h>
+#include <mach-o/dyld.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +32,9 @@ const char *plat_exe_dir(void) {
     DWORD n = GetModuleFileNameA(NULL, dir, sizeof dir - 1);
     if (n == 0 || n >= sizeof dir - 1) { dir[0] = 0; return dir; }
     dir[n] = 0;
+#elif defined(__APPLE__)
+    uint32_t n = sizeof dir;            /* macOS no tiene /proc */
+    if (_NSGetExecutablePath(dir, &n) != 0) { dir[0] = 0; return dir; }
 #else
     ssize_t n = readlink("/proc/self/exe", dir, sizeof dir - 1);
     if (n <= 0) { dir[0] = 0; return dir; }
