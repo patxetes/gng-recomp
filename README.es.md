@@ -2,8 +2,8 @@
 
 **[Read in English](README.md)**
 
-**Versión nativa para Linux del arcade *Ghosts'n Goblins* (Capcom, 1985),
-hecha recompilando estáticamente a C el programa 6809 original.**
+**Versión nativa para Linux (y Windows) del arcade *Ghosts'n Goblins* (Capcom,
+1985), hecha recompilando estáticamente a C el programa 6809 original.**
 
 No es un emulador: el código de la placa original se ha traducido, instrucción
 a instrucción, a C y se compila como un programa normal de Linux. Se juega
@@ -87,7 +87,8 @@ Los detalles, en la [documentación de desarrollo](docs/DEVELOPMENT.es.md).
 
 ## Qué necesitas
 
-- Un PC con **Linux**. Probado en Arch/EndeavourOS, Debian, Ubuntu y Fedora.
+- Un PC con **Linux** (probado en Arch/EndeavourOS, Debian, Ubuntu y Fedora) o
+  **Windows** (se compila con MSYS2).
 - Las **ROMs del juego en formato MAME**: como mínimo **`gngb.zip`**. Las demás
   versiones son opcionales; ver la [guía de ROMs](roms/README.es.md).
 - Para compilar: un compilador de C, `make`, Python 3 con NumPy y Pillow, y SDL2.
@@ -110,7 +111,7 @@ las ROMs ni la carpeta del proyecto.
 | **Histórico de puntuaciones** | Las 10 mejores de cada versión, guardadas solas con las iniciales que pones en el juego, y marcadas si hubo trucos |
 | **Modo depuración** | Vidas infinitas, tiempo parado, modo dios, selector de nivel, cambio de arma y estados guardados, para practicar |
 | **Pantalla de carga** | Mientras la placa hace su test de memoria, con una imagen tuya de fondo si quieres |
-| **Instalador** | Pone el juego en el menú de aplicaciones, con su propio icono |
+| **Instalador** | Pone el juego en el menú de aplicaciones (Linux) o en el menú Inicio (Windows), con su propio icono |
 | **Idiomas** | Menús en castellano e inglés; se pueden añadir más con un fichero de texto |
 
 ## Documentación

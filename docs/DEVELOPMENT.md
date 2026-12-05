@@ -121,6 +121,7 @@ make
 | `src/transfer.c` | Version switch mid-game: boots the other version at full speed in the background and restores the game state |
 | `src/debug.c` | Debug mode (panel, cheats, level select, save states) and hooks |
 | `src/gamevars.h` | Names for the game's RAM variables |
+| `src/platform.c` | The few things that differ between Linux and Windows: folders, file listing, threads (no SDL, so the headless build uses it too) |
 
 **16:9.** The game only draws each new background column just before it
 scrolls in, so the right margin is read from the level map in the ROM (256×256
@@ -143,10 +144,13 @@ little further out. `ampliado_como_la_placa = 1` disables the hook.
 | `src/crt.c` | CRT effect on the CPU (see below) |
 | `src/port_version.h` | Port version and release notes, printed at start-up |
 
-**High scores.** The game's own BEST RANKING table is never touched. When a
-game ends (`$02` leaves 2, after the initials entry and the continue
-countdown), each player's score is read (`$68`; the waiting player's block is
-at +0x3E0). If it makes the version's top 10 it is appended to
+**High scores.** The game's own BEST RANKING table is never touched. At game
+over, sub-state `$05` goes through 2 (new entry in the game's table), 3
+(initials entry) and 4 (continue screen). When it reaches 4 the initials are
+final, so the current player's score (`$68`) is recorded there, even if the
+player then quits or resets during the countdown. When the game leaves game
+mode (`$02` leaves 2), anything not yet recorded is added, such as the waiting
+player in a two-player game (their block is at +0x3E0). If it makes the version's top 10 it is appended to
 `puntuaciones.txt` with the initials of the new entry in the game's table (or
 the last initials used). Each line ends with a SipHash-2-4 signature (fixed key
 in `scores.c`); lines that do not verify are ignored.
@@ -243,6 +247,22 @@ to replay recorded inputs.
 - The ROM font only has capitals, digits and a few symbols. Accents, the
   diaeresis, Ñ and Ç are drawn over (or under) the ROM letter; ¿ and ¡ are ?
   and ! rotated; the down arrow is the ROM's up arrow rotated.
+
+## Windows
+
+- `src/platform.c` holds everything that differs (folders, file listing,
+  threads); the rest is portable C and SDL2.
+- **On Windows**, with MSYS2 (MINGW64 terminal), `make` builds `build/gng.exe`,
+  embeds the icon (`src/gng.rc`, `tools/gng-recomp.ico`) and copies `SDL2.dll`.
+- **From Linux**, with mingw-w64 (`sudo pacman -S mingw-w64-gcc wine`) and the
+  `SDL2-devel-2.x-mingw` package from SDL's releases:
+  `make win SDL2_MINGW=/path/x86_64-w64-mingw32` builds `build/win/gng.exe`
+  (objects in `build/win/`, so they do not mix with the Linux build) and copies
+  `SDL2.dll`. Test it from the project root with `wine build/win/gng.exe`.
+  `CONSOLE=1` keeps the console window to see the messages.
+- `instalar.bat` / `instalar.ps1` install per user (no administrator rights)
+  in `%LOCALAPPDATA%\Programs\gng-recomp`, with Start menu shortcuts and an
+  entry in Installed apps (`HKCU\...\Uninstall\gng-recomp`).
 
 ## Testing on other distributions
 

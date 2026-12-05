@@ -25,7 +25,7 @@ Default controls. Every player control can be changed in
 |---|---|---|---|
 | Insert coin | 5 | 6 | Select / Back |
 | Start | 1 | 2 | Start |
-| Move | arrow keys | R F D G | D-pad or stick |
+| Move | arrow keys | U H J K | D-pad or stick |
 | Fire | Left Ctrl or Z | A | X or B |
 | Jump | Left Alt or X | S | A |
 
@@ -171,7 +171,9 @@ if cheats were used):
 | **R** | Played with the FAST processor (no slowdowns) |
 | **V** | The version was changed during the game, so the score mixes two versions; it is saved under the one you finished with |
 
-A game is not recorded if you reset the board or quit in the middle of it.
+Each game over is recorded as soon as the continue screen appears, so quitting
+or resetting during the countdown keeps it. A game is not recorded if you reset
+the board or quit before that.
 
 The history is stored in `~/.config/gng-recomp/puntuaciones.txt`. Each line is
 **signed**: if a score is edited by hand or a made-up line is added, the

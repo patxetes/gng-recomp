@@ -5,6 +5,9 @@
 No hace falta saber programar: son unos pocos comandos que se copian y se pegan
 en una terminal.
 
+- [Linux](#1-instala-lo-necesario)
+- [Windows](#windows)
+
 ## 1. Instala lo necesario
 
 Copia la línea de tu distribución:
@@ -101,11 +104,50 @@ asistente. Tu configuración y tus puntuaciones se conservan.
 > ROMs. Es para tu uso y no se puede compartir: quien quiera jugar, que lo
 > compile con sus propias ROMs.
 
+## Windows
+
+En Windows el juego se compila con **MSYS2**, un entorno gratuito que trae las
+mismas herramientas que en Linux (gcc, make, Python). Los pasos son los mismos.
+
+1. **Instala MSYS2** desde <https://www.msys2.org> (la carpeta por defecto,
+   `C:\msys64`, vale).
+2. Abre desde el menú Inicio la terminal **«MSYS2 MINGW64»** (esa, no las otras)
+   e instala lo necesario:
+   ```bash
+   pacman -S --needed git make mingw-w64-x86_64-gcc mingw-w64-x86_64-python \
+       mingw-w64-x86_64-python-numpy mingw-w64-x86_64-python-pillow mingw-w64-x86_64-SDL2
+   ```
+3. Descarga el proyecto:
+   ```bash
+   cd ~
+   git clone https://github.com/patxetes/gng-recomp.git
+   cd gng-recomp
+   ```
+   Queda en `C:\msys64\home\<tu usuario>\gng-recomp`.
+4. Copia tus ROMs en su carpeta **`roms`** (con el Explorador de archivos, en la
+   ruta de arriba).
+5. Compila y juega:
+   ```bash
+   make -j$(nproc)
+   ./build/gng.exe
+   ```
+   Se crea `build\gng.exe` con `SDL2.dll` al lado.
+6. **Instálalo (opcional):** haz doble clic en **`instalar.bat`**, en la carpeta
+   del proyecto. Instala el juego solo para tu usuario (sin permisos de
+   administrador) en `%LOCALAPPDATA%\Programs\gng-recomp`, añade **«Ghosts'n
+   Goblins (recomp)»** al menú Inicio (y al escritorio si quieres) y lo registra
+   en **Configuración > Aplicaciones > Aplicaciones instaladas**, desde donde se
+   puede desinstalar. También puede poner una pantalla de carga personalizada.
+   Vuelve a ejecutarlo después de recompilar para actualizar la copia instalada.
+
+En Windows, la configuración, las puntuaciones, los estados guardados y la
+pantalla de carga personalizada se guardan en `%APPDATA%\gng-recomp`.
+
 ## Dónde se guarda cada cosa
 
 | Qué | Dónde |
 |---|---|
-| Configuración | `~/.config/gng-recomp/gng.cfg` |
+| Configuración (Windows: todo en `%APPDATA%\gng-recomp`) | `~/.config/gng-recomp/gng.cfg` |
 | Histórico de puntuaciones | `~/.config/gng-recomp/puntuaciones.txt` |
 | Estados guardados (modo depuración) | `~/.config/gng-recomp/estado_<versión>.sav` |
 | Pantalla de carga personalizada | `~/.config/gng-recomp/pantalla_carga.png` |

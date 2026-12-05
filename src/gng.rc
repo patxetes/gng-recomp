@@ -1,0 +1,4 @@
+/* Recursos del ejecutable de Windows: el icono (tools/gng-recomp.ico,
+   generado a partir de tools/gng-recomp.svg, dibujo propio). windres se
+   ejecuta desde la raíz del proyecto. */
+1 ICON "tools/gng-recomp.ico"

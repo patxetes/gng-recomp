@@ -25,7 +25,7 @@ Controles de serie. Todos los de los jugadores se pueden cambiar en
 |---|---|---|---|
 | Echar moneda | 5 | 6 | Select / Back |
 | Empezar | 1 | 2 | Start |
-| Moverse | flechas | R F D G | cruceta o stick |
+| Moverse | flechas | U H J K | cruceta o stick |
 | Disparar | Ctrl izquierdo o Z | A | X o B |
 | Saltar | Alt izquierdo o X | S | A |
 
@@ -170,7 +170,9 @@ sale en gris si hubo trucos):
 | **R** | Se jugó con el procesador RÁPIDO (sin ralentizaciones) |
 | **V** | Se cambió de versión durante la partida, así que la puntuación mezcla dos versiones; se guarda en la que estabas al terminar |
 
-No se apunta la partida si reinicias la placa o sales del juego a mitad.
+Cada game over se apunta en cuanto sale la pantalla de continuar, así que salir
+o reiniciar durante la cuenta atrás no la pierde. No se apunta si reinicias la
+placa o sales del juego antes de ese momento.
 
 El histórico está en `~/.config/gng-recomp/puntuaciones.txt`. Cada línea va
 **firmada**: si se cambia a mano una puntuación o se añade una inventada, la

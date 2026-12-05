@@ -5,6 +5,9 @@
 No programming knowledge is needed: it is a handful of commands to copy and
 paste into a terminal.
 
+- [Linux](#1-install-the-dependencies)
+- [Windows](#windows)
+
 ## 1. Install the dependencies
 
 Copy the line for your distribution:
@@ -101,11 +104,50 @@ tells you about. Your settings and high scores are kept.
 > ROMs. It is for your own use and must not be shared: anyone who wants to
 > play has to build it from their own ROMs.
 
+## Windows
+
+On Windows the game is built with **MSYS2**, a free environment that provides
+the same tools as on Linux (gcc, make, Python). The steps are the same as above.
+
+1. **Install MSYS2** from <https://www.msys2.org> (the default folder,
+   `C:\msys64`, is fine).
+2. Open the **"MSYS2 MINGW64"** terminal from the Start menu (that one, not
+   the others) and install the dependencies:
+   ```bash
+   pacman -S --needed git make mingw-w64-x86_64-gcc mingw-w64-x86_64-python \
+       mingw-w64-x86_64-python-numpy mingw-w64-x86_64-python-pillow mingw-w64-x86_64-SDL2
+   ```
+3. Get the project:
+   ```bash
+   cd ~
+   git clone https://github.com/patxetes/gng-recomp.git
+   cd gng-recomp
+   ```
+   It ends up in `C:\msys64\home\<your user>\gng-recomp`.
+4. Copy your ROMs into its **`roms`** folder (with the File Explorer, at the
+   path above).
+5. Build and play:
+   ```bash
+   make -j$(nproc)
+   ./build/gng.exe
+   ```
+   This creates `build\gng.exe` with `SDL2.dll` next to it.
+6. **Install it (optional):** double-click **`instalar.bat`** in the project
+   folder. It installs the game for your user only (no administrator rights)
+   in `%LOCALAPPDATA%\Programs\gng-recomp`, adds **"Ghosts'n Goblins
+   (recomp)"** to the Start menu (and to the desktop if you want), and
+   registers it in **Settings > Apps > Installed apps**, from where it can be
+   uninstalled. It can also set a custom loading screen. Run it again after
+   rebuilding to update the installed copy.
+
+On Windows, settings, high scores, save states and the custom loading screen
+are stored in `%APPDATA%\gng-recomp`.
+
 ## Where things are stored
 
 | What | Where |
 |---|---|
-| Settings | `~/.config/gng-recomp/gng.cfg` |
+| Settings (Windows: everything in `%APPDATA%\gng-recomp`) | `~/.config/gng-recomp/gng.cfg` |
 | High-score history | `~/.config/gng-recomp/puntuaciones.txt` |
 | Save states (debug mode) | `~/.config/gng-recomp/estado_<version>.sav` |
 | Custom loading screen | `~/.config/gng-recomp/pantalla_carga.png` |

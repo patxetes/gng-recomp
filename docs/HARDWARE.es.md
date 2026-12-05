@@ -130,7 +130,7 @@ Nombres en `src/gamevars.h`.
 | Dirección | Qué es |
 |---|---|
 | `$02` | Modo (1 atracción, 2 partida) |
-| `$05`, `$08`, `$0B`, `$0E` | Subestados de cada modo |
+| `$05`, `$08`, `$0B`, `$0E` | Subestados de cada modo (`$05` en partida: 1 jugando, 2 game over, 3 iniciales, 4 pantalla de continuar) |
 | `$10-$11` / `$12-$13` | Punteros de escritura / lectura de la cola de órdenes (0100-013F) |
 | `$20` | Contador de frames |
 | `$22-$23` | Créditos |

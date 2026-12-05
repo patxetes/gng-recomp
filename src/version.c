@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "version.h"
+#include "platform.h"
 #include "runtime.h"
 #include "video.h"
 
@@ -28,30 +28,23 @@ static int load_file(const char *path, void *buf, size_t size) {
 static int has_data(const char *dir) {
     char p[600];
     snprintf(p, sizeof p, "%s/%s/maincpu.bin", dir, gng_versions[0].id);
-    return access(p, R_OK) == 0;
+    return plat_file_exists(p);
 }
 
 const char *version_data_dir(void) {
     static char dir[512];
     if (dir[0]) return dir;
     const char *env = getenv("GNG_DATA");
-    const char *home = getenv("HOME");
-    const char *xdg = getenv("XDG_DATA_HOME");
-    char exe[400];
-    ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+    const char *exe = plat_exe_dir();
     if (env && *env && (snprintf(dir, sizeof dir, "%s", env), has_data(dir))) return dir;
-    if (xdg && *xdg && (snprintf(dir, sizeof dir, "%s/gng-recomp/data", xdg), has_data(dir))) return dir;
-    if (home && (snprintf(dir, sizeof dir, "%s/.local/share/gng-recomp/data", home), has_data(dir))) return dir;
-    if (n > 0) {
-        exe[n] = 0;
-        char *slash = strrchr(exe, '/');
-        if (slash) {
-            *slash = 0;
-            snprintf(dir, sizeof dir, "%s/../share/gng-recomp/data", exe);
-            if (has_data(dir)) return dir;
-            snprintf(dir, sizeof dir, "%s/data", exe);          /* build/gng -> build/data */
-            if (has_data(dir)) return dir;
-        }
+    if ((snprintf(dir, sizeof dir, "%s/data", plat_user_data_dir()), has_data(dir))) return dir;
+    if (*exe) {
+        snprintf(dir, sizeof dir, "%s/../share/gng-recomp/data", exe);
+        if (has_data(dir)) return dir;
+        snprintf(dir, sizeof dir, "%s/data", exe);          /* build/gng -> build/data; Windows instalado */
+        if (has_data(dir)) return dir;
+        snprintf(dir, sizeof dir, "%s/../data", exe);       /* build/win/gng.exe -> build/data */
+        if (has_data(dir)) return dir;
     }
     snprintf(dir, sizeof dir, "build/data");
     return dir;

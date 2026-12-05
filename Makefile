@@ -3,6 +3,13 @@
 #                       build/gng y build/gng_headless
 #   make clean
 #
+# Windows:
+#   - En Windows, con MSYS2 (terminal MINGW64): igual, make -j$(nproc) -> build/gng.exe
+#   - Desde Linux (compilador cruzado mingw-w64 + SDL2 para mingw):
+#       make win SDL2_MINGW=/ruta/SDL2-2.x/x86_64-w64-mingw32
+#     -> build/win/gng.exe y build/win/SDL2.dll (se prueba con wine)
+#   CONSOLE=1 deja la ventana de consola (para ver los mensajes)
+#
 # Versiones: tools/versions.py. Basta con dejar sus zip en roms/ (da igual el
 # nombre: los chips se reconocen por su CRC). Cada versión con un programa
 # distinto añade unos segundos de compilación.
@@ -16,10 +23,36 @@ TOOLS   := tools/build_versions.py tools/versions.py tools/recomp.py tools/dis_m
 
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS   := $(shell sdl2-config --libs 2>/dev/null)
+EXE     :=
+OBJ     := build
+THREADS := -lpthread
+RES     :=
+ifeq ($(OS),Windows_NT)            # MSYS2 en Windows
+EXE     := .exe
+THREADS :=
+WINDRES := windres
+RES     := build/gng_res.o
+SDL_DLL := $(shell sdl2-config --prefix 2>/dev/null)/bin/SDL2.dll
+endif
+ifdef WIN                          # compilación cruzada desde Linux
+CC      := x86_64-w64-mingw32-gcc
+WINDRES := x86_64-w64-mingw32-windres
+RES     := build/win/gng_res.o
+EXE     := .exe
+OBJ     := build/win
+THREADS :=
+SDL2_MINGW ?= /usr/x86_64-w64-mingw32
+SDL_CFLAGS := -I$(SDL2_MINGW)/include/SDL2 -Dmain=SDL_main
+SDL_LIBS   := -L$(SDL2_MINGW)/lib -lmingw32 -lSDL2main -lSDL2 -mwindows
+endif
+ifdef CONSOLE
+SDL_LIBS   := $(filter-out -mwindows,$(SDL_LIBS)) -mconsole
+endif
+FRONT   := src/config.c src/menu.c src/input.c src/scores.c src/png.c src/loading.c src/crt.c src/main_sdl.c
 
-COMMON  := src/runtime.c src/video.c src/sound.c src/z80.c src/ym2203.c src/debug.c src/version.c src/transfer.c src/lang.c
+COMMON  := src/runtime.c src/video.c src/sound.c src/z80.c src/ym2203.c src/debug.c src/version.c src/transfer.c src/lang.c src/platform.c
 
-all: build/gng build/gng_headless
+all: build/gng$(EXE) build/gng_headless$(EXE)
 
 # Genera datos, código y build/versions.mk (que define GEN_O). El script solo
 # reescribe lo que cambia, así que make no recompila lo que no hace falta.
@@ -32,25 +65,53 @@ build/versions.mk: $(TOOLS) $(ROMS) $(TRACE)
 
 $(GEN_O:.o=.c): build/versions.mk
 
-build/%.o: build/%.c src/cpu.h src/runtime.h src/version.h
+# objetos del código generado (en build/win/ si se compila para Windows desde Linux)
+GEN_OBJ := $(patsubst build/%,$(OBJ)/%,$(GEN_O))
+
+$(OBJ)/%.o: build/%.c src/cpu.h src/runtime.h src/version.h
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Isrc -c -o $@ $<
 
-build/gng_headless: $(GEN_O) $(COMMON) src/main_headless.c src/*.h src/*.def
-	$(CC) $(CFLAGS) -Isrc -o $@ $(GEN_O) $(COMMON) src/main_headless.c -lm
+build/gng_headless$(EXE): $(GEN_OBJ) $(COMMON) src/main_headless.c src/*.h src/*.def
+	$(CC) $(CFLAGS) -Isrc -o $@ $(GEN_OBJ) $(COMMON) src/main_headless.c -lm
 
-build/gng: $(GEN_O) $(COMMON) src/config.c src/menu.c src/input.c src/scores.c src/png.c src/loading.c src/crt.c src/main_sdl.c src/*.h src/*.def
-	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_O) $(COMMON) src/config.c src/menu.c src/input.c src/scores.c src/png.c src/loading.c src/crt.c src/main_sdl.c $(SDL_LIBS) -lm -lpthread
+build/gng$(EXE): $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) src/*.h src/*.def
+	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm $(THREADS)
+ifeq ($(OS),Windows_NT)
+	@cp -f "$(SDL_DLL)" build/ 2>/dev/null || echo "Aviso: copia SDL2.dll junto a build/gng.exe"
+endif
+
+# icono del ejecutable de Windows
+$(RES): src/gng.rc tools/gng-recomp.ico
+	@mkdir -p $(dir $@)
+	$(WINDRES) src/gng.rc -O coff -o $@
+
+# Windows desde Linux: make win SDL2_MINGW=/ruta/x86_64-w64-mingw32
+win:
+	@$(MAKE) --no-print-directory build/versions.mk
+	@$(MAKE) --no-print-directory WIN=1 build/win/gng.exe
+	@cp -f $(SDL2_MINGW)/bin/SDL2.dll build/win/ 2>/dev/null || echo "Aviso: no encuentro SDL2.dll en $(SDL2_MINGW)/bin"
+	@echo "Listo: build/win/gng.exe (pruébalo desde la raíz del proyecto: wine build/win/gng.exe)"
+
+build/win/gng.exe: $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) src/*.h src/*.def
+	@mkdir -p build/win
+	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm -static-libgcc
 
 clean:
 	rm -rf build
 
-# Instalar el juego ya compilado (asistente) / desinstalarlo
-install: build/gng
+# Instalar el juego ya compilado (asistente) / desinstalarlo.
+# En Windows: instalar.bat (o instalar.ps1)
+install: build/gng$(EXE)
+ifeq ($(OS),Windows_NT)
+	powershell -ExecutionPolicy Bypass -File instalar.ps1
+else
 	./instalar.sh
+endif
 
 uninstall:
 	@if [ -x "$$HOME/.local/share/gng-recomp/desinstalar.sh" ]; then "$$HOME/.local/share/gng-recomp/desinstalar.sh"; \
 	elif [ -x /usr/local/share/gng-recomp/desinstalar.sh ]; then /usr/local/share/gng-recomp/desinstalar.sh; \
 	else echo "gng-recomp no está instalado"; fi
 
-.PHONY: all clean install uninstall
+.PHONY: all clean install uninstall win

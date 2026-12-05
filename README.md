@@ -2,8 +2,8 @@
 
 **[Leer en castellano](README.es.md)**
 
-**A native Linux port of the arcade *Ghosts'n Goblins* (Capcom, 1985), built by
-statically recompiling the original 6809 program to C.**
+**A native Linux (and Windows) port of the arcade *Ghosts'n Goblins* (Capcom,
+1985), built by statically recompiling the original 6809 program to C.**
 
 Not an emulator: the code of the original board has been translated, instruction
 by instruction, into C and is compiled as an ordinary Linux program. It plays
@@ -86,7 +86,8 @@ The details are in the [development documentation](docs/DEVELOPMENT.md).
 
 ## What you need
 
-- A PC with **Linux**. Tested on Arch/EndeavourOS, Debian, Ubuntu and Fedora.
+- A PC with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu and Fedora)
+  or **Windows** (built with MSYS2).
 - The game **ROMs in MAME format**: at least **`gngb.zip`**. The other versions
   are optional; see the [ROMs guide](roms/README.md).
 - Build dependencies: a C compiler, `make`, Python 3 with NumPy and Pillow, and
@@ -109,7 +110,7 @@ and the project folder are no longer needed.
 | **High-score history** | The top 10 of each version, saved automatically with the initials you enter in the game, marked if cheats were used |
 | **Debug mode** | Infinite lives, frozen time, god mode, level select, weapon change and save states, for practice |
 | **Loading screen** | Shown while the board runs its memory test, with your own background image if you like |
-| **Installer** | Adds the game to your applications menu, with its own icon |
+| **Installer** | Adds the game to your applications menu (Linux) or Start menu (Windows), with its own icon |
 | **Languages** | Menus in English and Spanish; more can be added with a text file |
 
 ## Documentation

@@ -128,7 +128,7 @@ Names in `src/gamevars.h`.
 | Address | What it is |
 |---|---|
 | `$02` | Mode (1 attract, 2 game) |
-| `$05`, `$08`, `$0B`, `$0E` | Sub-states of each mode |
+| `$05`, `$08`, `$0B`, `$0E` | Sub-states of each mode (`$05` in a game: 1 playing, 2 game over, 3 initials entry, 4 continue screen) |
 | `$10-$11` / `$12-$13` | Write / read pointers of the command queue (0100-013F) |
 | `$20` | Frame counter |
 | `$22-$23` | Credits |

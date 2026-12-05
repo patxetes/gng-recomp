@@ -15,13 +15,12 @@
  * <ejecutable>/lang y ./lang.
  */
 #include <ctype.h>
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "lang.h"
+#include "platform.h"
 #include "version.h"
 
 static const char *const es_text[TXT_COUNT] = {
@@ -69,12 +68,7 @@ static void format_sig(const char *s, char *out, size_t n) {
     out[k] = 0;
 }
 
-static int is_dir(const char *p) {
-    DIR *d = opendir(p);
-    if (!d) return 0;
-    closedir(d);
-    return 1;
-}
+static int is_dir(const char *p) { return plat_is_dir(p); }
 
 const char *lang_dir(void) {
     static int done;
@@ -82,13 +76,9 @@ const char *lang_dir(void) {
     done = 1;
     const char *env = getenv("GNG_LANG_DIR");
     if (env && is_dir(env)) { snprintf(dir, sizeof dir, "%s", env); return dir; }
-    char exe[512];
-    ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
-    if (n > 0) {
-        exe[n] = 0;
-        char *slash = strrchr(exe, '/');
-        if (slash) {
-            *slash = 0;
+    const char *exe = plat_exe_dir();
+    if (*exe) {
+        {
             char p[600];
             snprintf(p, sizeof p, "%s/../share/gng-recomp/lang", exe);   /* instalado */
             if (is_dir(p)) { snprintf(dir, sizeof dir, "%s", p); return dir; }
@@ -158,26 +148,29 @@ static int read_file(const char *code, int apply, char *name_out, size_t name_n)
     return bad;
 }
 
+struct found_t { char found[MAX_LANGS][8]; int nf; };
+
+/* Ficheros xx.txt de la carpeta de idiomas */
+static void add_found(const char *name, void *ctx) {
+    struct found_t *f = ctx;
+    size_t L = strlen(name);
+    if (f->nf >= MAX_LANGS - 1 || L < 5 || L > 10 || strcmp(name + L - 4, ".txt")) return;
+    char code[8];
+    snprintf(code, sizeof code, "%.*s", (int)(L - 4), name);
+    if (!strcmp(code, "es")) return;
+    snprintf(f->found[f->nf++], 8, "%s", code);
+}
+
 static void scan(void) {
     if (nlangs >= 0) return;
     nlangs = 1;
     snprintf(codes[0], sizeof codes[0], "es");
     snprintf(names[0], sizeof names[0], "%s", es_text[TXT_LANGUAGE_NAME]);
     if (!lang_dir()) return;
-    DIR *d = opendir(lang_dir());
-    if (!d) return;
-    struct dirent *e;
-    char found[MAX_LANGS][8];
-    int nf = 0;
-    while ((e = readdir(d)) && nf < MAX_LANGS - 1) {
-        size_t L = strlen(e->d_name);
-        if (L < 5 || L > 10 || strcmp(e->d_name + L - 4, ".txt")) continue;
-        char code[8];
-        snprintf(code, sizeof code, "%.*s", (int)(L - 4), e->d_name);
-        if (!strcmp(code, "es")) continue;
-        snprintf(found[nf++], 8, "%s", code);
-    }
-    closedir(d);
+    struct found_t f = { .nf = 0 };
+    plat_list_dir(lang_dir(), add_found, &f);
+    int nf = f.nf;
+    char (*found)[8] = f.found;
     /* en orden alfabético, para que la lista no cambie entre ejecuciones */
     for (int i = 0; i < nf; i++)
         for (int j = i + 1; j < nf; j++)

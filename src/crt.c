@@ -15,10 +15,9 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
-#include <pthread.h>
-#include <unistd.h>
 
 #include "crt.h"
+#include "platform.h"
 
 /* Ajustes del aspecto (los de un monitor de recreativa de los 80) */
 /* Por nivel: [0] no, [1] suave/baja, [2] fuerte/media, [3] alta */
@@ -180,30 +179,29 @@ static void rows(const job_t *j, int ya, int yb) {
         }
 }
 
-static void *part_main(void *arg) {
+static void part_main(void *arg) {
     const part_t *p = arg;
     rows(p->job, p->y0, p->y1);
-    return NULL;
 }
 
 static void run_rows(const job_t *j) {
     static int nthreads;
     if (!nthreads) {
-        long n = sysconf(_SC_NPROCESSORS_ONLN);
-        nthreads = n < 1 ? 1 : n > 8 ? 8 : (int)n;
+        int n = plat_cpu_count();
+        nthreads = n < 1 ? 1 : n > 8 ? 8 : n;
     }
-    pthread_t th[8];
+    plat_thread *th[8];
     part_t parts[8];
     int started = 0;
     for (int t = 0; t < nthreads; t++) {
         parts[t] = (part_t){ j, j->h * t / nthreads, j->h * (t + 1) / nthreads };
-        if (t == nthreads - 1 || pthread_create(&th[t], NULL, part_main, &parts[t])) {
+        if (t == nthreads - 1 || !(th[t] = plat_thread_start(part_main, &parts[t]))) {
             rows(j, parts[t].y0, j->h);             /* la última franja (o si falla un hilo) aquí */
             break;
         }
         started++;
     }
-    for (int t = 0; t < started; t++) pthread_join(th[t], NULL);
+    for (int t = 0; t < started; t++) plat_thread_join(th[t]);
 }
 
 void crt_render(const uint32_t *src, int sw, int sh, uint32_t *dst, int w, int h,

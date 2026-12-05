@@ -16,6 +16,7 @@
 #include <time.h>
 
 #include "scores.h"
+#include "platform.h"
 #include "cpu.h"
 #include "runtime.h"
 #include "debug.h"
@@ -25,6 +26,8 @@
 #define MAX_SCORES 2000
 #define RAM_OTHER  0x03E0          /* el bloque del otro jugador: $0440 = $60 + 0x3E0 */
 #define RAM_CURRENT_PLAYER 0x27
+#define RAM_SUBSTATE 0x05          /* subestado del modo partida */
+#define SUB_CONTINUE 4             /* ... pantalla de continuar */
 
 static score_t list[MAX_SCORES];
 static int n;
@@ -115,7 +118,7 @@ static void rewrite(void) {
     fprintf(f, "%s\n", HEADER);
     for (int i = 0; i < n; i++) { format_line(&list[i], line, sizeof line); fprintf(f, "%s\n", line); }
     fclose(f);
-    rename(tmp, file);
+    plat_rename(tmp, file);
 }
 
 static void load(void) {
@@ -225,6 +228,17 @@ static void record(const uint8_t *r, uint32_t score, int level) {
     append(&s);
 }
 
+/* Lo ya apuntado en esta partida, para no repetirlo al final */
+static uint32_t done_score[2];
+static int done_mask, prev_sub;
+
+static void record_player(const uint8_t *r, int p, uint32_t score, int level) {
+    if ((done_mask & (1 << p)) && done_score[p] == score) return;
+    record(r, score, level);
+    done_mask |= 1 << p;
+    done_score[p] = score;
+}
+
 void scores_frame(int fast, int transfer) {
     const uint8_t *r = board.ram;
     int playing = r[RAM_MODE] == MODE_GAME && r[RAM_PLAYING] == 1;
@@ -247,6 +261,8 @@ void scores_frame(int fast, int transfer) {
         flags = dbg.start_level ? SCORE_TRICKS : 0;
         players = r[RAM_TWO_PLAYERS] ? 2 : 1;
         last_index = -1;
+        done_mask = 0;
+        prev_sub = r[RAM_SUBSTATE];
         tab = find_table(r);
         if (tab >= 0) memcpy(before, r + tab + GAME_N * 2, sizeof before);
     }
@@ -254,16 +270,24 @@ void scores_frame(int fast, int transfer) {
         if (dbg.inf_lives || dbg.freeze_time || dbg.god) flags |= SCORE_TRICKS;
         if (fast) flags |= SCORE_FAST;
     }
-    /* Fin de la partida: el juego sale del modo partida después de pedir las
-       iniciales y de la cuenta atrás de continuar, así que ya están puestas */
-    if (r[RAM_MODE] == MODE_GAME) return;
-    active = 0;
     int cur = r[RAM_CURRENT_PLAYER] & 1;
-    uint32_t s_cur = bcd_score(r + RAM_SCORE), s_oth = bcd_score(r + RAM_SCORE + RAM_OTHER);
-    int l_cur = (r[RAM_LEVEL] & 7) + 1, l_oth = (r[RAM_LEVEL + RAM_OTHER] & 7) + 1;
-    record(r, s_cur, l_cur);
-    if (players > 1) record(r, s_oth, l_oth);
-    (void)cur;
+    /* Game over: $05 pasa por 2 (meter la entrada en la tabla del juego), 3
+       (escribir las iniciales) y 4 (pantalla de continuar). Al llegar a la de
+       continuar las iniciales ya están puestas: se apunta ahí, por si se sale
+       del juego o se reinicia durante la cuenta atrás. */
+    if (r[RAM_MODE] == MODE_GAME) {
+        int sub = r[RAM_SUBSTATE];
+        if (sub == SUB_CONTINUE && prev_sub != SUB_CONTINUE)
+            record_player(r, cur, bcd_score(r + RAM_SCORE), (r[RAM_LEVEL] & 7) + 1);
+        prev_sub = sub;
+        return;
+    }
+    /* Fin de la partida (sale del modo partida): lo que quede sin apuntar,
+       p. ej. el otro jugador en una partida a dos */
+    active = 0;
+    record_player(r, cur, bcd_score(r + RAM_SCORE), (r[RAM_LEVEL] & 7) + 1);
+    if (players > 1)
+        record_player(r, cur ^ 1, bcd_score(r + RAM_SCORE + RAM_OTHER), (r[RAM_LEVEL + RAM_OTHER] & 7) + 1);
 }
 
 /* ---- consulta ---- */

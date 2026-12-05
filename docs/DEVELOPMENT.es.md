@@ -125,6 +125,7 @@ make
 | `src/transfer.c` | Cambio de versión en plena partida: arranca la otra versión a toda velocidad por detrás y restaura el estado de la partida |
 | `src/debug.c` | Modo depuración (panel, trucos, selector de nivel, estados guardados) y ganchos |
 | `src/gamevars.h` | Nombres de las variables de RAM del juego |
+| `src/platform.c` | Lo poco que cambia entre Linux y Windows: carpetas, listado de ficheros, hilos (sin SDL, así que también lo usa la versión sin ventana) |
 
 **16:9.** El juego solo dibuja cada columna nueva del fondo justo antes de que
 entre, así que el margen derecho se lee del mapa del nivel en la ROM (bloques de
@@ -148,10 +149,13 @@ objetos un poco más lejos. `ampliado_como_la_placa = 1` desactiva el gancho.
 | `src/crt.c` | Efecto CRT en la CPU (ver más abajo) |
 | `src/port_version.h` | Versión del port y notas de la entrega, que se imprimen al arrancar |
 
-**Puntuaciones.** La tabla BEST RANKING del juego no se toca nunca. Al acabar
-una partida (`$02` deja de ser 2, ya pasadas las iniciales y la cuenta atrás de
-continuar), se leen los puntos de cada jugador (`$68`; el bloque del jugador que
-espera está en +0x3E0). Si entran en el top 10 de la versión, se añaden a
+**Puntuaciones.** La tabla BEST RANKING del juego no se toca nunca. En el game
+over, el subestado `$05` pasa por 2 (entrada nueva en la tabla del juego), 3
+(iniciales) y 4 (pantalla de continuar). Al llegar a 4 las iniciales ya son
+definitivas, así que ahí se apuntan los puntos del jugador en curso (`$68`),
+aunque luego se salga del juego o se reinicie durante la cuenta atrás. Cuando el
+juego sale del modo partida (`$02` deja de ser 2) se añade lo que falte, como el
+jugador que esperaba en una partida a dos (su bloque está en +0x3E0). Si entran en el top 10 de la versión, se añaden a
 `puntuaciones.txt` con las iniciales de la entrada nueva de la tabla del juego
 (o las últimas usadas). Cada línea acaba con una firma SipHash-2-4 (clave fija en
 `scores.c`); las que no cuadran se ignoran.
@@ -251,6 +255,22 @@ reproducir pulsaciones grabadas.
   tildes, la diéresis, la Ñ y la Ç se dibujan encima (o debajo) de la letra de la
   ROM; ¿ y ¡ son ? y ! girados; la flecha abajo es la flecha arriba de la ROM
   girada.
+
+## Windows
+
+- `src/platform.c` reúne todo lo que cambia (carpetas, listado de ficheros,
+  hilos); lo demás es C portable y SDL2.
+- **En Windows**, con MSYS2 (terminal MINGW64), `make` compila `build/gng.exe`,
+  le mete el icono (`src/gng.rc`, `tools/gng-recomp.ico`) y copia `SDL2.dll`.
+- **Desde Linux**, con mingw-w64 (`sudo pacman -S mingw-w64-gcc wine`) y el
+  paquete `SDL2-devel-2.x-mingw` de las versiones publicadas de SDL:
+  `make win SDL2_MINGW=/ruta/x86_64-w64-mingw32` compila `build/win/gng.exe`
+  (objetos en `build/win/`, para no mezclarse con los de Linux) y copia
+  `SDL2.dll`. Se prueba desde la raíz del proyecto con `wine build/win/gng.exe`.
+  `CONSOLE=1` deja la ventana de consola para ver los mensajes.
+- `instalar.bat` / `instalar.ps1` instalan por usuario (sin administrador) en
+  `%LOCALAPPDATA%\Programs\gng-recomp`, con accesos directos en el menú Inicio
+  y una entrada en Aplicaciones instaladas (`HKCU\...\Uninstall\gng-recomp`).
 
 ## Probar en otras distribuciones
 

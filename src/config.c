@@ -6,9 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 
 #include "config.h"
+#include "platform.h"
 
 config_t cfg;
 
@@ -34,26 +34,14 @@ void config_defaults(config_t *c) {
 static char path[512];
 
 const char *config_path(void) {
-    if (!path[0]) {
-        const char *xdg = getenv("XDG_CONFIG_HOME");
-        const char *home = getenv("HOME");
-        if (xdg && *xdg) snprintf(path, sizeof path, "%s/gng-recomp/gng.cfg", xdg);
-        else if (home) snprintf(path, sizeof path, "%s/.config/gng-recomp/gng.cfg", home);
-        else snprintf(path, sizeof path, "out/gng.cfg");
-    }
+    if (!path[0]) snprintf(path, sizeof path, "%s%cgng.cfg", plat_config_dir(), PLAT_SEP);
     return path;
 }
 
 const char *const control_keys[8] = {
     "arriba", "abajo", "izquierda", "derecha", "disparar", "saltar", "empezar", "moneda" };
 
-const char *config_dir(void) {
-    static char dir[512];
-    snprintf(dir, sizeof dir, "%s", config_path());
-    char *slash = strrchr(dir, '/');
-    if (slash) *slash = 0;
-    return dir;
-}
+const char *config_dir(void) { return plat_config_dir(); }
 
 static int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -107,16 +95,7 @@ int config_load(void) {
 }
 
 int config_save(void) {
-    /* Crear la carpeta si hace falta */
-    char dir[512];
-    snprintf(dir, sizeof dir, "%s", config_path());
-    char *slash = strrchr(dir, '/');
-    if (slash) {
-        *slash = 0;
-        char *parent = strrchr(dir, '/');
-        if (parent) { *parent = 0; mkdir(dir, 0755); *parent = '/'; }
-        mkdir(dir, 0755);
-    }
+    if (!plat_is_dir(plat_config_dir())) plat_mkdir(plat_config_dir());   /* crear la carpeta si hace falta */
     FILE *f = fopen(config_path(), "w");
     if (!f) return -1;
     fprintf(f, "# Ghosts'n Goblins recompilado: configuración (se cambia desde el menú, Tab)\n");

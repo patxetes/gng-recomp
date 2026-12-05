@@ -95,10 +95,11 @@ void input_defaults(int p) {
         set(&b[ACT_COIN],  SDL_SCANCODE_5, 0, SDL_CONTROLLER_BUTTON_BACK, -1);
     } else {
         /* las de MAME para el jugador 2 */
-        set(&b[ACT_UP],    SDL_SCANCODE_R, 0, SDL_CONTROLLER_BUTTON_DPAD_UP, -1);
-        set(&b[ACT_DOWN],  SDL_SCANCODE_F, 0, SDL_CONTROLLER_BUTTON_DPAD_DOWN, -1);
-        set(&b[ACT_LEFT],  SDL_SCANCODE_D, 0, SDL_CONTROLLER_BUTTON_DPAD_LEFT, -1);
-        set(&b[ACT_RIGHT], SDL_SCANCODE_G, 0, SDL_CONTROLLER_BUTTON_DPAD_RIGHT, -1);
+        /* U H J K: lejos de las teclas del modo depuración (L, T, G, W) */
+        set(&b[ACT_UP],    SDL_SCANCODE_U, 0, SDL_CONTROLLER_BUTTON_DPAD_UP, -1);
+        set(&b[ACT_DOWN],  SDL_SCANCODE_J, 0, SDL_CONTROLLER_BUTTON_DPAD_DOWN, -1);
+        set(&b[ACT_LEFT],  SDL_SCANCODE_H, 0, SDL_CONTROLLER_BUTTON_DPAD_LEFT, -1);
+        set(&b[ACT_RIGHT], SDL_SCANCODE_K, 0, SDL_CONTROLLER_BUTTON_DPAD_RIGHT, -1);
         set(&b[ACT_FIRE],  SDL_SCANCODE_A, 0, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_B);
         set(&b[ACT_JUMP],  SDL_SCANCODE_S, 0, SDL_CONTROLLER_BUTTON_A, -1);
         set(&b[ACT_START], SDL_SCANCODE_2, 0, SDL_CONTROLLER_BUTTON_START, -1);
@@ -159,6 +160,16 @@ void input_load(void) {
             }
             binds[p][a] = b;
         }
+    }
+    /* Las teclas de serie del jugador 2 eran R F D G hasta la 2026.12.05-2, y la
+       G es la del modo dios: si siguen esas cuatro, se pasan a las nuevas */
+    {
+        static const int old[4] = { SDL_SCANCODE_R, SDL_SCANCODE_F, SDL_SCANCODE_D, SDL_SCANCODE_G };
+        static const int now[4] = { SDL_SCANCODE_U, SDL_SCANCODE_J, SDL_SCANCODE_H, SDL_SCANCODE_K };
+        int same = 1;
+        for (int a = 0; a < 4; a++)
+            if (binds[1][a].keys[0] != old[a] || binds[1][a].keys[1]) same = 0;
+        if (same) for (int a = 0; a < 4; a++) binds[1][a].keys[0] = now[a];
     }
     int fixed = dedupe();
     if (fixed) fprintf(stderr, "controles: había teclas o botones repetidos; se quedan donde salen primero (%d)\n", fixed);
