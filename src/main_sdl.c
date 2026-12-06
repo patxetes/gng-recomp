@@ -315,7 +315,9 @@ static void debug_action(int a) {
     case DA_GOD: toggle(&dbg.god, TXT_MSG_GOD); break;
     case DA_WEAPON:
         if (dr) break;
-        dbg.weapon_req = (board.ram[RAM_WEAPON] + 1) % NUM_WEAPONS;
+        /* con el menú abierto el juego está parado y el arma pedida aún no se
+           ha puesto: se sigue desde la pedida para poder ir pasando */
+        dbg.weapon_req = ((dbg.weapon_req >= 0 ? dbg.weapon_req : board.ram[RAM_WEAPON]) + 1) % NUM_WEAPONS;
         scores_flag(SCORE_TRICKS);
         break;
     case DA_DIAM_TAKE: if (dr) dbg.diamond_req = 1; break;

@@ -500,7 +500,9 @@ static const char *value_text(const item_t *it, char *buf, size_t n) {
         case DBG_LIVES: return yes_no(dbg.inf_lives);
         case DBG_TIME: return yes_no(dbg.freeze_time);
         case DBG_GOD: return yes_no(dbg.god);
-        case DBG_WEAPON: return board.ram[0x02] == 2 ? debug_weapon_name(board.ram[RAM_WEAPON]) : "-";
+        case DBG_WEAPON:            /* la pedida, si aún no se ha puesto (juego parado) */
+            if (board.ram[0x02] != 2) return "-";
+            return debug_weapon_name(dbg.weapon_req >= 0 ? dbg.weapon_req : board.ram[RAM_WEAPON]);
         case DBG_LEVEL: snprintf(buf, n, "%d", dbg.start_level + 1); return buf;
         case DBG_DIAMONDS: snprintf(buf, n, "%d", board.ram[0x1000] * 10 + board.ram[0x1001]); return buf;
         }
