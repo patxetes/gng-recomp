@@ -282,6 +282,80 @@ static void toggle(int *flag, int what) {
     debug_message(m);
 }
 
+/* Esc pide confirmación: el juego se para y la siguiente tecla decide
+   (Esc o Intro = salir; cualquier otra = seguir). Cerrar la ventana sale sin
+   preguntar. */
+static int quit_ask;
+
+static void draw_quit_ask(uint32_t *fb) {
+    for (int i = 0; i < SCREEN_W * SCREEN_H; i++) fb[i] = (fb[i] >> 3) & 0x1F1F1F;
+    const char *a = tr(TXT_H_QUIT_ASK), *b = tr(TXT_H_QUIT_KEYS);
+    video_text(fb, (32 - video_text_len(a)) / 2, 12, a, 0xF0F0F0);
+    video_text(fb, (32 - video_text_len(b)) / 2, 15, b, 0xF0C020);
+}
+
+/* El ratón no pinta nada en el juego: el puntero se oculta y solo vuelve a
+   verse un momento si se mueve (para mover o cerrar la ventana) */
+static Uint32 mouse_moved;
+static void mouse_cursor(int moved) {
+    if (moved) { mouse_moved = SDL_GetTicks(); SDL_ShowCursor(SDL_ENABLE); }
+    else if (mouse_moved && SDL_GetTicks() - mouse_moved > 2000) { mouse_moved = 0; SDL_ShowCursor(SDL_DISABLE); }
+}
+
+/* Acciones de depuración: las mismas desde el teclado, los gatillos del mando
+   y la página DEPURACIÓN del menú (DA_* en menu.h). Cada juego hace las suyas. */
+static void debug_action(int a) {
+    int dr = version_cur()->hw == HW_DIAMRUN;
+    if (!cfg.debug || (!version_is_gng() && !dr)) return;
+    char m[128];
+    switch (a) {
+    case DA_PANEL: dbg.panel = !dbg.panel; break;
+    case DA_LIVES: toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES); break;
+    case DA_TIME: toggle(&dbg.freeze_time, dr ? TXT_MSG_INF_ENERGY : TXT_MSG_FREEZE); break;
+    case DA_GOD: toggle(&dbg.god, TXT_MSG_GOD); break;
+    case DA_WEAPON:
+        if (dr) break;
+        dbg.weapon_req = (board.ram[RAM_WEAPON] + 1) % NUM_WEAPONS;
+        scores_flag(SCORE_TRICKS);
+        break;
+    case DA_DIAM_TAKE: if (dr) dbg.diamond_req = 1; break;
+    case DA_DIAM_GIVE: if (dr) dbg.diamond_req = -1; break;
+    case DA_SAVE: debug_save_state(state_path()); break;
+    case DA_LOAD:
+        debug_load_state(state_path());
+        apply_dips();
+        if (!dr) scores_flag(SCORE_TRICKS);
+        break;
+    case DA_LEVEL_UP: case DA_LEVEL_DOWN: {
+        int n = dr ? DR_NUM_SCENES : NUM_LEVELS;
+        dbg.start_level = (dbg.start_level + (a == DA_LEVEL_UP ? 1 : n - 1)) % n;
+        snprintf(m, sizeof m, tr(dr ? TXT_MSG_NEXT_SCENE : TXT_MSG_NEXT_LEVEL), dbg.start_level + 1);
+        debug_message(m);
+        break;
+    }
+    }
+}
+
+/* Gatillos del mando en depuración: LB vidas, RB tiempo (energía), LT modo
+   dios, RT arma (en Diamond Run, coger un diamante). Los botones que el
+   jugador tenga asignados a una acción del juego no cuentan. */
+static void pad_debug_button(int button) {
+    if (input_button_bound(button)) return;
+    if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) debug_action(DA_LIVES);
+    if (button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) debug_action(DA_TIME);
+}
+static void pad_debug_axis(const SDL_ControllerAxisEvent *e) {
+    static int held[2];                 /* LT, RT: cuenta al pasar de la mitad */
+    int k = e->axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ? 0 : e->axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? 1 : -1;
+    if (k < 0) return;
+    int on = e->value > 16000;
+    if (on && !held[k]) {
+        if (k == 0) debug_action(DA_GOD);
+        else debug_action(version_cur()->hw == HW_DIAMRUN ? DA_DIAM_TAKE : DA_WEAPON);
+    }
+    held[k] = on;
+}
+
 /* Teclas fuera del menú. Las de depuración solo con el modo depuración. */
 static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     SDL_Scancode sc = k->keysym.scancode;
@@ -289,7 +363,7 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     int plus = sym == SDLK_PLUS || sym == SDLK_KP_PLUS || sc == SDL_SCANCODE_PAGEUP;
     int minus = sym == SDLK_MINUS || sym == SDLK_KP_MINUS || sc == SDL_SCANCODE_PAGEDOWN;
 
-    if (sc == SDL_SCANCODE_ESCAPE) running = 0;
+    if (sc == SDL_SCANCODE_ESCAPE) quit_ask = 1;
     else if (sc == SDL_SCANCODE_TAB) menu_open();
     else if (sc == SDL_SCANCODE_P) *paused = !*paused;
     else if (sc == SDL_SCANCODE_F2) cfg.aspect43 = !cfg.aspect43;
@@ -303,37 +377,17 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     else if (!cfg.debug || (!version_is_gng() && version_cur()->hw != HW_DIAMRUN)) return;
     /* las letras de depuración no cuentan si la tecla es de un jugador */
     else if (input_key_bound(sc) && sc != SDL_SCANCODE_F1 && sc != SDL_SCANCODE_F5 && sc != SDL_SCANCODE_F7) return;
-    else if (sc == SDL_SCANCODE_F1) dbg.panel = !dbg.panel;
-    else if (version_cur()->hw == HW_DIAMRUN) {     /* L, T (energía), G, +/- escena, F5/F7 */
-        if (sc == SDL_SCANCODE_L) toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES);
-        else if (sc == SDL_SCANCODE_T) toggle(&dbg.freeze_time, TXT_MSG_INF_ENERGY);
-        else if (sc == SDL_SCANCODE_G) toggle(&dbg.god, TXT_MSG_GOD);
-        else if (sym == SDLK_KP_DIVIDE || sym == SDLK_SLASH) dbg.diamond_req = 1;       /* coger uno */
-        else if (sym == SDLK_KP_MULTIPLY || sym == SDLK_ASTERISK) dbg.diamond_req = -1; /* devolver uno */
-        else if (sc == SDL_SCANCODE_F5) debug_save_state(state_path());
-        else if (sc == SDL_SCANCODE_F7) { debug_load_state(state_path()); apply_dips(); }
-        else if (plus || minus) {
-            dbg.start_level = (dbg.start_level + (plus ? 1 : DR_NUM_SCENES - 1)) % DR_NUM_SCENES;
-            char m[128];
-            snprintf(m, sizeof m, tr(TXT_MSG_NEXT_SCENE), dbg.start_level + 1);
-            debug_message(m);
-        }
-    }
-    else if (sc == SDL_SCANCODE_L) toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES);
-    else if (sc == SDL_SCANCODE_T) toggle(&dbg.freeze_time, TXT_MSG_FREEZE);
-    else if (sc == SDL_SCANCODE_G) toggle(&dbg.god, TXT_MSG_GOD);
-    else if (sc == SDL_SCANCODE_W) {
-        dbg.weapon_req = (board.ram[RAM_WEAPON] + 1) % NUM_WEAPONS;
-        scores_flag(SCORE_TRICKS);
-    }
-    else if (sc == SDL_SCANCODE_F5) debug_save_state(state_path());
-    else if (sc == SDL_SCANCODE_F7) { debug_load_state(state_path()); apply_dips(); scores_flag(SCORE_TRICKS); }
-    else if (plus || minus) {
-        dbg.start_level = (dbg.start_level + (plus ? 1 : NUM_LEVELS - 1)) % NUM_LEVELS;
-        char m[128];
-        snprintf(m, sizeof m, tr(TXT_MSG_NEXT_LEVEL), dbg.start_level + 1);
-        debug_message(m);
-    }
+    else if (sc == SDL_SCANCODE_F1) debug_action(DA_PANEL);
+    else if (sc == SDL_SCANCODE_L) debug_action(DA_LIVES);
+    else if (sc == SDL_SCANCODE_T) debug_action(DA_TIME);
+    else if (sc == SDL_SCANCODE_G) debug_action(DA_GOD);
+    else if (sc == SDL_SCANCODE_W) debug_action(DA_WEAPON);
+    else if (sym == SDLK_KP_DIVIDE || sym == SDLK_SLASH) debug_action(DA_DIAM_TAKE);
+    else if (sym == SDLK_KP_MULTIPLY || sym == SDLK_ASTERISK) debug_action(DA_DIAM_GIVE);
+    else if (sc == SDL_SCANCODE_F5) debug_action(DA_SAVE);
+    else if (sc == SDL_SCANCODE_F7) debug_action(DA_LOAD);
+    else if (plus) debug_action(DA_LEVEL_UP);
+    else if (minus) debug_action(DA_LEVEL_DOWN);
 }
 
 /* Arrancando otra versión para seguir la partida: a toda velocidad, sin
@@ -433,6 +487,7 @@ int main(int argc, char **argv) {
     input_load();
     input_save();               /* para que el fichero muestre los controles en uso */
     menu_binding_text = input_binding_text;
+    menu_debug_action = debug_action;
     scores_init(config_dir());
     if (version_select(cfg.version) < 0) return 1;
     snprintf(cfg.version, sizeof cfg.version, "%s", version_cur()->id);
@@ -454,6 +509,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     input_open_pads();
+    SDL_ShowCursor(SDL_DISABLE);        /* ver mouse_cursor */
 
     /* Audio: 48 kHz, 16 bits, estéreo (en modo MONO los dos canales son
        iguales). Cada frame encolamos lo que ha generado la placa (~805 pares). */
@@ -486,7 +542,21 @@ int main(int argc, char **argv) {
         while (SDL_PollEvent(&e)) {
             int cp, ca;
             if (e.type == SDL_QUIT) running = 0;
+            else if (e.type == SDL_MOUSEMOTION) mouse_cursor(1);
             else if (input_device_event(&e)) {}
+            else if (e.type == SDL_CONTROLLERBUTTONUP) input_pad_event(&e);     /* moneda/empezar al soltar */
+            else if (e.type == SDL_CONTROLLERAXISMOTION) {
+                if (!menu_visible && !quit_ask) pad_debug_axis(&e.caxis);
+            }
+            else if (quit_ask && e.type == SDL_KEYDOWN && !e.key.repeat) {
+                SDL_Scancode s = e.key.keysym.scancode;
+                if (s == SDL_SCANCODE_ESCAPE || s == SDL_SCANCODE_RETURN || s == SDL_SCANCODE_KP_ENTER) running = 0;
+                quit_ask = 0;
+            }
+            else if (quit_ask && e.type == SDL_CONTROLLERBUTTONDOWN) {
+                if (e.cbutton.button == SDL_CONTROLLER_BUTTON_A) running = 0;   /* A = sí; otro = no */
+                quit_ask = 0;
+            }
             else if (menu_visible && menu_capturing(&cp, &ca) &&
                      (e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN)) {
                 /* página de controles: esta tecla o botón es la nueva asignación */
@@ -499,18 +569,21 @@ int main(int argc, char **argv) {
                 if (k >= 0) menu_result(menu_key(k));
             }
             else if (e.type == SDL_CONTROLLERBUTTONDOWN) {
-                if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE ||
-                    e.cbutton.button == SDL_CONTROLLER_BUTTON_MISC1) menu_open();
-                else input_press_event(&e);         /* moneda, empezar */
+                int r = input_pad_event(&e);        /* moneda, empezar (al soltar) */
+                if (r == 2) menu_open();            /* Select+Start */
+                else if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE ||
+                         e.cbutton.button == SDL_CONTROLLER_BUTTON_MISC1) { input_pad_forget(); menu_open(); }
+                else if (!r) pad_debug_button(e.cbutton.button);
             }
             else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
                 if (!input_press_event(&e)) handle_key(&e.key, &paused);
             }
         }
 
-        if (!paused && !menu_visible && transfer_busy()) {
+        mouse_cursor(0);
+        if (!paused && !menu_visible && !quit_ask && transfer_busy()) {
             transfer_frames();
-        } else if (!paused && !menu_visible) {
+        } else if (!paused && !menu_visible && !quit_ask) {
             wide_objects = cfg.wide && !cfg.wide_original;
             input_read();
             board_frame();
@@ -531,6 +604,7 @@ int main(int argc, char **argv) {
         memcpy(fb, fb_clean, sizeof fb);
         debug_draw(fb);
         menu_draw(fb);
+        if (quit_ask) draw_quit_ask(fb);
         int width = SCREEN_W;
         if (cfg.wide) {
             /* 16:9: el centro es la imagen de siempre (con menú y avisos);
@@ -541,7 +615,7 @@ int main(int argc, char **argv) {
             for (int y = 0; y < SCREEN_H; y++) {
                 uint32_t *row = fb_wide + y * WIDE_W;
                 memcpy(row + WIDE_MARGIN, fb + y * SCREEN_W, SCREEN_W * sizeof(uint32_t));
-                if (menu_visible)           /* oscurecidos como el juego */
+                if (menu_visible || quit_ask)   /* oscurecidos como el juego */
                     for (int x = 0; x < WIDE_MARGIN; x++) {
                         row[x] = (row[x] >> 3) & 0x1F1F1F;
                         row[WIDE_MARGIN + SCREEN_W + x] = (row[WIDE_MARGIN + SCREEN_W + x] >> 3) & 0x1F1F1F;

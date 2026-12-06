@@ -26,7 +26,8 @@ void video_wide_track(void);
 /* Rellena los márgenes de out (WIDE_W x SCREEN_H): fondo y sprites si
    extend y hay partida; si no, negro. No toca las 256 columnas del centro. */
 void video_render_margins(uint32_t *out, int extend);
-int video_wide_map_ok(void);            /* el mapa de la ROM coincide (margen derecho) */
+int video_wide_map_ok(void);
+void video_wide_stats(int *n, int *bad);    /* tiles comprobados y fallidos (investigación) */            /* el mapa de la ROM coincide (margen derecho) */
 
 /* Escribe texto con la fuente de la propia ROM (códigos ASCII) en la
    cuadrícula de 32x28 caracteres de 8x8 */

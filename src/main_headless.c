@@ -97,8 +97,18 @@ static void watch_wr(uint16_t a, uint8_t v) {
 static unsigned level_at_frame, level_at_value;
 static unsigned diam_at_frame; static int diam_at_value;    /* --diamantes-en F N */    /* --nivel-en F N: elegir nivel en plena partida */
 
+extern int wide_objects;
+
 static void apply_script(unsigned frame) {
     uint8_t p1 = 0, sys = 0;
+    if (getenv("GNG_WIDE")) wide_objects = 1;   /* 16:9 ampliado (objetos en los márgenes) */
+    if (getenv("GNG_WIDELOG")) {        /* investigación del 16:9: estado del mapa en cada frame */
+        int n, bad;
+        video_wide_stats(&n, &bad);
+        printf("W %u ok=%d sy=%d sx=%d n=%d bad=%d nivel=%d 064e=%02x\n", frame, video_wide_map_ok(),
+               (board.scroll[2] | board.scroll[3] << 8) & 511, (board.scroll[0] | board.scroll[1] << 8) & 511,
+               n, bad, board.ram[0x72], board.ram[0x064e]);
+    }
     if (level_at_frame && frame == level_at_frame) dbg.start_level = (int)level_at_value - 1;
     if (diam_at_frame && frame == diam_at_frame) dbg.diamond_req = diam_at_value;
     for (int i = 0; i < npokes; i++)
@@ -236,6 +246,7 @@ int main(int argc, char **argv) {
     /* --cargar FICHERO al final: parte de un estado guardado con F5 */
     if (argc >= 3 && strcmp(argv[argc - 2], "--cargar") == 0) {
         if (debug_load_state(argv[argc - 1])) return 1;
+        fprintf(stderr, "estado cargado: frame %u\n", board.frame);
         argc -= 2;
     }
     /* --nivel N (1-7) puede ir al final: la partida empieza en ese nivel */

@@ -150,6 +150,26 @@ SCORES_EMPTY = ПОКА НЕТ ИГР
 H_RESET = КАК ВЫКЛЮЧИТЬ И ВКЛЮЧИТЬ
 H_RESET_PENDING = ЗАПУСКАЕТ ВЫБРАННУЮ ВЕРСИЮ
 H_QUIT = ТАКЖЕ ESC ВНЕ МЕНЮ
+H_QUIT_ASK = ВЫЙТИ ИЗ ИГРЫ?
+H_QUIT_KEYS = ESC/ENTER: ДА   ДРУГАЯ: НЕТ
+DBG_LIVES = БЕСК. ЖИЗНИ
+DBG_TIME = СТОП ВРЕМЕНИ
+DBG_ENERGY = БЕСК. ЭНЕРГИЯ
+DBG_WEAPON = ОРУЖИЕ
+DBG_LEVEL = НАЧ. УРОВЕНЬ
+DBG_SCENE = НАЧ. СЦЕНА
+DBG_DIAMONDS = АЛМАЗЫ
+DBG_SAVE = СОХРАН. (F5)
+DBG_LOAD = ЗАГРУЗ. (F7)
+H_DBG_LIVES = КЛАВИША L  -  ГЕЙМПАД: LB
+H_DBG_TIME = КЛАВИША T  -  ГЕЙМПАД: RB
+H_DBG_ENERGY = КЛАВИША T  -  ГЕЙМПАД: RB
+H_DBG_GOD = КЛАВИША G  -  ГЕЙМПАД: LT
+H_DBG_WEAPON = КЛАВИША W  -  ГЕЙМПАД: RT
+H_DBG_LEVEL = СЛЕД. ИГРА. КЛАВИШИ + И -
+H_DBG_DIAMONDS = < ВЕРНУТЬ  > ВЗЯТЬ. ГЕЙМПАД: RT
+H_DBG_SAVE = ENTER: СОХРАНИТЬ СОСТОЯНИЕ
+H_DBG_LOAD = ENTER: ВЕРНУТЬСЯ К СОХРАНЕНИЮ
 
 # ---- Сообщения на экране ----
 LOADING = ЗАГРУЗКА
@@ -190,7 +210,7 @@ W_CROSS = КРЕСТ
 # Панель отладки (F1)
 P_TITLE = ОТЛАДКА
 P_CLOSE = F1 ЗАКРЫТЬ
-P_STATUS = УР. %d  ТОЧКА %s  ЖИЗНИ %d
+P_STATUS = УР. %d  ТОЧКА СОХР. %s  ЖИЗНИ %d
 P_TIME = ВРЕМЯ %u:%02u  СЧЁТ %s
 P_WEAPON_CREDITS = ОРУЖИЕ %s  КРЕДИТЫ %u
 P_CHANGE_WEAPON = СМЕНА ОРУЖИЯ (В ИГРЕ)

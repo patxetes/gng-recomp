@@ -236,6 +236,43 @@ static int pulse_step(pulse_t *p, int on_frames) {
 }
 
 
+/* Mando: la moneda y el empezar cuentan al SOLTAR el botón, y solo si
+   mientras tanto no se ha pulsado el otro: así Select+Start (abrir el menú)
+   no mete una moneda ni empieza partida. */
+static int pad_held[2][2];      /* [mando][0 moneda, 1 empezar] */
+static int pad_combo[2];        /* se ha hecho la combinación: no cuenta nada al soltar */
+
+int input_pad_event(const SDL_Event *e) {
+    if (e->type != SDL_CONTROLLERBUTTONDOWN && e->type != SDL_CONTROLLERBUTTONUP) return 0;
+    int p = pad_slot(e->cbutton.which);
+    if (p < 0) return 0;
+    int k = has_button(&binds[p][ACT_COIN], e->cbutton.button) ? 0 :
+            has_button(&binds[p][ACT_START], e->cbutton.button) ? 1 : -1;
+    if (k < 0) return 0;
+    if (e->type == SDL_CONTROLLERBUTTONDOWN) {
+        pad_held[p][k] = 1;
+        if (pad_held[p][k ^ 1]) { pad_combo[p] = 1; return 2; }
+        return 1;
+    }
+    if (!pad_held[p][k]) return 1;      /* la pulsación fue para el menú */
+    pad_held[p][k] = 0;
+    if (!pad_combo[p]) {
+        if (k == 0) coin_pulse[p].queued++;
+        else start_pulse[p].queued++;
+    }
+    if (!pad_held[p][0] && !pad_held[p][1]) pad_combo[p] = 0;
+    return 1;
+}
+
+void input_pad_forget(void) { memset(pad_held, 0, sizeof pad_held); memset(pad_combo, 0, sizeof pad_combo); }
+
+int input_button_bound(int bt) {
+    for (int p = 0; p < 2; p++)
+        for (int a = 0; a < NUM_ACTIONS; a++)
+            if (has_button(&binds[p][a], bt)) return 1;
+    return 0;
+}
+
 int input_press_event(const SDL_Event *e) {
     int hit = 0;
     for (int p = 0; p < 2; p++) {
@@ -243,9 +280,6 @@ int input_press_event(const SDL_Event *e) {
         if (e->type == SDL_KEYDOWN && !e->key.repeat) {
             coin = has_key(&binds[p][ACT_COIN], e->key.keysym.scancode);
             start = has_key(&binds[p][ACT_START], e->key.keysym.scancode);
-        } else if (e->type == SDL_CONTROLLERBUTTONDOWN && pad_slot(e->cbutton.which) == p) {
-            coin = has_button(&binds[p][ACT_COIN], e->cbutton.button);
-            start = has_button(&binds[p][ACT_START], e->cbutton.button);
         }
         if (coin) coin_pulse[p].queued++;
         if (start) start_pulse[p].queued++;

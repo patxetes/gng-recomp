@@ -7,6 +7,7 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 #include "runtime.h"
 #include "video.h"
@@ -119,6 +120,8 @@ static int wide_ok;             /* hay partida y se puede ampliar */
 static int level_x0, level_x1;
 
 static int map_check(void);
+static int map_fresh;            /* el mapa ha cuadrado en ESTE frame (no solo «aguantando») */
+static int wide_n, wide_bad;     /* última comprobación (para investigar: video_wide_stats) */
 static int map_trusted;          /* el mapa de la ROM coincide con la pantalla */
 static int floor_div16(int v) { return v >= 0 ? v / 16 : -((15 - v) / 16); }
 
@@ -141,7 +144,8 @@ void video_wide_track(void) {
        Si falla un momento suelto (cambio de bloque) se aguantan 8 frames,
        para que los márgenes no parpadeen. */
     static int hold;
-    if (game && board.ram[0x71] == 1 && map_check()) hold = 8;
+    map_fresh = game && board.ram[0x71] == 1 && map_check();
+    if (map_fresh) hold = 8;
     else if (hold > 0 && game) hold--;
     else hold = 0;
     map_trusted = hold > 0;
@@ -153,8 +157,8 @@ void video_wide_track(void) {
     if (n >= 16) {                       /* pantalla redibujada entera */
         for (int c = 0; c < 32; c++) col_world[c] = NO_COL;
         level_x0 = ram[0x58] << 8;
-        hold = 0;
-        map_trusted = map_check();
+        hold = map_trusted = map_fresh = map_check();
+        if (hold) hold = 8;
     }
     /* Cada columna escrita es, de las 32 posibles con su número, la que cae
        entre 208 píxeles a la izquierda y 304 a la derecha de la pantalla */
@@ -178,6 +182,11 @@ void video_wide_track(void) {
    frame se comprueba la decodificación contra lo que hay en pantalla; solo
    si coincide se usa para el margen derecho. */
 static int map_ax;              /* X absoluta del borde izquierdo de la pantalla */
+/* Corrección de fila (en tiles): mientras la cámara sube o baja, el juego
+   cambia el puntero al mapa, $064e y el scroll en frames distintos, y durante
+   unos frames el búfer queda un bloque (16 filas) desplazado. Si la lectura
+   normal no cuadra se prueban esos desplazamientos y se usa el que cuadre. */
+static int row_adj;
 
 static const uint8_t *rom_bank(int b) { return board_rom() + 0x10000 + b * 0x2000 - 0x4000; }
 
@@ -189,7 +198,7 @@ static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
        una vuelta (32 filas) más arriba */
     int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
     int top = ((16 + sy) & 511) >> 4;
-    int j = (ram[0x064e] & 0x10) + 31 - r;     /* el resto de $064e no cuenta */
+    int j = (ram[0x064e] & 0x10) + 31 - r + row_adj;   /* el resto de $064e no cuenta */
     if (top + 13 >= 32 && r >= top) j += 32;
     if (j < 0 || j >= 48 || X < 0) return -1;
     int g = j >> 4, w = j & 15;
@@ -225,7 +234,7 @@ static void map_anim(uint8_t *code, uint8_t attr) {
 /* ¿Coincide lo decodificado con el fondo de la pantalla? Las únicas
    diferencias admitidas son de tiles animados (mismo atributo, mismo código
    base siempre con el mismo fotograma). */
-static int map_check(void) {
+static int map_check_at(void) {
     const uint8_t *ram = board.ram;
     int sx = (board.scroll[0] | board.scroll[1] << 8) & 511;
     int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
@@ -250,10 +259,51 @@ static int map_check(void) {
             anim_to[n_anim++] = to;
         }
     }
+    wide_n = n; wide_bad = bad;
     /* Se toleran unos pocos tiles distintos (el juego cambia alguno: puertas,
        cosas que se rompen, filas a medio dibujar); si el mapa estuviera mal
        leído fallarían casi todos */
     return n >= 20 && bad * 20 <= n;
+}
+
+static int map_check(void) {
+    static const int adj[] = { 0, 16, -16, 32, -32 };
+    int keep = row_adj;
+    if (map_check_at()) return 1;
+    for (unsigned k = 0; k < sizeof adj / sizeof adj[0]; k++) {
+        if (adj[k] == keep) continue;
+        row_adj = adj[k];
+        if (map_check_at()) return 1;
+    }
+    row_adj = keep;
+    map_check_at();                 /* deja las estadísticas de la lectura normal */
+    return 0;
+}
+
+/* Caché de los tiles de los márgenes, por posición en el nivel (X a partir del
+   scroll acumulado, que no salta) y fila del mapa de vídeo. Se llena en los
+   frames en que el mapa cuadra; en los pocos frames en que no (el juego a
+   medio cambiar de bloque al subir o bajar) se usa lo guardado en vez de leer
+   el mapa con datos a medias, que daba un destello de tiles equivocados. */
+#define DCACHE_COLS 64
+static struct { int tx; uint32_t stamp; uint8_t code, attr; } dcache[DCACHE_COLS][32];
+
+static int margin_tile(int x, int my, uint8_t *code, uint8_t *attr) {
+    int T = floor_div16(world_x + x), r = my >> 4;
+    int slot = T & (DCACHE_COLS - 1);
+    if (map_fresh) {
+        if (map_tile(map_ax + x, r, code, attr) < 0) return -1;
+        map_anim(code, *attr);
+        dcache[slot][r].tx = T;
+        dcache[slot][r].stamp = board.frame;
+        dcache[slot][r].code = *code;
+        dcache[slot][r].attr = *attr;
+        return 0;
+    }
+    if (dcache[slot][r].tx != T || board.frame - dcache[slot][r].stamp > 16) return -1;
+    *code = dcache[slot][r].code;
+    *attr = dcache[slot][r].attr;
+    return 0;
 }
 
 static void render_side(uint32_t *out, int x0, int x1, const uint32_t *pal) {
@@ -281,10 +331,9 @@ static void render_side(uint32_t *out, int x0, int x1, const uint32_t *pal) {
             int ti = ci * 32 + (my >> 4);
             uint8_t attr = ram[0x2C00 + ti];
             int code = ram[0x2800 + ti] | (attr & 0xC0) << 2;
-            if (use_map) {                  /* del mapa de la ROM */
+            if (use_map) {                  /* del mapa de la ROM (o de la caché) */
                 uint8_t c8, a8;
-                if (map_tile(map_ax + x, my >> 4, &c8, &a8) < 0) { ok[y][i] = 0; continue; }
-                map_anim(&c8, a8);
+                if (margin_tile(x, my, &c8, &a8) < 0) { ok[y][i] = 0; continue; }
                 attr = a8;
                 code = c8 | (attr & 0xC0) << 2;
             }
@@ -331,6 +380,7 @@ static void render_side(uint32_t *out, int x0, int x1, const uint32_t *pal) {
 }
 
 int video_wide_map_ok(void) { return map_trusted; }
+void video_wide_stats(int *n, int *bad) { *n = wide_n; *bad = wide_bad | (map_fresh ? 0 : 0x10000); }
 #ifdef GNG_WIDE_DEBUG
 int video_wide_debug_tile(int x, int y, uint8_t *c, uint8_t *a) {
     int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;

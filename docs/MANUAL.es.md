@@ -35,17 +35,19 @@ Teclas del port (fijas, no se pueden asignar a los jugadores):
 
 | Acción | Tecla |
 |---|---|
-| Menú de configuración | Tab (o el botón central del mando) |
+| Menú de configuración | Tab (mando: Select+Start, o el botón central) |
 | Pausa | P |
 | Sonido sí / no | M |
 | Aspecto: 4:3 de recreativa / píxel cuadrado | F2 |
 | Reiniciar la placa | F3 |
 | Formato: 4:3 / 16:9 | F4 |
 | Pantalla completa | F11 |
-| Salir | Esc |
+| Salir | Esc (pregunta antes: Esc o Intro otra vez para salir) |
 
 Con el menú abierto el juego se para. Flechas o cruceta para moverse, Enter o A
-para entrar o cambiar, Esc o B para volver, Tab o el botón central para cerrar.
+para entrar o cambiar, Esc o B para volver, Tab, Start o el botón central para
+cerrar. En el mando, la moneda (Select) y empezar cuentan al soltar el botón,
+así que pulsar Select+Start para abrir el menú no mete moneda.
 
 ## El menú de configuración
 
@@ -130,6 +132,13 @@ que los enemigos se ven venir por los márgenes; eso puede cambiar un poco la
 partida, porque algunos enemigos empiezan a actuar algo antes. Poniendo
 `ampliado_como_la_placa = 1` en `gng.cfg` se desactiva.
 
+El 16:9 enseña zonas de los niveles que el original nunca mostraba, así que
+alguna vez puede verse algo raro: un enemigo que espera fuera de la pantalla su
+momento puede verse en un margen antes de actuar, una zona del fondo puede verse
+distinta en el borde (el juego redibuja parte de ella al avanzar) y donde se
+acaba el nivel el margen queda en negro. Con píxeles cuadrados la imagen es más
+estrecha y los márgenes no llegan a llenar una pantalla 16:9.
+
 **Sobre el CRT y la curvatura.** Con MONITOR CRT o CURVATURA la imagen la genera
 el procesador al tamaño de tu pantalla, usando varios núcleos; cualquier equipo
 de los últimos años va sobrado. Se ve mejor a pantalla completa o en ventanas
@@ -195,6 +204,12 @@ desactivarlo se quitan los trucos que hubiera):
 | W | Cambiar de arma en plena partida |
 | + / − (o RePág / AvPág) | Nivel de la siguiente partida (se aplica tras la intro de la princesa) |
 | F5 / F7 | Guardar / cargar estado (uno por versión) |
+
+Con mando: **LB** vidas infinitas, **RB** parar el tiempo, **LT** modo dios y
+**RT** cambiar de arma (los botones asignados a una acción del juego no
+cuentan). El menú tiene además una página **DEPURACIÓN** (Select+Start) con todo
+esto, el nivel inicial y guardar / cargar estado, para hacerlo todo sin
+teclado.
 
 Las puntuaciones de las partidas en las que se usen se marcan con **T**.
 
