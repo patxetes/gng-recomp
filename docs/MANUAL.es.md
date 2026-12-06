@@ -119,6 +119,7 @@ la [guía de ROMs](../roms/README.es.md)).
 | **MONITOR CRT** | NO, SUAVE, FUERTE: máscara de ranura y resplandor; las scanlines pasan a ser el haz de un tubo, más grueso donde la imagen es más brillante |
 | **CURVATURA** | NO, BAJA, MEDIA, ALTA: el cristal abombado de un tubo |
 | **PANT.COMPLETA** (F11) | |
+| **VSYNC** | Experimental. Sincroniza la imagen con el monitor para evitar cortes. La placa va a 59,637 Hz, así que en un monitor de 60 Hz de vez en cuando se repite un frame; en uno de 120/144 Hz cada frame se ve varias veces. El juego mantiene su velocidad siguiendo al sonido |
 
 La ventana se ensancha o se estrecha al cambiar entre 4:3 y 16:9.
 

@@ -109,7 +109,7 @@ static void dip_set(const dip_t *d, int i) {
 /* ---- Elementos del menú ---------------------------------------------- */
 
 enum { T_VERSION, T_CPU, T_LANG, T_CTRL_PLAYER, T_CTRL, T_CTRL_DEFAULT, T_SUB, T_DIP, T_DEBUG, T_VOLUME, T_MUTE, T_STEREO, T_HQ, T_FORMAT, T_ASPECT, T_SCAN, T_CRT, T_CURVE, T_FULL,
-       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG };
+       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC };
 /* T_DBG: elemento de la página DEPURACIÓN; 'page' dice cuál */
 enum { DBG_LIVES, DBG_TIME, DBG_GOD, DBG_WEAPON, DBG_LEVEL, DBG_DIAMONDS, DBG_SAVE, DBG_LOAD };
 
@@ -188,6 +188,7 @@ static const item_t video_items[] = {
     { T_CRT, TXT_ITEM_CRT, NULL, 0 },
     { T_CURVE, TXT_ITEM_CURVE, NULL, 0 },
     { T_FULL, TXT_ITEM_FULL, NULL, 0 },
+    { T_VSYNC, TXT_ITEM_VSYNC, NULL, 0 },
 };
 /* Controles: el campo page es la acción (ACT_* de input.h) */
 static const item_t control_items[] = {
@@ -327,6 +328,7 @@ static int change(int dir) {
     case T_CURVE: cfg.crt_curve = (cfg.crt_curve + dir + 4) % 4; return 0;
     case T_FULL: cfg.fullscreen = !cfg.fullscreen; return MENU_VIDEO;
     case T_DBG: return debug_change(it->page, dir);
+    case T_VSYNC: cfg.vsync = !cfg.vsync; return MENU_VSYNC;
     }
     return 0;
 }
@@ -495,6 +497,7 @@ static const char *value_text(const item_t *it, char *buf, size_t n) {
     case T_CURVE: return tr(cfg.crt_curve == 0 ? TXT_NO : cfg.crt_curve == 1 ? TXT_CURVE_LOW :
                             cfg.crt_curve == 2 ? TXT_CURVE_MID : TXT_CURVE_HIGH);
     case T_FULL: return yes_no(cfg.fullscreen);
+    case T_VSYNC: return yes_no(cfg.vsync);
     case T_DBG:
         switch (it->page) {
         case DBG_LIVES: return yes_no(dbg.inf_lives);
@@ -542,6 +545,7 @@ static int help_id(const item_t *it) {
     case T_CRT: return TXT_H_SCAN_CRT;
     case T_CURVE: return TXT_H_CURVE;
     case T_FULL: return TXT_H_FULL;
+    case T_VSYNC: return TXT_H_VSYNC;
     case T_DBG: {
         static const int h[] = { TXT_H_DBG_LIVES, TXT_H_DBG_TIME, TXT_H_DBG_GOD, TXT_H_DBG_WEAPON,
                                  TXT_H_DBG_LEVEL, TXT_H_DBG_DIAMONDS, TXT_H_DBG_SAVE, TXT_H_DBG_LOAD };

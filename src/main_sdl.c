@@ -60,7 +60,38 @@
 static uint32_t fb[SCREEN_W * SCREEN_H], fb_clean[SCREEN_W * SCREEN_H];
 static uint32_t fb_wide[WIDE_W * SCREEN_H];     /* 16:9: márgenes + el centro */
 static SDL_Window *win;
+static SDL_Renderer *renderer;      /* para cambiar el VSync desde el menú */
 static SDL_AudioDeviceID audio;
+
+/* VSync (experimental): la imagen se presenta al ritmo del monitor y el juego
+   corre al de su sonido. En cada refresco se emula 0, 1 o 2 frames según lo
+   que quede en la cola de audio, así que con un monitor de 60 Hz (la placa va
+   a 59,637) de vez en cuando se repite un frame, y con uno de 120/144 Hz cada
+   frame se presenta varias veces. Sin sonido se cuenta por tiempo. */
+static void apply_vsync(void) {
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+    if (renderer) SDL_RenderSetVSync(renderer, cfg.vsync);
+#endif
+}
+
+static int vsync_frames_due(double frame_ticks, Uint64 freq) {
+    static double last, acc;
+    double now = (double)SDL_GetPerformanceCounter();
+    if (last == 0) last = now;
+    acc += now - last;
+    last = now;
+    if (acc > frame_ticks * 3) acc = frame_ticks * 3;
+    if (audio) {
+        acc = 0;
+        double ms = SDL_GetQueuedAudioSize(audio) * 1000.0 / (SOUND_RATE * 2 * sizeof(int16_t));
+        (void)freq;
+        return ms < 25 ? 2 : ms < 50 ? 1 : 0;
+    }
+    int n = (int)(acc / frame_ticks);
+    if (n > 2) n = 2;
+    acc -= n * frame_ticks;
+    return n;
+}
 static int running = 1;
 
 /* Reiniciar la placa (o cargar un estado) deja los DIP de MAME: poner los nuestros */
@@ -184,6 +215,7 @@ static void menu_result(int r) {
     if ((r & MENU_DEBUG) && !cfg.debug) debug_off();
     if (r & MENU_VIDEO)
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    if (r & MENU_VSYNC) apply_vsync();
     if (r & MENU_CLOSED) config_save();
     if (r & MENU_QUIT) running = 0;
 }
@@ -502,6 +534,8 @@ int main(int argc, char **argv) {
                                        SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI |
                                        (cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     SDL_Renderer *ren = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED) : NULL;
+    renderer = ren;
+    apply_vsync();
     SDL_Texture *tex = ren ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
                                                SDL_TEXTUREACCESS_STREAMING, SCREEN_W, SCREEN_H) : NULL;
     SDL_Texture *tex_wide = tex ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
@@ -585,7 +619,8 @@ int main(int argc, char **argv) {
         mouse_cursor(0);
         if (!paused && !menu_visible && !quit_ask && transfer_busy()) {
             transfer_frames();
-        } else if (!paused && !menu_visible && !quit_ask) {
+        } else if (!paused && !menu_visible && !quit_ask)
+          for (int runs = cfg.vsync ? vsync_frames_due(frame_ticks, freq) : 1; runs > 0; runs--) {
             wide_objects = cfg.wide && !cfg.wide_original;
             input_read();
             board_frame();
@@ -637,6 +672,15 @@ int main(int argc, char **argv) {
         }
         SDL_RenderPresent(ren);
 
+        /* Con VSync espera el propio monitor al presentar; por si el driver no
+           lo respeta, nunca más de un refresco por milisegundo */
+        if (cfg.vsync) {
+            static Uint32 last_present;
+            if (SDL_GetTicks() == last_present) SDL_Delay(1);
+            last_present = SDL_GetTicks();
+            next = (double)SDL_GetPerformanceCounter();
+            continue;
+        }
         /* Mantener los 59,637 frames por segundo de la placa */
         next += frame_ticks;
         double now = (double)SDL_GetPerformanceCounter();

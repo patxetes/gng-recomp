@@ -25,6 +25,7 @@ void config_defaults(config_t *c) {
     c->crt = 0;
     c->crt_curve = 0;
     c->fullscreen = 0;
+    c->vsync = 0;
     c->debug = 0;
     c->fast_cpu = 0;
     c->stereo = 1;
@@ -76,6 +77,7 @@ int config_load(void) {
         else if (!strcmp(key, "curvatura")) cfg.crt_curve = clamp((int)v, 0, 3);
         else if (!strcmp(key, "curvatura_crt")) old_curve = v != 0;
         else if (!strcmp(key, "pantalla_completa")) cfg.fullscreen = v != 0;
+        else if (!strcmp(key, "vsync")) cfg.vsync = v != 0;
         else if (!strcmp(key, "depuracion")) cfg.debug = v != 0;
         else if (!strcmp(key, "procesador_rapido")) cfg.fast_cpu = v != 0;
         else if (!strcmp(key, "estereo")) cfg.stereo = clamp((int)v, 0, 2);
@@ -134,6 +136,7 @@ int config_save(void) {
     fprintf(f, "crt = %d         # 0 no, 1 suave, 2 fuerte\n", cfg.crt);
     fprintf(f, "curvatura = %d   # 0 no, 1 baja, 2 media, 3 alta\n", cfg.crt_curve);
     fprintf(f, "pantalla_completa = %d\n", cfg.fullscreen);
+    fprintf(f, "vsync = %d\n", cfg.vsync);
     fprintf(f, "# 1 = teclas de depuración y trucos (F1, L, T, G, W, +/-, F5/F7)\n");
     fprintf(f, "depuracion = %d\n", cfg.debug);
     fclose(f);

@@ -119,6 +119,7 @@ In **VERSION** you can choose any of the versions you built (see the
 | **CRT MONITOR** | NO, SOFT, STRONG: slot mask and glow; the scanlines become the beam of a picture tube, thicker where the picture is brighter |
 | **CURVATURE** | NO, LOW, MEDIUM, HIGH: the curved glass of a tube |
 | **FULLSCREEN** (F11) | |
+| **VSYNC** | Experimental. Syncs the picture to the monitor to avoid tearing. The board runs at 59.637 Hz, so on a 60 Hz monitor a frame is repeated now and then; on 120/144 Hz monitors each frame is shown several times. The game keeps its speed by following the sound |
 
 The window widens or narrows when you switch between 4:3 and 16:9.
 

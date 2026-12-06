@@ -120,6 +120,7 @@ static int wide_ok;             /* hay partida y se puede ampliar */
 static int level_x0, level_x1;
 
 static int map_check(void);
+static int row_adj;             /* corrección de fila del mapa (ver map_check) */
 static int map_fresh;            /* el mapa ha cuadrado en ESTE frame (no solo «aguantando») */
 static int wide_n, wide_bad;     /* última comprobación (para investigar: video_wide_stats) */
 static int map_trusted;          /* el mapa de la ROM coincide con la pantalla */
@@ -133,6 +134,7 @@ void video_wide_track(void) {
     int game = ram[0x02] == 2 && ram[0x28] == 1;
     if (last_sx < 0 || !game) {
         for (int c = 0; c < 32; c++) col_world[c] = NO_COL;
+        row_adj = 0;
         world_x = sx;
     } else {
         world_x += ((sx - last_sx + 256) & 511) - 256;
@@ -186,7 +188,6 @@ static int map_ax;              /* X absoluta del borde izquierdo de la pantalla
    cambia el puntero al mapa, $064e y el scroll en frames distintos, y durante
    unos frames el búfer queda un bloque (16 filas) desplazado. Si la lectura
    normal no cuadra se prueban esos desplazamientos y se usa el que cuadre. */
-static int row_adj;
 
 static const uint8_t *rom_bank(int b) { return board_rom() + 0x10000 + b * 0x2000 - 0x4000; }
 
@@ -269,7 +270,15 @@ static int map_check_at(void) {
 static int map_check(void) {
     static const int adj[] = { 0, 16, -16, 32, -32 };
     int keep = row_adj;
+    /* Lo normal es sin corrección: si cuadra así, se usa aunque también
+       cuadrase la anterior. Si no, se mantiene la que funcionaba (no se
+       queda pegada una corrección vieja que cuadra en pantalla por
+       casualidad pero no en el margen: al empezar la partida, el margen
+       derecho enseñaba el monte de la izquierda). */
+    row_adj = 0;
     if (map_check_at()) return 1;
+    row_adj = keep;
+    if (keep && map_check_at()) return 1;
     for (unsigned k = 0; k < sizeof adj / sizeof adj[0]; k++) {
         if (adj[k] == keep) continue;
         row_adj = adj[k];

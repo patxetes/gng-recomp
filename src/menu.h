@@ -23,6 +23,7 @@ enum {
     MENU_LANGUAGE  = 256,   /* se ha cambiado de idioma */
     MENU_CONTROLS  = 512,   /* controles cambiados: guardarlos */
     MENU_CTRL_DEFAULT = 1024, /* controles por defecto para menu_ctrl_player() */
+    MENU_VSYNC     = 2048,  /* aplicar el VSync */
 };
 
 extern int menu_visible;

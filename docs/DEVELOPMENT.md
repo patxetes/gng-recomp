@@ -216,6 +216,7 @@ cycle counts.
 | Option | Use |
 |---|---|
 | `--ramframes A B file` | Dump the RAM between two frames (compare with MAME) |
+| `--anchoppm A B dir [script]` | Save the 16:9 image (PPM) of each frame between A and B |
 | `--film frames step dir` | Save frames for `tools/film.py` |
 | `--wav frames file` | Record the audio (`--salida 1` stereo, `--hq` high quality) |
 | `--latch file` | Inject sound commands instead of playing |

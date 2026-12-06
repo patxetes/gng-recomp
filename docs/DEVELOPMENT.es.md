@@ -223,6 +223,7 @@ los ciclos.
 | Opción | Uso |
 |---|---|
 | `--ramframes A B fichero` | Volcar la RAM entre dos frames (para comparar con MAME) |
+| `--anchoppm A B dir [guion]` | Guardar la imagen 16:9 (PPM) de cada frame entre A y B |
 | `--film frames paso carpeta` | Guardar frames para `tools/film.py` |
 | `--wav frames fichero` | Grabar el audio (`--salida 1` estéreo, `--hq` alta calidad) |
 | `--latch fichero` | Inyectar comandos de sonido en vez de jugar |

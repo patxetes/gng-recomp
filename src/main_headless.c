@@ -307,6 +307,36 @@ int main(int argc, char **argv) {
         printf("%s: frames %u-%u\n", argv[4], desde, hasta);
         return 0;
     }
+    if ((argc == 5 || argc == 6) && strcmp(argv[1], "--anchoppm") == 0) {
+        /* Investigación del 16:9: imagen ampliada (PPM) de cada frame entre
+           DESDE y HASTA en DIR */
+        unsigned desde = (unsigned)atoi(argv[2]), hasta = (unsigned)atoi(argv[3]);
+        if (argc == 6) load_script(argv[5]);
+        static uint32_t fb[SCREEN_W * SCREEN_H], wide[WIDE_W * SCREEN_H];
+        while (board.frame <= hasta) {
+            apply_script(board.frame);
+            board_frame();
+            debug_after_frame();
+            static int16_t snd[4096];
+            while (sound_fetch(snd, 2048) == 2048) {}
+            if (board.frame < desde) continue;
+            video_render(fb);
+            for (int y = 0; y < SCREEN_H; y++)
+                memcpy(wide + y * WIDE_W + WIDE_MARGIN, fb + y * SCREEN_W, SCREEN_W * 4);
+            video_render_margins(wide, 1);
+            char path[512];
+            snprintf(path, sizeof path, "%s/w%05u.ppm", argv[4], board.frame);
+            FILE *o = fopen(path, "wb");
+            if (!o) { fprintf(stderr, "No puedo escribir %s\n", path); return 1; }
+            fprintf(o, "P6 %d %d 255\n", WIDE_W, SCREEN_H);
+            for (int i = 0; i < WIDE_W * SCREEN_H; i++) {
+                uint8_t px[3] = { (uint8_t)(wide[i] >> 16), (uint8_t)(wide[i] >> 8), (uint8_t)wide[i] };
+                fwrite(px, 1, 3, o);
+            }
+            fclose(o);
+        }
+        return 0;
+    }
     if ((argc == 4 || argc == 5) && strcmp(argv[1], "--ciclos") == 0) {
         /* Registros del 6809 y suma de la RAM al acabar cada frame, en el mismo
            formato que mame/ciclos.lua (para tools/compare_ciclos.py) */
