@@ -24,6 +24,8 @@ def limit(key):
     """Caracteres que caben, según dónde sale el texto (None = sin límite)"""
     if key.startswith(("C_", "WINDOW_")):
         return None                                  # consola y ventana
+    if key.startswith("DBG_"):
+        return 19                                    # etiquetas de la página DEPURACIÓN
     if key.startswith(("DIP_", "ITEM_")):
         return 13                                    # etiquetas de los submenús
     if key.startswith(("H_", "LOADING_")) or key.endswith("_DESC"):

@@ -626,10 +626,13 @@ void menu_draw(uint32_t *fb) {
         } else {
             video_text(fb, 2, row, label, C_LABEL);
             const char *v = value_text(it, buf, sizeof buf);
-            video_text(fb, 16, row, v, on ? C_VALUE : C_DIM);
+            /* en DEPURACIÓN los valores son cortos (SÍ/NO, arma, número): más
+               sitio para las etiquetas, que así no hay que abreviar */
+            int vx = page == PAGE_DEBUG ? 22 : 16;
+            video_text(fb, vx, row, v, on ? C_VALUE : C_DIM);
             if (on) {
-                video_text(fb, 15, row, "<", C_TITLE);
-                video_text(fb, 16 + video_text_len(v), row, ">", C_TITLE);
+                video_text(fb, vx - 1, row, "<", C_TITLE);
+                video_text(fb, vx + video_text_len(v), row, ">", C_TITLE);
             }
         }
     }
