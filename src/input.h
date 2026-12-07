@@ -38,6 +38,7 @@ int  input_press_event(const SDL_Event *e);    /* 1 si era moneda o empezar */
 int  input_pad_event(const SDL_Event *e);
 void input_pad_forget(void);            /* al abrir o cerrar el menú */
 int  input_button_bound(int button);    /* ¿es de alguna acción de algún jugador? */
+void input_block_held(void);           /* al volver al juego: ignorar lo pulsado */
 void input_read(void);                 /* pone los puertos de la placa (cada frame) */
 
 int  input_key_bound(SDL_Scancode sc); /* la tecla está asignada a alguna acción */

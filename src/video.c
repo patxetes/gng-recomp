@@ -198,9 +198,11 @@ static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
        mapa de vídeo (scroll vertical), las filas de antes del cruce están
        una vuelta (32 filas) más arriba */
     int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
-    int top = ((16 + sy) & 511) >> 4;
+    int top = ((16 + sy) & 511) >> 4, bottom = ((239 + sy) & 511) >> 4;
     int j = (ram[0x064e] & 0x10) + 31 - r + row_adj;   /* el resto de $064e no cuenta */
-    if (top + 13 >= 32 && r >= top) j += 32;
+    /* (se cuenta la fila de abajo a medio ver: si es justo la que cruza, antes
+       quedaba fuera y salía mal) */
+    if (bottom < top && r >= top) j += 32;
     if (j < 0 || j >= 48 || X < 0) return -1;
     int g = j >> 4, w = j & 15;
     int T = X >> 4, col = T & 15;
@@ -239,7 +241,15 @@ static int map_check_at(void) {
     const uint8_t *ram = board.ram;
     int sx = (board.scroll[0] | board.scroll[1] << 8) & 511;
     int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
-    map_ax = 256 * (ram[0x6d] & 0x1F) + ((sx + 17) & 255) - 17;
+    /* X del borde izquierdo: la de la cámara ($9c-$9d) corregida con el
+       scroll del hardware, que va un frame por detrás; el bloque, el del
+       puntero al mapa, que apunta al de la cámara + 16 (cambia a la vez que
+       ella, al pasar de 239 a 240 dentro del bloque). Antes se deducía todo del scroll y, con la
+       cámara justo en 239, el bloque salía uno de más: márgenes en 4:3 si
+       el caballero se paraba ahí. */
+    int cam = ram[0x9c] << 8 | ram[0x9d];
+    int xs = cam + ((sx - cam + 256) & 511) - 256;
+    map_ax = xs + 256 * ((ram[0x6d] - ((cam + 16) >> 8)) & 0x1F);
     int n = 0, bad = 0;
     n_anim = 0;
     for (int x = 8; x < SCREEN_W - 8; x += 16) {

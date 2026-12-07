@@ -321,9 +321,23 @@ static uint8_t player_bits(int p, const Uint8 *k) {
     return v;
 }
 
+/* Al volver del menú, lo que siga pulsado (B para cerrar, A en GUARDAR...)
+   no llega al juego hasta soltarlo: si no, el caballero dispara o salta */
+static uint8_t held_block[2];
+
+void input_block_held(void) {
+    const Uint8 *k = SDL_GetKeyboardState(NULL);
+    held_block[0] = player_bits(0, k);
+    held_block[1] = player_bits(1, k);
+}
+
 void input_read(void) {
     const Uint8 *k = SDL_GetKeyboardState(NULL);
     uint8_t p1 = player_bits(0, k), p2 = player_bits(1, k), sys = 0;
+    held_block[0] &= p1;                /* lo soltado deja de estar bloqueado */
+    held_block[1] &= p2;
+    p1 &= (uint8_t)~held_block[0];
+    p2 &= (uint8_t)~held_block[1];
     if (pulse_step(&start_pulse[0], 3)) sys |= SYS_START1;
     if (pulse_step(&start_pulse[1], 3)) sys |= SYS_START2;
     if (pulse_step(&coin_pulse[0], 4)) sys |= SYS_COIN1;

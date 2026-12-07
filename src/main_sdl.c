@@ -617,6 +617,12 @@ int main(int argc, char **argv) {
         }
 
         mouse_cursor(0);
+        {   /* al cerrar el menú o la pregunta de salir */
+            static int was_over;
+            int over = menu_visible || quit_ask;
+            if (was_over && !over) input_block_held();
+            was_over = over;
+        }
         if (!paused && !menu_visible && !quit_ask && transfer_busy()) {
             transfer_frames();
         } else if (!paused && !menu_visible && !quit_ask)
