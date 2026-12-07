@@ -140,6 +140,7 @@ H_LANGUAGE = МЕНЮ И СООБЩЕНИЯ ПОРТА
 H_SUB_CONTROLS = КЛАВИАТУРА И ГЕЙМПАДЫ
 H_SUB_SYSTEM = ЗВУК ВИДЕО УПРАВЛЕНИЕ...
 H_SUB_SCORES = ЛУЧШИЕ ИГРЫ
+H_SUB_DEBUG = ЧИТЫ И СОХРАНЕНИЯ
 H_CTRL_PLAYER = ИГРОК 2 - НА 2-М ГЕЙМПАДЕ
 H_CTRL = ENTER: СМЕНИТЬ КЛАВИШУ/КНОПКУ
 H_CTRL_CAPTURE = НАЖМИТЕ КНОПКУ (DEL - СТЕРЕТЬ)

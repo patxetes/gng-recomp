@@ -534,7 +534,7 @@ static int help_id(const item_t *it) {
         return transfer_pending() >= 0 ? TXT_H_VER_CANCEL : TXT_NONE;
     case T_SUB: return (it->page == 1 || it->page == 7) ? TXT_H_SUB_GAME : it->page == 2 ? TXT_H_SUB_SOUND :
                        it->page == 3 ? TXT_H_SUB_VIDEO : it->page == 4 ? TXT_H_SUB_CONTROLS :
-                       it->page == 6 ? TXT_H_SUB_SYSTEM : TXT_H_SUB_SCORES;
+                       it->page == 6 ? TXT_H_SUB_SYSTEM : it->page == 8 ? TXT_H_SUB_DEBUG : TXT_H_SUB_SCORES;
     case T_VOLUME: return TXT_H_VOLUME;
     case T_MUTE: return TXT_H_MUTE;
     case T_STEREO: return cfg.stereo == 0 ? TXT_H_STEREO_MONO : cfg.stereo == 1 ? TXT_H_STEREO_ON : TXT_H_STEREO_WIDE;

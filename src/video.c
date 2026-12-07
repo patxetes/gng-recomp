@@ -573,10 +573,27 @@ static int glyph_px(int code, int x, int y) {
             int r = c + 1 < 5 && c + 1 >= 0 && (g[y] & (0x10 >> (c + 1)));
             return b || (l && !r);      /* negrita sin tapar los huecos (Ш, Ж, Ю) */
         }
-        if (cyr_mirror[i]) return x < 7 && chars[(int)cyr_mirror[i]][y][6 - x] != 3;
-        return (cyr8[i][y] >> (7 - x)) & 1;
+        if (cyr_mirror[i]) {            /* la sombra sigue a la derecha */
+            if (x >= 7) return 0;
+            uint8_t p = chars[(int)cyr_mirror[i]][y][6 - x];
+            if (p == 3) return 0;
+            if (p != 2) return 1;
+            return x > 0 && chars[(int)cyr_mirror[i]][y][7 - x] != 3 ? 2 : 1;
+        }
+        /* Dibujadas con trazos de 2 píxeles: el último píxel de cada tramo
+           horizontal hace de sombra, como el color oscuro de las de la ROM */
+        uint8_t row = cyr8[i][y];
+        int on = (row >> (7 - x)) & 1;
+        if (!on) return 0;
+        int left = x > 0 && ((row >> (8 - x)) & 1), right = x < 7 && ((row >> (6 - x)) & 1);
+        return left && !right ? 2 : 1;
     }
-    if (!own_font) return chars[code][y][x] != 3;
+    if (!own_font) {
+        /* Letras de la ROM: el color 2 es la sombra (oscuro en el juego); si
+           se pintara del mismo color que el resto, el trazo engordaría */
+        uint8_t p = chars[code][y][x];
+        return p == 3 ? 0 : p == 2 ? 2 : 1;
+    }
     if (code < 0 || code >= 128 || y > 6) return 0;
     const uint8_t *g = menu_font[code];
     int c = x - 1;                                  /* columnas 1-6: negrita */
@@ -595,12 +612,15 @@ void video_text(uint32_t *fb, int col, int row, const char *s, uint32_t rgb) {
         int mark, code = video_utf8_next(&s, &mark);
         if (col < 0 || col >= 32 || row < 0 || row >= SCREEN_H / 8) continue;
         int x0 = col * 8, y0 = row * 8;
+        uint32_t shade = ((rgb >> 2) & 0x3F3F3F) + ((rgb >> 4) & 0x0F0F0F);
         for (int y = 0; y < 8; y++)
-            for (int x = 0; x < 8; x++)
-                if (glyph_px(code, x, y)) {
-                    if (mark == MARK_INVERT) put_px(fb, x0 + 7 - x, y0 + 7 - y, rgb);
-                    else put_px(fb, x0 + x, y0 + y, rgb);
-                }
+            for (int x = 0; x < 8; x++) {
+                int p = glyph_px(code, x, y);
+                if (!p) continue;
+                uint32_t c = p == 2 ? shade : rgb;
+                if (mark == MARK_INVERT) put_px(fb, x0 + 7 - x, y0 + 7 - y, c);
+                else put_px(fb, x0 + x, y0 + y, c);
+            }
         if (mark == MARK_NONE || mark == MARK_INVERT) continue;
         int ytop = mark == MARK_CEDIL ? y0 + 8 : y0 - 3;
         for (int r = 0; r < 2; r++)
