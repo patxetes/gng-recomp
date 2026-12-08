@@ -42,7 +42,29 @@ Port keys (fixed, they cannot be assigned to the players):
 | Reset the board | F3 |
 | Format: 4:3 / 16:9 | F4 |
 | Fullscreen | F11 |
+| Screenshot | F12 or Print Screen |
+| Record the game / stop | F9 |
+| Watch the last recording / stop | F10 |
 | Quit | Esc (asks first: Esc or Enter again to quit) |
+
+**Screenshots** are saved as PNG in the `capturas` folder next to the
+configuration (`~/.config/gng-recomp`, on Windows `%APPDATA%\gng-recomp`), at
+the board's own resolution (256×224, or 342×224 in 16:9), without the menu,
+the panel or the filters.
+
+**Recordings** (also in SYSTEM > RECORD and WATCH LAST) store what goes into
+the board on every frame, not a video: the port does exactly what the board
+does, so feeding the same input again plays the same game, pixel by pixel.
+The files (`.gnginp`, in the `grabaciones` folder) take a few KB per minute
+and can be shared; `gng file.gnginp` plays one. A recording can start at any
+moment, and cheats used while recording are part of it. Resetting the board,
+loading a state or changing version ends it. When it finishes (or F10 stops
+it) you carry on playing from that point. Games watched from a recording do
+not enter the high score table. While recording or playing, a counter in the
+top right corner shows the game time and the frame number (**F**) inside the
+recording; it is the same when recording and when watching, so "F 4980" (with
+P to pause on it) points to the exact moment of a problem. Recordings only play on the port version that
+made them.
 
 While the menu is open the game is paused. Arrow keys or D-pad to move, Enter
 or A to enter or change, Esc or B to go back, Tab, Start or the central button

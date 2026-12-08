@@ -25,6 +25,8 @@ enum {
     MENU_CTRL_DEFAULT = 1024, /* controles por defecto para menu_ctrl_player() */
     MENU_VSYNC     = 2048,  /* aplicar el VSync */
     MENU_PADDBG_DEFAULT = 4096, /* botones de depuración del mando por defecto */
+    MENU_REC       = 8192,  /* empezar o parar la grabación de la partida */
+    MENU_PLAY      = 16384, /* ver la última grabación (o pararla) */
 };
 
 extern int menu_visible;

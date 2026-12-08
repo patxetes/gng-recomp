@@ -112,8 +112,9 @@ void debug_message(const char *m) {
 #define DR_DOOR     0x0498
 #define DR_DIAM_TXT 0x206F
 
+static uint8_t prev_waiting, prev_lives, prev_energy;
+
 static void dr_after_frame(uint8_t *ram) {
-    static uint8_t prev_waiting, prev_lives, prev_energy;
     /* Escena inicial: en el frame en que se pulsa empezar ($04A5 pasa de 1 a
        0), antes de que el juego dibuje la escena. Solo si va a jugarse la 1:
        al continuar tras un game over en otra escena, se respeta esa */
@@ -367,47 +368,79 @@ void debug_draw(uint32_t *fb) {
     }
 }
 
+/* Indicador pequeño arriba a la derecha (REC / PLAY) */
+void debug_draw_tag(uint32_t *fb, const char *s, uint32_t rgb) {
+    int w = text_w(s), x = SCREEN_W - w - 5, y = 4;
+    box(fb, x - 3, y - 3, w + 6, 11);
+    text(fb, x, y, s, rgb);
+}
+
 /* ---- guardar / cargar estado ---- */
 #define STATE_MAGIC "GNGSAVE3"   /* 3: sonido en estéreo */
 
+/* El estado en memoria (también lo usan las grabaciones de partidas).
+   Con 'extra', además lo que recuerdan los trucos entre frames: así una
+   grabación se reproduce igual aunque se usen */
+typedef struct {
+    uint8_t prev_intro, prev_waiting, prev_lives, prev_energy;
+    uint32_t prev_credits, prev_time;
+} dbg_extra_t;
+
+size_t debug_state_size(int extra) {
+    return 8 + sizeof(cpu_t) + sizeof cycles + sizeof irq_line + sizeof(board_t) + SOUND_STATE_SIZE +
+           (extra ? sizeof(dbg_extra_t) : 0);
+}
+
+#define PUT(x) (memcpy(p, &(x), sizeof(x)), p += sizeof(x))
+#define GET(x) (memcpy(&(x), p, sizeof(x)), p += sizeof(x))
+
+void debug_state_write(uint8_t *p, int extra) {
+    memcpy(p, STATE_MAGIC, 8); p += 8;
+    PUT(c); PUT(cycles); PUT(irq_line); PUT(board);
+    sound_save(p); p += SOUND_STATE_SIZE;
+    if (extra) {
+        dbg_extra_t e = { prev_intro, prev_waiting, prev_lives, prev_energy, prev_credits, prev_time };
+        PUT(e);
+    }
+}
+
+int debug_state_read(const uint8_t *p, size_t n, int extra) {
+    if (n != debug_state_size(extra) || memcmp(p, STATE_MAGIC, 8)) return -1;
+    p += 8;
+    GET(c); GET(cycles); GET(irq_line); GET(board);
+    sound_load(p); p += SOUND_STATE_SIZE;
+    if (extra) {
+        dbg_extra_t e;
+        GET(e);
+        prev_intro = e.prev_intro; prev_waiting = e.prev_waiting;
+        prev_lives = e.prev_lives; prev_energy = e.prev_energy;
+        prev_credits = e.prev_credits; prev_time = e.prev_time;
+    } else {
+        prev_intro = board.ram[RAM_INTRO_DONE];
+        prev_time = 0xFFFF;
+    }
+    return 0;
+}
+
 int debug_save_state(const char *path) {
-    FILE *f = fopen(path, "wb");
+    static uint8_t buf[1 << 16];
+    size_t n = debug_state_size(0);
+    FILE *f = n <= sizeof buf ? fopen(path, "wb") : NULL;
     if (!f) { debug_message(tr(TXT_MSG_CANT_SAVE)); return -1; }
-    static uint8_t snd[SOUND_STATE_SIZE];
-    sound_save(snd);
-    fwrite(STATE_MAGIC, 1, 8, f);
-    fwrite(&c, sizeof c, 1, f);
-    fwrite(&cycles, sizeof cycles, 1, f);
-    fwrite(&irq_line, sizeof irq_line, 1, f);
-    fwrite(&board, sizeof board, 1, f);
-    fwrite(snd, 1, sizeof snd, f);
-    fclose(f);
+    debug_state_write(buf, 0);
+    int ok = fwrite(buf, 1, n, f) == n;
+    if (fclose(f) || !ok) { debug_message(tr(TXT_MSG_CANT_SAVE)); return -1; }
     debug_message(tr(TXT_MSG_SAVED));
     return 0;
 }
 
 int debug_load_state(const char *path) {
+    static uint8_t buf[1 << 16];
     FILE *f = fopen(path, "rb");
-    char magic[8];
     if (!f) { debug_message(tr(TXT_MSG_NO_STATE)); return -1; }
-    static uint8_t snd[SOUND_STATE_SIZE];
-    cpu_t c2;
-    int32_t cyc2;
-    int irq2;
-    static board_t b2;
-    int ok = fread(magic, 1, 8, f) == 8 && !memcmp(magic, STATE_MAGIC, 8) &&
-             fread(&c2, sizeof c2, 1, f) == 1 && fread(&cyc2, sizeof cyc2, 1, f) == 1 &&
-             fread(&irq2, sizeof irq2, 1, f) == 1 && fread(&b2, sizeof b2, 1, f) == 1 &&
-             fread(snd, 1, sizeof snd, f) == sizeof snd;
+    size_t n = fread(buf, 1, sizeof buf, f);
     fclose(f);
-    if (!ok) { debug_message(tr(TXT_MSG_BAD_STATE)); return -1; }
-    c = c2;
-    cycles = cyc2;
-    irq_line = irq2;
-    board = b2;
-    sound_load(snd);
-    prev_intro = board.ram[RAM_INTRO_DONE];
-    prev_time = 0xFFFF;
+    if (debug_state_read(buf, n, 0)) { debug_message(tr(TXT_MSG_BAD_STATE)); return -1; }
     debug_message(tr(TXT_MSG_LOADED));
     return 0;
 }

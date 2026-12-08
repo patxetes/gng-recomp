@@ -217,6 +217,7 @@ cycle counts.
 |---|---|
 | `--ramframes A B file` | Dump the RAM between two frames (compare with MAME) |
 | `--anchoppm A B dir [script]` | Save the 16:9 image (PPM) of each frame between A and B |
+| `--grabar FILE` / `--reproducir FILE` | Record the run to a `.gnginp` file / play one back (any mode; frames keep the recording's numbering). With `GNG_RECF=N`, prints which board frame is the recording's frame N (the **F** counter on screen) |
 | `--film frames step dir` | Save frames for `tools/film.py` |
 | `--wav frames file` | Record the audio (`--salida 1` stereo, `--hq` high quality) |
 | `--latch file` | Inject sound commands instead of playing |

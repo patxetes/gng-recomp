@@ -224,6 +224,7 @@ los ciclos.
 |---|---|
 | `--ramframes A B fichero` | Volcar la RAM entre dos frames (para comparar con MAME) |
 | `--anchoppm A B dir [guion]` | Guardar la imagen 16:9 (PPM) de cada frame entre A y B |
+| `--grabar FICHERO` / `--reproducir FICHERO` | Grabar la ejecución en un `.gnginp` / reproducir uno (en cualquier modo; los frames siguen la numeración de la grabación). Con `GNG_RECF=N` dice qué frame de la placa es el frame N de la grabación (el contador **F** de la pantalla) |
 | `--film frames paso carpeta` | Guardar frames para `tools/film.py` |
 | `--wav frames fichero` | Grabar el audio (`--salida 1` estéreo, `--hq` alta calidad) |
 | `--latch fichero` | Inyectar comandos de sonido en vez de jugar |

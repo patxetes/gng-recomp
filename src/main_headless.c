@@ -37,6 +37,7 @@
 #include "video.h"
 #include "sound.h"
 #include "debug.h"
+#include "replay.h"
 #include "version.h"
 
 
@@ -125,6 +126,9 @@ static void apply_script(unsigned frame) {
     }
     board.in_p1 = (uint8_t)~p1;
     board.in_system = (uint8_t)~sys;
+    if (rec_mode != REC_IDLE && !rec_frame()) fprintf(stderr, "fin de la grabación: frame %u\n", frame);
+    if (rec_mode == REC_PLAYING && getenv("GNG_RECF") && rec_frames() == (unsigned)atoi(getenv("GNG_RECF")))
+        fprintf(stderr, "F %u de la grabación = frame %u\n", rec_frames(), frame);
 }
 
 /* --ciclos: registros y suma de la RAM en el momento del vblank (como el
@@ -243,11 +247,33 @@ int main(int argc, char **argv) {
             argc -= 3;
             break;
         }
+    /* --grabar FICHERO / --reproducir FICHERO (en cualquier sitio): partidas
+       grabadas como en el port con ventana */
+    const char *rec_path = NULL, *play_path = NULL;
+    for (int i = 1; i + 1 < argc; i++)
+        if (!strcmp(argv[i], "--grabar") || !strcmp(argv[i], "--reproducir")) {
+            if (argv[i][2] == 'g') rec_path = argv[i + 1]; else play_path = argv[i + 1];
+            for (int k = i; k + 2 <= argc; k++) argv[k] = argv[k + 2];
+            argc -= 2;
+            i--;
+        }
     /* --cargar FICHERO al final: parte de un estado guardado con F5 */
     if (argc >= 3 && strcmp(argv[argc - 2], "--cargar") == 0) {
         if (debug_load_state(argv[argc - 1])) return 1;
         fprintf(stderr, "estado cargado: frame %u\n", board.frame);
         argc -= 2;
+    }
+    if (play_path) {
+        char id[16];
+        if (rec_peek_version(play_path, id, sizeof id) || version_select(id) < 0 || play_start(play_path)) {
+            fprintf(stderr, "No puedo reproducir %s\n", play_path);
+            return 1;
+        }
+        fprintf(stderr, "reproduciendo %s (%s) desde el frame %u\n", play_path, id, board.frame);
+    }
+    if (rec_path) {
+        if (rec_start(rec_path)) { fprintf(stderr, "No puedo grabar en %s\n", rec_path); return 1; }
+        atexit(rec_stop);
     }
     /* --nivel N (1-7) puede ir al final: la partida empieza en ese nivel */
     if (argc >= 3 && strcmp(argv[argc - 2], "--nivel") == 0) {

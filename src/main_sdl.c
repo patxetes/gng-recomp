@@ -54,6 +54,10 @@
 #include "scores.h"
 #include "loading.h"
 #include "crt.h"
+#include "replay.h"
+#include "png.h"
+#include "platform.h"
+#include <time.h>
 
 #define FRAME_HZ 59.637
 
@@ -105,7 +109,106 @@ static void apply_dips(void) {
     board.dsw2 = cfg.dsw2;
 }
 
+/* ---- capturas y grabaciones ---- */
+
+/* carpeta/<prefijo>_AAAAMMDD_HHMMSS.<ext> (con _2, _3... si ya existe) */
+static const char *dated_path(const char *sub, const char *prefix, const char *ext) {
+    static char p[700], dir[600];
+    snprintf(dir, sizeof dir, "%s%c%s", config_dir(), PLAT_SEP, sub);
+    if (!plat_is_dir(dir)) plat_mkdir(dir);
+    time_t t = time(NULL);
+    struct tm *tm = localtime(&t);
+    char stamp[32];
+    strftime(stamp, sizeof stamp, "%Y%m%d_%H%M%S", tm);
+    snprintf(p, sizeof p, "%s%c%s_%s.%s", dir, PLAT_SEP, prefix, stamp, ext);
+    for (int k = 2; plat_file_exists(p) && k < 100; k++)
+        snprintf(p, sizeof p, "%s%c%s_%s_%d.%s", dir, PLAT_SEP, prefix, stamp, k, ext);
+    return p;
+}
+
+static int shot_req;            /* F12: captura al terminar este frame */
+
+static void save_shot(const uint32_t *px, int w) {
+    const char *p = dated_path("capturas", version_cur()->id, "png");
+    debug_message(tr(png_save(p, px, w, SCREEN_H) ? TXT_MSG_SHOT_FAIL : TXT_MSG_SHOT));
+    if (!plat_file_exists(p)) return;
+    printf("%s\n", p);
+}
+
+static int scores_blocked;      /* la partida viene de una grabación: no cuenta */
+
+static void rec_toggle(void) {
+    char m[128];
+    if (rec_mode == REC_RECORDING) {
+        unsigned s = (unsigned)(rec_frames() / 59.637);
+        rec_stop();
+        snprintf(m, sizeof m, tr(TXT_MSG_REC_SAVED), s / 60, s % 60);
+        debug_message(m);
+        return;
+    }
+    if (rec_mode == REC_PLAYING) play_stop();
+    const char *p = dated_path("grabaciones", version_cur()->id, "gnginp");
+    if (rec_start(p)) { debug_message(tr(TXT_MSG_REC_FAIL)); return; }
+    debug_message(tr(TXT_MSG_REC_ON));
+    printf("%s\n", p);
+}
+
+/* Lo que rompe la grabación (reiniciar, cargar estado, cambiar de versión)
+   la termina; también la reproducción */
+static void rec_interrupt(void) {
+    if (rec_mode == REC_RECORDING) { rec_stop(); debug_message(tr(TXT_MSG_REC_CUT)); }
+    else if (rec_mode == REC_PLAYING) { play_stop(); debug_message(tr(TXT_MSG_PLAY_STOP)); }
+}
+
+static void load_version(int idx);
+static int version_by_id(const char *id);
+
+static void play_file(const char *path) {
+    char id[16], m[128];
+    if (rec_mode != REC_IDLE) rec_interrupt();
+    if (rec_peek_version(path, id, sizeof id)) { debug_message(tr(TXT_MSG_REC_BAD)); return; }
+    if (strcmp(id, version_cur()->id)) {
+        int idx = -1;
+        for (int i = 0; i < gng_nversions; i++) if (!strcmp(gng_versions[i].id, id)) idx = i;
+        if (idx < 0) {          /* esa versión no está compilada */
+            snprintf(m, sizeof m, tr(TXT_MSG_REC_NO_VERSION), id);
+            debug_message(m);
+            return;
+        }
+        transfer_cancel();
+        load_version(idx);
+    }
+    scores_abort();
+    int r = play_start(path);
+    if (r) { debug_message(tr(r == -2 ? TXT_MSG_REC_OLD : TXT_MSG_REC_BAD)); return; }
+    scores_blocked = 1;
+    debug_message(tr(TXT_MSG_PLAY_ON));
+}
+
+/* la más reciente de la carpeta (los nombres llevan la fecha) */
+static char last_name[256];
+static void newest(const char *name, void *ctx) {
+    (void)ctx;
+    size_t n = strlen(name);
+    if (n > 7 && !strcmp(name + n - 7, ".gnginp")) {
+        const char *a = strchr(name, '_'), *b = strchr(last_name, '_');   /* comparar desde la fecha */
+        if (!last_name[0] || (a && b && strcmp(a, b) > 0)) snprintf(last_name, sizeof last_name, "%s", name);
+    }
+}
+
+static void play_toggle(void) {
+    if (rec_mode == REC_PLAYING) { play_stop(); debug_message(tr(TXT_MSG_PLAY_STOP)); return; }
+    char dir[600], p[900];
+    snprintf(dir, sizeof dir, "%s%cgrabaciones", config_dir(), PLAT_SEP);
+    last_name[0] = 0;
+    if (plat_is_dir(dir)) plat_list_dir(dir, newest, NULL);
+    if (!last_name[0]) { debug_message(tr(TXT_MSG_REC_NONE)); return; }
+    snprintf(p, sizeof p, "%s%c%s", dir, PLAT_SEP, last_name);
+    play_file(p);
+}
+
 static void reset_board(void) {
+    rec_interrupt();
     scores_abort();
     version_reset();
     apply_dips();
@@ -143,6 +246,7 @@ static void version_loaded(void) {
 }
 
 static void load_version(int idx) {
+    if (rec_mode == REC_RECORDING) rec_interrupt();     /* (al reproducir, la carga ella misma) */
     scores_abort();
     if (version_select(gng_versions[idx].id) < 0) { running = 0; return; }
     version_loaded();
@@ -217,6 +321,8 @@ static void menu_result(int r) {
     if (r & MENU_VIDEO)
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
     if (r & MENU_VSYNC) apply_vsync();
+    if (r & MENU_REC) rec_toggle();
+    if (r & MENU_PLAY) play_toggle();
     if (r & MENU_CLOSED) config_save();
     if (r & MENU_QUIT) running = 0;
 }
@@ -341,6 +447,8 @@ static void debug_action(int a) {
     int dr = version_cur()->hw == HW_DIAMRUN;
     if (!cfg.debug || (!version_is_gng() && !dr)) return;
     char m[128];
+    /* viendo una grabación, los trucos son los de la grabación */
+    if (rec_mode == REC_PLAYING && a != DA_PANEL && a != DA_SAVE && a != DA_LOAD) return;
     switch (a) {
     case DA_PANEL: dbg.panel = !dbg.panel; break;
     case DA_LIVES: toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES); break;
@@ -357,6 +465,7 @@ static void debug_action(int a) {
     case DA_DIAM_GIVE: if (dr) dbg.diamond_req = -1; break;
     case DA_SAVE: debug_save_state(state_path()); break;
     case DA_LOAD:
+        rec_interrupt();
         debug_load_state(state_path());
         apply_dips();
         if (!dr) scores_flag(SCORE_TRICKS);
@@ -407,6 +516,9 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     else if (sc == SDL_SCANCODE_F4) cfg.wide = !cfg.wide;
     else if (sc == SDL_SCANCODE_F3) reset_board();
     else if (sc == SDL_SCANCODE_M) cfg.mute = !cfg.mute;
+    else if (sc == SDL_SCANCODE_F12 || sc == SDL_SCANCODE_PRINTSCREEN) shot_req = 1;
+    else if (sc == SDL_SCANCODE_F9) rec_toggle();
+    else if (sc == SDL_SCANCODE_F10) play_toggle();
     else if (sc == SDL_SCANCODE_F11 || (sc == SDL_SCANCODE_RETURN && (k->keysym.mod & KMOD_ALT))) {
         cfg.fullscreen = !cfg.fullscreen;
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
@@ -506,7 +618,6 @@ static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int 
 }
 
 int main(int argc, char **argv) {
-    (void)argc; (void)argv;
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
@@ -550,6 +661,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     input_open_pads();
+    if (argc > 1) play_file(argv[1]);   /* gng FICHERO.gnginp: ver esa grabación */
     SDL_ShowCursor(SDL_DISABLE);        /* ver mouse_cursor */
 
     /* Audio: 48 kHz, 16 bits, estéreo (en modo MONO los dos canales son
@@ -640,15 +752,18 @@ int main(int argc, char **argv) {
             was_over = over;
         }
         if (!paused && !menu_visible && !quit_ask && transfer_busy()) {
+            if (rec_mode != REC_IDLE) rec_interrupt();
             transfer_frames();
         } else if (!paused && !menu_visible && !quit_ask)
           for (int runs = cfg.vsync ? vsync_frames_due(frame_ticks, freq) : 1; runs > 0; runs--) {
             wide_objects = cfg.wide && !cfg.wide_original;
             input_read();
+            if (!rec_frame()) debug_message(tr(TXT_MSG_PLAY_END));   /* la grabación ha terminado: sigue el jugador */
             board_frame();
             debug_after_frame();
             if (transfer_after_frame()) version_loaded();   /* cambio de versión normal */
-            scores_frame(cfg.fast_cpu, 0);     /* en silencio */
+            if (scores_blocked && rec_mode != REC_PLAYING && board.ram[RAM_MODE] != MODE_GAME) scores_blocked = 0;
+            if (!scores_blocked) scores_frame(cfg.fast_cpu, 0);     /* en silencio */
             video_render(fb_clean);
             loading_off();
             if (board.frame >= BOOT_FRAMES + 200 && boot_notice == 1) boot_notice = 2;   /* ya no */
@@ -662,6 +777,14 @@ int main(int argc, char **argv) {
         /* La imagen del juego + el panel encima (también en pausa) */
         memcpy(fb, fb_clean, sizeof fb);
         debug_draw(fb);
+        if (rec_mode != REC_IDLE) {
+            /* contador de la grabación: tiempo de juego y frame (el mismo
+               número al grabar y al reproducir, para decir dónde pasa algo) */
+            unsigned f = rec_frames(), s = (unsigned)(f / 59.637);
+            char tag[48];
+            snprintf(tag, sizeof tag, "%s %u:%02u  F %u", rec_mode == REC_RECORDING ? "REC" : "PLAY", s / 60, s % 60, f);
+            debug_draw_tag(fb, tag, rec_mode == REC_RECORDING ? 0xFF4040 : 0x60FF60);
+        }
         menu_draw(fb);
         if (quit_ask) draw_quit_ask(fb);
         int width = SCREEN_W;
@@ -680,10 +803,19 @@ int main(int argc, char **argv) {
                         row[WIDE_MARGIN + SCREEN_W + x] = (row[WIDE_MARGIN + SCREEN_W + x] >> 3) & 0x1F1F1F;
                     }
             }
+            if (shot_req) {         /* captura: sin panel, menú ni avisos */
+                static uint32_t shot[WIDE_W * SCREEN_H];
+                memcpy(shot, fb_wide, sizeof shot);
+                for (int y = 0; y < SCREEN_H; y++)
+                    memcpy(shot + y * WIDE_W + WIDE_MARGIN, fb_clean + y * SCREEN_W, SCREEN_W * sizeof(uint32_t));
+                save_shot(shot, WIDE_W);
+            }
             SDL_UpdateTexture(tex_wide, NULL, fb_wide, WIDE_W * sizeof(uint32_t));
         } else {
+            if (shot_req) save_shot(fb_clean, SCREEN_W);
             SDL_UpdateTexture(tex, NULL, fb, SCREEN_W * sizeof(uint32_t));
         }
+        shot_req = 0;
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         SDL_RenderClear(ren);
         SDL_Rect dst = fit_rect(ren, cfg.aspect43, width);
@@ -715,6 +847,7 @@ int main(int argc, char **argv) {
         }
     }
 
+    rec_stop();         /* la grabación en curso queda guardada */
     config_save();      /* F2, M, F11... también se recuerdan */
     if (audio) SDL_CloseAudioDevice(audio);
     input_close_pads();

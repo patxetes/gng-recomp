@@ -42,7 +42,30 @@ Teclas del port (fijas, no se pueden asignar a los jugadores):
 | Reiniciar la placa | F3 |
 | Formato: 4:3 / 16:9 | F4 |
 | Pantalla completa | F11 |
+| Captura de pantalla | F12 o Impr Pant |
+| Grabar la partida / parar | F9 |
+| Ver la última grabación / parar | F10 |
 | Salir | Esc (pregunta antes: Esc o Intro otra vez para salir) |
+
+Las **capturas** se guardan en PNG en la carpeta `capturas`, junto a la
+configuración (`~/.config/gng-recomp`, en Windows `%APPDATA%\gng-recomp`), a
+la resolución de la placa (256×224, o 342×224 en 16:9), sin el menú, el panel
+ni los filtros.
+
+Las **grabaciones** (también en SISTEMA > GRABAR y VER LA ÚLTIMA) guardan lo
+que entra en la placa en cada frame, no un vídeo: el port hace exactamente lo
+mismo que la placa, así que al volver a meter esas entradas sale la misma
+partida, píxel a píxel. Los ficheros (`.gnginp`, en la carpeta `grabaciones`)
+ocupan unos pocos KB por minuto y se pueden compartir; `gng fichero.gnginp`
+reproduce uno. Se puede empezar a grabar en cualquier momento, y los trucos
+que se usen quedan grabados. Reiniciar la placa, cargar un estado o cambiar de
+versión termina la grabación. Cuando acaba (o se para con F10) sigues jugando
+tú desde ese punto. Las partidas vistas desde una grabación no entran en la
+tabla de puntuaciones. Mientras se graba o se reproduce, un contador arriba a la
+derecha muestra el tiempo de juego y el número de frame (**F**) dentro de la
+grabación; es el mismo al grabar y al verla, así que «F 4980» (con P para
+pausar justo ahí) señala el momento exacto de un fallo. Una grabación solo se reproduce en la versión del port
+con la que se hizo.
 
 Con el menú abierto el juego se para. Flechas o cruceta para moverse, Enter o A
 para entrar o cambiar, Esc o B para volver, Tab, Start o el botón central para

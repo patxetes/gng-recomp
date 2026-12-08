@@ -48,9 +48,9 @@ endif
 ifdef CONSOLE
 SDL_LIBS   := $(filter-out -mwindows,$(SDL_LIBS)) -mconsole
 endif
-FRONT   := src/config.c src/menu.c src/input.c src/scores.c src/png.c src/loading.c src/crt.c src/main_sdl.c
+FRONT   := src/config.c src/menu.c src/input.c src/scores.c src/png.c src/png_write.c src/loading.c src/crt.c src/main_sdl.c
 
-COMMON  := src/runtime.c src/video.c src/sound.c src/z80.c src/ym2203.c src/debug.c src/version.c src/transfer.c src/lang.c src/platform.c
+COMMON  := src/runtime.c src/video.c src/sound.c src/z80.c src/ym2203.c src/debug.c src/version.c src/transfer.c src/lang.c src/platform.c src/replay.c
 
 all: build/gng$(EXE) build/gng_headless$(EXE)
 

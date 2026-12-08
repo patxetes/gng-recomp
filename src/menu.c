@@ -21,6 +21,7 @@
 #include "lang.h"
 #include "scores.h"
 #include "debug.h"
+#include "replay.h"
 
 int menu_visible;
 
@@ -109,7 +110,7 @@ static void dip_set(const dip_t *d, int i) {
 /* ---- Elementos del menú ---------------------------------------------- */
 
 enum { T_VERSION, T_CPU, T_LANG, T_CTRL_PLAYER, T_CTRL, T_CTRL_DEFAULT, T_SUB, T_DIP, T_DEBUG, T_VOLUME, T_MUTE, T_STEREO, T_HQ, T_FORMAT, T_ASPECT, T_SCAN, T_CRT, T_CURVE, T_FULL,
-       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC, T_PADDBG, T_PADDBG_DEFAULT, T_DIRECT };
+       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC, T_PADDBG, T_PADDBG_DEFAULT, T_DIRECT, T_REC, T_PLAY };
 /* T_PADDBG: botón del mando de una acción de depuración; 'page' = PD_* de input.h */
 enum { PD_PANEL_, PD_LIVES_, PD_TIME_, PD_GOD_, PD_WEAPON_, PD_DIAMOND_, PD_SAVE_, PD_LOAD_ };
 /* T_DBG: elemento de la página DEPURACIÓN; 'page' dice cuál */
@@ -147,6 +148,8 @@ static const item_t system_items[] = {
     { T_CPU, TXT_MENU_CPU, NULL, 0 },
     { T_LANG, TXT_MENU_LANGUAGE, NULL, 0 },
     { T_DIRECT, TXT_ITEM_DIRECT, NULL, 0 },
+    { T_REC, TXT_ITEM_REC, NULL, 0 },
+    { T_PLAY, TXT_ITEM_PLAY, NULL, 0 },
 };
 static const item_t game_items[] = {
     { T_DIP, TXT_DIP_LIVES, &DIP_LIVES, 0 },
@@ -309,7 +312,7 @@ void menu_open(void) {
 
 static int is_action(int t) {
     return t == T_SUB || t == T_FACTORY || t == T_RESET || t == T_QUIT || t == T_CTRL || t == T_CTRL_DEFAULT ||
-           t == T_PADDBG || t == T_PADDBG_DEFAULT;
+           t == T_PADDBG || t == T_PADDBG_DEFAULT || t == T_REC || t == T_PLAY;
 }
 
 void (*menu_debug_action)(int);
@@ -430,6 +433,8 @@ int menu_key(int key) {
         if (t == T_PADDBG_DEFAULT) return MENU_PADDBG_DEFAULT | MENU_CONTROLS;
         if (t == T_CTRL_DEFAULT) return MENU_CTRL_DEFAULT | MENU_CONTROLS;
         if (t == T_RESET) { menu_visible = 0; return MENU_RESET | MENU_CLOSED; }
+        if (t == T_REC) { menu_visible = 0; return MENU_REC | MENU_CLOSED; }
+        if (t == T_PLAY) { menu_visible = 0; return MENU_PLAY | MENU_CLOSED; }
         if (t == T_QUIT) return MENU_QUIT | MENU_CLOSED;
         return change(+1);
     case MK_FACTORY:            /* página PARTIDA: interruptores de fábrica */
@@ -528,6 +533,8 @@ static const char *value_text(const item_t *it, char *buf, size_t n) {
     case T_FULL: return yes_no(cfg.fullscreen);
     case T_VSYNC: return yes_no(cfg.vsync);
     case T_DIRECT: return yes_no(cfg.direct_start);
+    case T_REC: return yes_no(rec_mode == REC_RECORDING);
+    case T_PLAY: return "";
     case T_PADDBG: return menu_paddbg_text ? menu_paddbg_text(it->page) : "";
     case T_DBG:
         switch (it->page) {
@@ -579,6 +586,8 @@ static int help_id(const item_t *it) {
     case T_FULL: return TXT_H_FULL;
     case T_VSYNC: return TXT_H_VSYNC;
     case T_DIRECT: return cfg.direct_start ? TXT_H_DIRECT_ON : TXT_H_DIRECT_OFF;
+    case T_REC: return rec_mode == REC_RECORDING ? TXT_H_REC_ON : TXT_H_REC_OFF;
+    case T_PLAY: return rec_mode == REC_PLAYING ? TXT_H_PLAY_ON : TXT_H_PLAY;
     case T_PADDBG: return capturing ? TXT_H_PADDBG_CAPTURE : TXT_H_PADDBG;
     case T_PADDBG_DEFAULT: return TXT_H_PADDBG_DEFAULT;
     case T_DBG: {
