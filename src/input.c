@@ -223,10 +223,44 @@ static int pad_slot(SDL_JoystickID id) {
     return -1;
 }
 
+int input_pad_player(SDL_JoystickID id) { int p = pad_slot(id); return p < 0 ? 0 : p; }
+
 /* ---- moneda y empezar: pulsos ---- */
 
 typedef struct { int queued, phase; } pulse_t;
 static pulse_t coin_pulse[2], start_pulse[2];
+
+/* INICIO RÁPIDO: si no hay créditos, se mete la moneda y, cuando la placa
+   la cuenta, se pulsa EMPEZAR (solo Ghosts'n Goblins) */
+static int direct_req[2];       /* frames que quedan esperando los créditos */
+
+static unsigned credits(void) { return (unsigned)(board.ram[RAM_CREDITS] << 8 | board.ram[RAM_CREDITS + 1]); }
+
+static void start_request(int p) {
+    if (cfg.direct_start && version_is_gng() && board.ram[RAM_MODE] != MODE_GAME &&
+        credits() < (unsigned)(p + 1)) {
+        direct_req[p] = 181;           /* la primera moneda, al momento */
+        return;
+    }
+    start_pulse[p].queued++;
+}
+
+void input_direct_start(int p) {        /* A del mando en la demo */
+    if (cfg.direct_start && version_is_gng() && board.ram[RAM_MODE] != MODE_GAME && !direct_req[p])
+        start_request(p);
+}
+
+static void direct_step(void) {
+    for (int p = 0; p < 2; p++) {
+        if (!direct_req[p]) continue;
+        direct_req[p]--;
+        if (credits() >= (unsigned)(p + 1)) {
+            if (!start_pulse[p].queued && !coin_pulse[p].phase) { start_pulse[p].queued++; direct_req[p] = 0; }
+        } else if (!coin_pulse[p].queued && !coin_pulse[p].phase && direct_req[p] % 30 == 0) {
+            coin_pulse[p].queued++;     /* una moneda cada medio segundo hasta que cuente */
+        }
+    }
+}
 
 static int pulse_step(pulse_t *p, int on_frames) {
     if (p->phase == 0 && p->queued) { p->queued--; p->phase = on_frames + 3; }
@@ -258,7 +292,7 @@ int input_pad_event(const SDL_Event *e) {
     pad_held[p][k] = 0;
     if (!pad_combo[p]) {
         if (k == 0) coin_pulse[p].queued++;
-        else start_pulse[p].queued++;
+        else start_request(p);
     }
     if (!pad_held[p][0] && !pad_held[p][1]) pad_combo[p] = 0;
     return 1;
@@ -282,7 +316,7 @@ int input_press_event(const SDL_Event *e) {
             start = has_key(&binds[p][ACT_START], e->key.keysym.scancode);
         }
         if (coin) coin_pulse[p].queued++;
-        if (start) start_pulse[p].queued++;
+        if (start) start_request(p);
         hit |= coin | start;
     }
     return hit;
@@ -334,6 +368,7 @@ void input_block_held(void) {
 void input_read(void) {
     const Uint8 *k = SDL_GetKeyboardState(NULL);
     uint8_t p1 = player_bits(0, k), p2 = player_bits(1, k), sys = 0;
+    direct_step();
     held_block[0] &= p1;                /* lo soltado deja de estar bloqueado */
     held_block[1] &= p2;
     p1 &= (uint8_t)~held_block[0];
@@ -459,4 +494,100 @@ int input_capture(int p, int a, const SDL_Event *e) {
         return 1;
     }
     return 0;
+}
+
+/* ---- botones del mando para la depuración ---- */
+
+int paddbg[NUM_PADDBG];
+
+static const int paddbg_default[NUM_PADDBG] = {
+    -1, SDL_CONTROLLER_BUTTON_LEFTSHOULDER, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, PADDBG_LT,
+    PADDBG_RT, PADDBG_RT, -1, -1 };     /* arma (GnG) y diamante (Diamond Run) comparten RT */
+
+void input_paddbg_defaults(void) { memcpy(paddbg, paddbg_default, sizeof paddbg); }
+
+static const char *paddbg_name(int code) {
+    if (code == PADDBG_LT) return "lefttrigger";
+    if (code == PADDBG_RT) return "righttrigger";
+    if (code < 0) return "-";
+    const char *s = SDL_GameControllerGetStringForButton((SDL_GameControllerButton)code);
+    return s ? s : "-";
+}
+
+void input_paddbg_load(void) {
+    input_paddbg_defaults();
+    for (int a = 0; a < NUM_PADDBG; a++) {
+        const char *s = cfg.paddbg[a];
+        if (!s[0]) continue;
+        if (!strcmp(s, "-")) paddbg[a] = -1;
+        else if (!strcmp(s, "lefttrigger")) paddbg[a] = PADDBG_LT;
+        else if (!strcmp(s, "righttrigger")) paddbg[a] = PADDBG_RT;
+        else {
+            int bt = SDL_GameControllerGetButtonFromString(s);
+            if (bt != SDL_CONTROLLER_BUTTON_INVALID) paddbg[a] = bt;
+        }
+    }
+}
+
+void input_paddbg_save(void) {
+    for (int a = 0; a < NUM_PADDBG; a++)
+        snprintf(cfg.paddbg[a], sizeof cfg.paddbg[a], "%s", paddbg[a] == paddbg_default[a] ? "" : paddbg_name(paddbg[a]));
+}
+
+/* Las de un juego no estorban a las del otro (arma solo en GnG, diamante
+   solo en Diamond Run) */
+static int paddbg_same_game(int a, int b) {
+    return !((a == PD_WEAPON && b == PD_DIAMOND) || (a == PD_DIAMOND && b == PD_WEAPON));
+}
+
+int input_paddbg_find(int code) {
+    if (code < 0) return -1;
+    for (int a = 0; a < NUM_PADDBG; a++) {
+        if (paddbg[a] != code) continue;
+        if (a == PD_WEAPON && !version_is_gng()) continue;
+        if (a == PD_DIAMOND && version_cur()->hw != HW_DIAMRUN) continue;
+        return a;
+    }
+    return -1;
+}
+
+const char *input_paddbg_text(int a) {
+    int c = paddbg[a];
+    if (c == PADDBG_LT) return "LT";
+    if (c == PADDBG_RT) return "RT";
+    if (c < 0) return tr(TXT_NONE_BUTTON);
+    const char *s = short_button(c);
+    if (strcmp(s, "?")) return s;
+    static char buf[24];                /* otros (palas traseras...): el nombre de SDL */
+    snprintf(buf, sizeof buf, "%s", paddbg_name(c));
+    for (char *q = buf; *q; q++) *q = (char)toupper((unsigned char)*q);
+    return buf;
+}
+
+/* Captura: botón o gatillo nuevo; el mismo que ya tenía = ninguno.
+   Los botones del juego (disparar, saltar...) no valen: cancelan. Teclado: Supr o
+   Retroceso = ninguno, Esc = dejarlo como estaba. */
+int input_paddbg_capture(int a, const SDL_Event *e) {
+    int code = -2;
+    if (e->type == SDL_KEYDOWN && !e->key.repeat) {
+        SDL_Scancode sc = e->key.keysym.scancode;
+        if (sc == SDL_SCANCODE_ESCAPE) return 1;
+        if (sc == SDL_SCANCODE_DELETE || sc == SDL_SCANCODE_BACKSPACE) { paddbg[a] = -1; return 1; }
+        return 0;
+    }
+    if (e->type == SDL_CONTROLLERBUTTONDOWN) {
+        int bt = e->cbutton.button;
+        if (bt == SDL_CONTROLLER_BUTTON_GUIDE || bt == SDL_CONTROLLER_BUTTON_MISC1) return 0;
+        if (input_button_bound(bt) && paddbg[a] != bt) return 1;   /* uno del juego: cancelar */
+        code = bt;
+    } else if (e->type == SDL_CONTROLLERAXISMOTION && e->caxis.value > 16000) {
+        if (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT) code = PADDBG_LT;
+        else if (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) code = PADDBG_RT;
+    }
+    if (code == -2) return 0;
+    if (paddbg[a] == code) { paddbg[a] = -1; return 1; }
+    for (int b = 0; b < NUM_PADDBG; b++)                /* cada botón, una sola acción */
+        if (b != a && paddbg[b] == code && paddbg_same_game(a, b)) paddbg[b] = -1;
+    paddbg[a] = code;
+    return 1;
 }

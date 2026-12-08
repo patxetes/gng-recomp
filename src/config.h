@@ -30,6 +30,10 @@ typedef struct {
        interpreta input.c. 8 acciones: arriba abajo izquierda derecha disparar
        saltar empezar moneda */
     char controls[2][8][96];
+    /* botones del mando para la depuración ("" = por defecto, "-" = ninguno):
+       panel vidas tiempo dios arma diamante guardar cargar */
+    char paddbg[8][24];
+    int direct_start;       /* 1 = EMPEZAR (o A en la demo) mete la moneda si hace falta */
 } config_t;
 
 extern config_t cfg;
@@ -45,5 +49,6 @@ int config_save(void);
 const char *config_path(void);
 const char *config_dir(void);   /* carpeta de la configuración (para otros ficheros) */
 extern const char *const control_keys[8];   /* nombres de las acciones en el fichero */
+extern const char *const paddbg_keys[8];    /* nombres de las acciones de depuración */
 
 #endif

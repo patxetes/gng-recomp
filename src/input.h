@@ -50,4 +50,20 @@ const char *input_binding_text(int player, int act, char *buf, size_t n);
    terminado (asignado, borrado o cancelado), 0 si hay que seguir esperando */
 int  input_capture(int player, int act, const SDL_Event *e);
 
+/* INICIO RÁPIDO (cfg.direct_start): A del mando en la demo */
+void input_direct_start(int player);
+int  input_pad_player(SDL_JoystickID id);  /* jugador de ese mando (0 si no es de nadie) */
+
+/* Botones del mando para la depuración: un botón SDL, un gatillo o -1 */
+enum { PD_PANEL, PD_LIVES, PD_TIME, PD_GOD, PD_WEAPON, PD_DIAMOND, PD_SAVE, PD_LOAD, NUM_PADDBG };
+#define PADDBG_LT 100
+#define PADDBG_RT 101
+extern int paddbg[NUM_PADDBG];
+void input_paddbg_defaults(void);
+void input_paddbg_load(void);           /* de cfg.paddbg */
+void input_paddbg_save(void);           /* a cfg.paddbg */
+int  input_paddbg_find(int code);       /* acción de ese botón o gatillo en este juego, o -1 */
+const char *input_paddbg_text(int a);
+int  input_paddbg_capture(int a, const SDL_Event *e);   /* 1 = terminado */
+
 #endif

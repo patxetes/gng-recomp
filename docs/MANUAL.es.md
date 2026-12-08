@@ -55,7 +55,7 @@ así que pulsar Select+Start para abrir el menú no mete moneda.
 |---|---|
 | **VERSIÓN** | Elegir entre las versiones que hayas compilado. Ver [Cambiar de versión](#cambiar-de-versión) |
 | **PARTIDA** | Los DIP switches de la placa (vidas, dificultad, vida extra, tarifa, sonido en la demo, mueble, imagen girada, modo test) y la **DEPURACIÓN** (modo depuración). **R** (o el botón Y del mando) los deja como de fábrica |
-| **SISTEMA** | Lo que añade el port: **SONIDO**, **VÍDEO**, **CONTROLES**, **PROCESADOR** e **IDIOMA** |
+| **SISTEMA** | Lo que añade el port: **SONIDO**, **VÍDEO**, **CONTROLES**, **PROCESADOR**, **IDIOMA** e **INICIO RÁPIDO** (desactivado de serie: EMPEZAR, o A en la pantalla de la demo, mete la moneda si no hay créditos) |
 | **PUNTUACIONES** | Las 10 mejores de cada versión |
 | **REINICIAR LA PLACA** | Como apagar y encender la máquina |
 | **SALIR DEL JUEGO** | |
@@ -210,7 +210,10 @@ Con mando: **LB** vidas infinitas, **RB** parar el tiempo, **LT** modo dios y
 **RT** cambiar de arma (los botones asignados a una acción del juego no
 cuentan). El menú tiene además una página **DEPURACIÓN** (Select+Start) con todo
 esto, el nivel inicial y guardar / cargar estado, para hacerlo todo sin
-teclado.
+teclado. En **DEPURACIÓN > BOTONES DEL MANDO** cada acción (panel, vidas,
+tiempo, dios, arma, guardar, cargar) puede ir en cualquier botón o gatillo
+libre, también los traseros, o en ninguno: Intro y después el botón; el mismo
+otra vez la deja sin ninguno.
 
 Las puntuaciones de las partidas en las que se usen se marcan con **T**.
 

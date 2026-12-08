@@ -109,7 +109,9 @@ static void dip_set(const dip_t *d, int i) {
 /* ---- Elementos del menú ---------------------------------------------- */
 
 enum { T_VERSION, T_CPU, T_LANG, T_CTRL_PLAYER, T_CTRL, T_CTRL_DEFAULT, T_SUB, T_DIP, T_DEBUG, T_VOLUME, T_MUTE, T_STEREO, T_HQ, T_FORMAT, T_ASPECT, T_SCAN, T_CRT, T_CURVE, T_FULL,
-       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC };
+       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC, T_PADDBG, T_PADDBG_DEFAULT, T_DIRECT };
+/* T_PADDBG: botón del mando de una acción de depuración; 'page' = PD_* de input.h */
+enum { PD_PANEL_, PD_LIVES_, PD_TIME_, PD_GOD_, PD_WEAPON_, PD_DIAMOND_, PD_SAVE_, PD_LOAD_ };
 /* T_DBG: elemento de la página DEPURACIÓN; 'page' dice cuál */
 enum { DBG_LIVES, DBG_TIME, DBG_GOD, DBG_WEAPON, DBG_LEVEL, DBG_DIAMONDS, DBG_SAVE, DBG_LOAD };
 
@@ -144,6 +146,7 @@ static const item_t system_items[] = {
     { T_SUB, TXT_MENU_CONTROLS, NULL, 4 },
     { T_CPU, TXT_MENU_CPU, NULL, 0 },
     { T_LANG, TXT_MENU_LANGUAGE, NULL, 0 },
+    { T_DIRECT, TXT_ITEM_DIRECT, NULL, 0 },
 };
 static const item_t game_items[] = {
     { T_DIP, TXT_DIP_LIVES, &DIP_LIVES, 0 },
@@ -174,6 +177,19 @@ static const item_t debug_items[] = {
     { T_BLANK, 0, NULL, 0 },
     { T_DBG, TXT_DBG_SAVE, NULL, DBG_SAVE },
     { T_DBG, TXT_DBG_LOAD, NULL, DBG_LOAD },
+    { T_SUB, TXT_DBG_PAD_BUTTONS, NULL, 9 },
+};
+static const item_t paddbg_items[] = {
+    { T_PADDBG, TXT_DBG_PANEL, NULL, PD_PANEL_ },
+    { T_PADDBG, TXT_DBG_LIVES, NULL, PD_LIVES_ },
+    { T_PADDBG, TXT_DBG_TIME, NULL, PD_TIME_ },
+    { T_PADDBG, TXT_MSG_GOD, NULL, PD_GOD_ },
+    { T_PADDBG, TXT_DBG_WEAPON, NULL, PD_WEAPON_ },
+    { T_PADDBG, TXT_DBG_DIAMONDS, NULL, PD_DIAMOND_ },
+    { T_PADDBG, TXT_DBG_SAVE, NULL, PD_SAVE_ },
+    { T_PADDBG, TXT_DBG_LOAD, NULL, PD_LOAD_ },
+    { T_BLANK, 0, NULL, 0 },
+    { T_PADDBG_DEFAULT, TXT_CTRL_DEFAULT, NULL, 0 },
 };
 static const item_t sound_items[] = {
     { T_VOLUME, TXT_ITEM_VOLUME, NULL, 0 },
@@ -218,30 +234,38 @@ static const page_t pages[] = {
     { TXT_MENU_SYSTEM, system_items, N(system_items) },
     { TXT_MENU_GAME, dr_game_items, N(dr_game_items) },
     { TXT_ITEM_DEBUG, debug_items, N(debug_items) },
+    { TXT_DBG_PAD_BUTTONS, paddbg_items, N(paddbg_items) },
 };
 #define PAGE_GAME   1
 #define PAGE_SCORES 5
 #define PAGE_DR_GAME 7
 #define PAGE_DEBUG 8
+#define PAGE_PADDBG 9
 #define IS_GAME_PAGE(p) ((p) == PAGE_GAME || (p) == PAGE_DR_GAME)
 #define NPAGES N(pages)
 /* A dónde vuelve Esc desde cada página */
-static const int parent[] = { 0, 0, 6, 6, 6, 0, 0, 0, 0 };
+static const int parent[] = { 0, 0, 6, 6, 6, 0, 0, 0, 0, PAGE_DEBUG };
 
 static int page;                    /* 0 = menú principal */
-static int sel_of[9] = { 1 };       /* elemento elegido en cada página */
+static int sel_of[10] = { 1 };       /* elemento elegido en cada página */
 static int ctrl_player;             /* página de controles: jugador 0/1 */
 static int capturing;               /* esperando una tecla o botón */
 static int score_filter = -2;       /* -1 todas; si no, índice de versión (-2: la actual) */
 
 const char *(*menu_binding_text)(int, int, char *, size_t);
 int menu_capturing(int *player, int *act) {
-    if (!capturing) return 0;
+    if (!capturing || page == PAGE_PADDBG) return 0;
     *player = ctrl_player;
     *act = pages[page].items[sel_of[page]].page;
     return 1;
 }
 void menu_capture_done(void) { capturing = 0; }
+int menu_paddbg_capturing(int *a) {
+    if (!capturing || page != PAGE_PADDBG) return 0;
+    *a = pages[page].items[sel_of[page]].page;
+    return 1;
+}
+const char *(*menu_paddbg_text)(int);
 int menu_ctrl_player(void) { return ctrl_player; }
 static int pending = -1;            /* versión elegida con las flechas, sin cargar aún */
 
@@ -259,6 +283,8 @@ static int available(const item_t *it) {
     if (it->type == T_SUB && it->page == PAGE_DEBUG && !cfg.debug) return 0;
     if (it->type == T_DBG && it->page == DBG_WEAPON && !version_is_gng()) return 0;
     if (it->type == T_DBG && it->page == DBG_DIAMONDS && version_cur()->hw != HW_DIAMRUN) return 0;
+    if (it->type == T_PADDBG && it->page == PD_WEAPON_ && !version_is_gng()) return 0;
+    if (it->type == T_PADDBG && it->page == PD_DIAMOND_ && version_cur()->hw != HW_DIAMRUN) return 0;
     return it->dip != &DIP_INVINCIBLE || version_cur()->invincible;
 }
 
@@ -282,7 +308,8 @@ void menu_open(void) {
 }
 
 static int is_action(int t) {
-    return t == T_SUB || t == T_FACTORY || t == T_RESET || t == T_QUIT || t == T_CTRL || t == T_CTRL_DEFAULT;
+    return t == T_SUB || t == T_FACTORY || t == T_RESET || t == T_QUIT || t == T_CTRL || t == T_CTRL_DEFAULT ||
+           t == T_PADDBG || t == T_PADDBG_DEFAULT;
 }
 
 void (*menu_debug_action)(int);
@@ -329,6 +356,7 @@ static int change(int dir) {
     case T_FULL: cfg.fullscreen = !cfg.fullscreen; return MENU_VIDEO;
     case T_DBG: return debug_change(it->page, dir);
     case T_VSYNC: cfg.vsync = !cfg.vsync; return MENU_VSYNC;
+    case T_DIRECT: cfg.direct_start = !cfg.direct_start; return 0;
     }
     return 0;
 }
@@ -398,7 +426,8 @@ int menu_key(int key) {
         if (t == T_CPU) { cfg.fast_cpu = !cfg.fast_cpu; return MENU_CPU; }
         if (t == T_LANG) return next_language(1);
         if (t == T_CTRL_PLAYER) { ctrl_player ^= 1; return 0; }
-        if (t == T_CTRL) { capturing = 1; return 0; }
+        if (t == T_CTRL || t == T_PADDBG) { capturing = 1; return 0; }
+        if (t == T_PADDBG_DEFAULT) return MENU_PADDBG_DEFAULT | MENU_CONTROLS;
         if (t == T_CTRL_DEFAULT) return MENU_CTRL_DEFAULT | MENU_CONTROLS;
         if (t == T_RESET) { menu_visible = 0; return MENU_RESET | MENU_CLOSED; }
         if (t == T_QUIT) return MENU_QUIT | MENU_CLOSED;
@@ -498,6 +527,8 @@ static const char *value_text(const item_t *it, char *buf, size_t n) {
                             cfg.crt_curve == 2 ? TXT_CURVE_MID : TXT_CURVE_HIGH);
     case T_FULL: return yes_no(cfg.fullscreen);
     case T_VSYNC: return yes_no(cfg.vsync);
+    case T_DIRECT: return yes_no(cfg.direct_start);
+    case T_PADDBG: return menu_paddbg_text ? menu_paddbg_text(it->page) : "";
     case T_DBG:
         switch (it->page) {
         case DBG_LIVES: return yes_no(dbg.inf_lives);
@@ -534,7 +565,8 @@ static int help_id(const item_t *it) {
         return transfer_pending() >= 0 ? TXT_H_VER_CANCEL : TXT_NONE;
     case T_SUB: return (it->page == 1 || it->page == 7) ? TXT_H_SUB_GAME : it->page == 2 ? TXT_H_SUB_SOUND :
                        it->page == 3 ? TXT_H_SUB_VIDEO : it->page == 4 ? TXT_H_SUB_CONTROLS :
-                       it->page == 6 ? TXT_H_SUB_SYSTEM : it->page == 8 ? TXT_H_SUB_DEBUG : TXT_H_SUB_SCORES;
+                       it->page == 6 ? TXT_H_SUB_SYSTEM : it->page == 8 ? TXT_H_SUB_DEBUG :
+                       it->page == PAGE_PADDBG ? TXT_H_SUB_PADDBG : TXT_H_SUB_SCORES;
     case T_VOLUME: return TXT_H_VOLUME;
     case T_MUTE: return TXT_H_MUTE;
     case T_STEREO: return cfg.stereo == 0 ? TXT_H_STEREO_MONO : cfg.stereo == 1 ? TXT_H_STEREO_ON : TXT_H_STEREO_WIDE;
@@ -546,6 +578,9 @@ static int help_id(const item_t *it) {
     case T_CURVE: return TXT_H_CURVE;
     case T_FULL: return TXT_H_FULL;
     case T_VSYNC: return TXT_H_VSYNC;
+    case T_DIRECT: return cfg.direct_start ? TXT_H_DIRECT_ON : TXT_H_DIRECT_OFF;
+    case T_PADDBG: return capturing ? TXT_H_PADDBG_CAPTURE : TXT_H_PADDBG;
+    case T_PADDBG_DEFAULT: return TXT_H_PADDBG_DEFAULT;
     case T_DBG: {
         static const int h[] = { TXT_H_DBG_LIVES, TXT_H_DBG_TIME, TXT_H_DBG_GOD, TXT_H_DBG_WEAPON,
                                  TXT_H_DBG_LEVEL, TXT_H_DBG_DIAMONDS, TXT_H_DBG_SAVE, TXT_H_DBG_LOAD };
@@ -567,6 +602,13 @@ static const char *help_text(const item_t *it) {
     int id = help_id(it);
     /* versión sin cambios: su descripción */
     if (id == TXT_NONE && it->type == T_VERSION) return tr_version_desc(pending);
+    /* DEPURACIÓN: la tecla y el botón del mando que tenga asignado */
+    static const int pd[] = { PD_LIVES_, PD_TIME_, PD_GOD_, PD_WEAPON_, -1, PD_DIAMOND_, -1, -1 };
+    if (it->type == T_DBG && pd[it->page] >= 0 && menu_paddbg_text) {
+        static char s[96];
+        snprintf(s, sizeof s, tr(id), menu_paddbg_text(pd[it->page]));
+        return s;
+    }
     return tr(id);
 }
 
@@ -598,6 +640,7 @@ void menu_draw(uint32_t *fb) {
             if (it->page == DBG_TIME) lab = TXT_DBG_ENERGY;
             if (it->page == DBG_LEVEL) lab = TXT_DBG_SCENE;
         }
+        if (it->type == T_PADDBG && it->page == PD_TIME_ && version_cur()->hw == HW_DIAMRUN) lab = TXT_DBG_ENERGY;
         const char *label = tr(lab);
         if (page == 0 && it->type == T_VERSION) {
             char s[64];
@@ -625,10 +668,10 @@ void menu_draw(uint32_t *fb) {
             }
         } else {
             video_text(fb, 2, row, label, C_LABEL);
-            const char *v = value_text(it, buf, sizeof buf);
+            const char *v = on && capturing ? "?" : value_text(it, buf, sizeof buf);
             /* en DEPURACIÓN los valores son cortos (SÍ/NO, arma, número): más
                sitio para las etiquetas, que así no hay que abreviar */
-            int vx = page == PAGE_DEBUG ? 22 : 16;
+            int vx = page == PAGE_DEBUG || page == PAGE_PADDBG ? 22 : 16;
             video_text(fb, vx, row, v, on ? C_VALUE : C_DIM);
             if (on) {
                 video_text(fb, vx - 1, row, "<", C_TITLE);

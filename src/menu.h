@@ -24,6 +24,7 @@ enum {
     MENU_CONTROLS  = 512,   /* controles cambiados: guardarlos */
     MENU_CTRL_DEFAULT = 1024, /* controles por defecto para menu_ctrl_player() */
     MENU_VSYNC     = 2048,  /* aplicar el VSync */
+    MENU_PADDBG_DEFAULT = 4096, /* botones de depuración del mando por defecto */
 };
 
 extern int menu_visible;
@@ -42,6 +43,8 @@ enum { DA_PANEL, DA_LIVES, DA_TIME, DA_GOD, DA_WEAPON, DA_LEVEL_UP, DA_LEVEL_DOW
 extern void (*menu_debug_action)(int action);
 int menu_capturing(int *player, int *act);   /* 1 si espera una tecla o botón */
 void menu_capture_done(void);
+int menu_paddbg_capturing(int *action);     /* 1 si espera el botón de una acción de depuración */
+extern const char *(*menu_paddbg_text)(int action);
 int menu_ctrl_player(void);
 
 #endif

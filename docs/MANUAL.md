@@ -55,7 +55,7 @@ released, so pressing Select+Start to open the menu inserts no coin.
 |---|---|
 | **VERSION** | Choose among the versions you built. See [Changing version](#changing-version) |
 | **GAME** | The board's DIP switches (lives, difficulty, extra life, coinage, demo sound, cabinet, flip screen, test mode) and **DEBUG MODE**. **R** (or the gamepad's Y button) restores the factory settings |
-| **SYSTEM** | What the port adds: **SOUND**, **VIDEO**, **CONTROLS**, **PROCESSOR** and **LANGUAGE** |
+| **SYSTEM** | What the port adds: **SOUND**, **VIDEO**, **CONTROLS**, **PROCESSOR**, **LANGUAGE** and **QUICK START** (off by default: Start, or A on the demo screen, inserts the coin itself when there are no credits) |
 | **HIGH SCORES** | The top 10 of each version |
 | **RESET THE BOARD** | Like switching the machine off and on |
 | **QUIT THE GAME** | |
@@ -210,7 +210,10 @@ With a gamepad: **LB** infinite lives, **RB** freeze the timer, **LT** god mode
 and **RT** change weapon (buttons assigned to a game action do not count). The
 menu also gets a **DEBUG** page (Select+Start) with all of these, plus the
 starting level and save / load state, so everything can be done without a
-keyboard.
+keyboard. In **DEBUG > CONTROLLER BUTTONS** each action (panel, lives, time,
+god mode, weapon, save, load) can go on any free button or trigger, back
+buttons included, or on none: press Enter and then the button; the same one
+again leaves it with none.
 
 Scores from games where any of these were used are marked **T**.
 

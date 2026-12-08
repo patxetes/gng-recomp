@@ -32,6 +32,8 @@ void config_defaults(config_t *c) {
     c->hq_sound = 1;
     snprintf(c->version, sizeof c->version, "gngb");
     memset(c->controls, 0, sizeof c->controls);
+    memset(c->paddbg, 0, sizeof c->paddbg);
+    c->direct_start = 0;
 }
 
 static char path[512];
@@ -43,6 +45,9 @@ const char *config_path(void) {
 
 const char *const control_keys[8] = {
     "arriba", "abajo", "izquierda", "derecha", "disparar", "saltar", "empezar", "moneda" };
+
+const char *const paddbg_keys[8] = {
+    "panel", "vidas", "tiempo", "dios", "arma", "diamante", "guardar", "cargar" };
 
 const char *config_dir(void) { return plat_config_dir(); }
 
@@ -78,6 +83,12 @@ int config_load(void) {
         else if (!strcmp(key, "curvatura_crt")) old_curve = v != 0;
         else if (!strcmp(key, "pantalla_completa")) cfg.fullscreen = v != 0;
         else if (!strcmp(key, "vsync")) cfg.vsync = v != 0;
+        else if (!strcmp(key, "inicio_rapido")) cfg.direct_start = v != 0;
+        else if (!strncmp(key, "mando_depuracion_", 17)) {
+            for (int a = 0; a < 8; a++)
+                if (!strcmp(key + 17, paddbg_keys[a]))
+                    sscanf(eq + 1, " %23[a-z0-9_-]", cfg.paddbg[a]);
+        }
         else if (!strcmp(key, "depuracion")) cfg.debug = v != 0;
         else if (!strcmp(key, "procesador_rapido")) cfg.fast_cpu = v != 0;
         else if (!strcmp(key, "estereo")) cfg.stereo = clamp((int)v, 0, 2);
@@ -137,6 +148,11 @@ int config_save(void) {
     fprintf(f, "curvatura = %d   # 0 no, 1 baja, 2 media, 3 alta\n", cfg.crt_curve);
     fprintf(f, "pantalla_completa = %d\n", cfg.fullscreen);
     fprintf(f, "vsync = %d\n", cfg.vsync);
+    fprintf(f, "# 1 = EMPEZAR (o A en la demo) mete la moneda si no hay créditos\n");
+    fprintf(f, "inicio_rapido = %d\n", cfg.direct_start);
+    fprintf(f, "# botones del mando para la depuración: botón SDL, lefttrigger, righttrigger o -\n");
+    for (int a = 0; a < 8; a++)
+        if (cfg.paddbg[a][0]) fprintf(f, "mando_depuracion_%s = %s\n", paddbg_keys[a], cfg.paddbg[a]);
     fprintf(f, "# 1 = teclas de depuración y trucos (F1, L, T, G, W, +/-, F5/F7)\n");
     fprintf(f, "depuracion = %d\n", cfg.debug);
     fclose(f);

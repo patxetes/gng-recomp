@@ -211,7 +211,8 @@ static void menu_result(int r) {
         else reset_board();
     }
     if (r & MENU_CTRL_DEFAULT) input_reset_player(menu_ctrl_player());
-    if (r & MENU_CONTROLS) input_save();
+    if (r & MENU_PADDBG_DEFAULT) input_paddbg_defaults();
+    if (r & MENU_CONTROLS) { input_save(); input_paddbg_save(); }
     if ((r & MENU_DEBUG) && !cfg.debug) debug_off();
     if (r & MENU_VIDEO)
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
@@ -373,20 +374,22 @@ static void debug_action(int a) {
 /* Gatillos del mando en depuración: LB vidas, RB tiempo (energía), LT modo
    dios, RT arma (en Diamond Run, coger un diamante). Los botones que el
    jugador tenga asignados a una acción del juego no cuentan. */
+/* Botones y gatillos del mando: los de la página BOTONES DEL MANDO */
+static void pad_debug_code(int code) {
+    static const int da[NUM_PADDBG] = { DA_PANEL, DA_LIVES, DA_TIME, DA_GOD, DA_WEAPON, DA_DIAM_TAKE, DA_SAVE, DA_LOAD };
+    int a = input_paddbg_find(code);
+    if (a >= 0) debug_action(da[a]);
+}
 static void pad_debug_button(int button) {
     if (input_button_bound(button)) return;
-    if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) debug_action(DA_LIVES);
-    if (button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) debug_action(DA_TIME);
+    pad_debug_code(button);
 }
 static void pad_debug_axis(const SDL_ControllerAxisEvent *e) {
     static int held[2];                 /* LT, RT: cuenta al pasar de la mitad */
     int k = e->axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ? 0 : e->axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? 1 : -1;
     if (k < 0) return;
     int on = e->value > 16000;
-    if (on && !held[k]) {
-        if (k == 0) debug_action(DA_GOD);
-        else debug_action(version_cur()->hw == HW_DIAMRUN ? DA_DIAM_TAKE : DA_WEAPON);
-    }
+    if (on && !held[k]) pad_debug_code(k ? PADDBG_RT : PADDBG_LT);
     held[k] = on;
 }
 
@@ -520,6 +523,8 @@ int main(int argc, char **argv) {
     putchar('\n');
     input_load();
     input_save();               /* para que el fichero muestre los controles en uso */
+    input_paddbg_load();
+    menu_paddbg_text = input_paddbg_text;
     menu_binding_text = input_binding_text;
     menu_debug_action = debug_action;
     scores_init(config_dir());
@@ -582,7 +587,10 @@ int main(int argc, char **argv) {
             else if (input_device_event(&e)) {}
             else if (e.type == SDL_CONTROLLERBUTTONUP) input_pad_event(&e);     /* moneda/empezar al soltar */
             else if (e.type == SDL_CONTROLLERAXISMOTION) {
-                if (!menu_visible && !quit_ask) pad_debug_axis(&e.caxis);
+                if (menu_visible && menu_paddbg_capturing(&ca)) {      /* gatillo para la depuración */
+                    if (input_paddbg_capture(ca, &e)) { menu_capture_done(); input_paddbg_save(); }
+                }
+                else if (!menu_visible && !quit_ask) pad_debug_axis(&e.caxis);
             }
             else if (quit_ask && e.type == SDL_KEYDOWN && !e.key.repeat) {
                 SDL_Scancode s = e.key.keysym.scancode;
@@ -592,6 +600,11 @@ int main(int argc, char **argv) {
             else if (quit_ask && e.type == SDL_CONTROLLERBUTTONDOWN) {
                 if (e.cbutton.button == SDL_CONTROLLER_BUTTON_A) running = 0;   /* A = sí; otro = no */
                 quit_ask = 0;
+            }
+            else if (menu_visible && menu_paddbg_capturing(&ca) &&
+                     (e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN)) {
+                /* botón del mando para una acción de depuración */
+                if (input_paddbg_capture(ca, &e)) { menu_capture_done(); input_paddbg_save(); }
             }
             else if (menu_visible && menu_capturing(&cp, &ca) &&
                      (e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN)) {
@@ -609,7 +622,10 @@ int main(int argc, char **argv) {
                 if (r == 2) menu_open();            /* Select+Start */
                 else if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE ||
                          e.cbutton.button == SDL_CONTROLLER_BUTTON_MISC1) { input_pad_forget(); menu_open(); }
-                else if (!r) pad_debug_button(e.cbutton.button);
+                else if (!r) {
+                    if (e.cbutton.button == SDL_CONTROLLER_BUTTON_A) input_direct_start(input_pad_player(e.cbutton.which));
+                    pad_debug_button(e.cbutton.button);
+                }
             }
             else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
                 if (!input_press_event(&e)) handle_key(&e.key, &paused);
