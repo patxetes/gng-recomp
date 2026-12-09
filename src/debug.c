@@ -33,6 +33,7 @@ const char *debug_weapon_name(int w) {
    cuando Arthur es invulnerable tras un golpe, pero sin el parpadeo. */
 int wide_objects;       /* 16:9: objetos visibles también en los márgenes */
 
+
 int gng_hook(int id) {
     if (id >= 4 && id <= 6) return dbg.god && version_cur()->hw == HW_DIAMRUN;   /* Diamond Run */
     if (!version_is_gng()) return 0;
@@ -42,10 +43,14 @@ int gng_hook(int id) {
         return dbg.god;
     case 3:     /* ¿objeto visible? (8e41: cmpd 2,y con D = X + ancla - cámara) */
         if (wide_objects) {
-            /* El juego solo pone en la lista de sprites lo que cae dentro de
-               la pantalla (más un poco). En 16:9 se le dice que
-               también es visible lo que está hasta WIDE_MARGIN píxeles más
-               allá de cada borde, para que se vea llegar. */
+            /* En 16:9 se le dice al juego que también es visible lo que está
+               hasta WIDE_MARGIN píxeles más allá de cada borde, para que se
+               vea llegar. Esa marca la usan también los choques y la lógica de
+               varios enemigos, así que la partida puede ir algo distinta que
+               en la placa (el manual lo avisa). Solo dibujarlos, sin que el
+               juego los dé por visibles, se probó en 2026.12.08-5: el juego no
+               anima ni mueve lo que está fuera de pantalla, y en los márgenes
+               se veían figuras quietas y parpadeando. */
             uint16_t d = (uint16_t)(c.a << 8 | c.b);
             uint16_t w = (uint16_t)(RD8(c.y + 2) << 8 | RD8((uint16_t)(c.y + 3)));
             if ((d > w && d <= w + WIDE_MARGIN) || ((int16_t)d >= -WIDE_MARGIN && (int16_t)d < 0)) {
@@ -369,10 +374,13 @@ void debug_draw(uint32_t *fb) {
 }
 
 /* Indicador pequeño arriba a la derecha (REC / PLAY) */
-void debug_draw_tag(uint32_t *fb, const char *s, uint32_t rgb) {
-    int w = text_w(s), x = SCREEN_W - w - 5, y = 4;
-    box(fb, x - 3, y - 3, w + 6, 11);
-    text(fb, x, y, s, rgb);
+void debug_draw_tag(uint32_t *fb, const char *s, uint32_t rgb, const char *s2) {
+    int w = text_w(s), w2 = s2 ? text_w(s2) : 0, y = 4;
+    if (w2 > w) w = w2;
+    int x = SCREEN_W - w - 5;
+    box(fb, x - 3, y - 3, w + 6, s2 ? 18 : 11);
+    text(fb, SCREEN_W - 5 - text_w(s), y, s, rgb);
+    if (s2) text(fb, SCREEN_W - 5 - w2, y + 7, s2, 0xFFFFFF);      /* debajo, a la derecha */
 }
 
 /* ---- guardar / cargar estado ---- */

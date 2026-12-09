@@ -108,7 +108,7 @@ make
 |---|---|---|
 | 1 | `HOOK_GOD_ENEMY` | God mode: skip the Arthur–enemy collision routine |
 | 2 | `HOOK_GOD_SHOT` | God mode: skip the Arthur–enemy shot collision routine |
-| 3 | `HOOK_WIDE_VISIBLE` | 16:9: treat objects up to 43 px beyond each edge as visible (routine 8e41) |
+| 3 | `HOOK_WIDE_VISIBLE` | 16:9: treat objects up to 43 px beyond each edge as visible (routine 8e41). That flag is also used by collisions and enemy logic, so this mode can play slightly differently from the board. Drawing them without telling the game was tried in 2026.12.08-5: the game does not animate or move what is off screen, so they looked frozen and flickering |
 
 ## The runtime
 
@@ -217,6 +217,9 @@ cycle counts.
 |---|---|
 | `--ramframes A B file` | Dump the RAM between two frames (compare with MAME) |
 | `--anchoppm A B dir [script]` | Save the 16:9 image (PPM) of each frame between A and B |
+| (player) | While playing, `src/replay.c` keeps a full snapshot every `PLAY_KEY` (60) frames; `play_seek` goes to any frame, rebuilding a 60-frame stretch from its snapshot to step backwards. Seeking gives the same RAM as playing straight through |
+| (info block and export) | `GNGINP02` recordings carry, after the 56-byte header, a 512-byte `key=value` text block (date, filters at the start and, when it ends, `frames`, `trucos`, `procesador_rapido`, `nivel_max`, `puntos`); `GNGINP01` files, without it, are still read. `src/export.c` (no SDL) exports in two passes: first the sound to a temporary WAV, then raw frames to ffmpeg through a pipe (`libx264 -preset veryfast -crf 22`, AAC; `GNG_X264` replaces the video options, e.g. `GNG_X264="-c:v libx264 -preset slow -crf 20"`); without ffmpeg, PNG + WAV |
+| `--exportar RECORDING OUTPUT [--sin-filtros]` | Export to video without a window. Without an info block the filters come from `GNG_EXPORT_LOOK="16:9,aspect43,scanlines,crt,curve"`; `GNG_REC_META` sets the info block of test recordings |
 | `--grabar FILE` / `--reproducir FILE` | Record the run to a `.gnginp` file / play one back (any mode; frames keep the recording's numbering). With `GNG_RECF=N`, prints which board frame is the recording's frame N (the **F** counter on screen) |
 | `--film frames step dir` | Save frames for `tools/film.py` |
 | `--wav frames file` | Record the audio (`--salida 1` stereo, `--hq` high quality) |

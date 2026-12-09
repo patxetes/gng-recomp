@@ -124,6 +124,7 @@ static int row_adj;             /* corrección de fila del mapa (ver map_check) 
 static int map_fresh;            /* el mapa ha cuadrado en ESTE frame (no solo «aguantando») */
 static int wide_n, wide_bad;     /* última comprobación (para investigar: video_wide_stats) */
 static int map_trusted;          /* el mapa de la ROM coincide con la pantalla */
+static int hold;                 /* frames que se aguanta map_trusted si falla */
 static int floor_div16(int v) { return v >= 0 ? v / 16 : -((15 - v) / 16); }
 
 void video_wide_track(void) {
@@ -145,7 +146,6 @@ void video_wide_track(void) {
        pantallas fijas, como la del mapa al reaparecer, quedan con bandas).
        Si falla un momento suelto (cambio de bloque) se aguantan 8 frames,
        para que los márgenes no parpadeen. */
-    static int hold;
     map_fresh = game && board.ram[0x71] == 1 && map_check();
     if (map_fresh) hold = 8;
     else if (hold > 0 && game) hold--;
@@ -636,5 +636,34 @@ void video_text(uint32_t *fb, int col, int row, const char *s, uint32_t rgb) {
         for (int r = 0; r < 2; r++)
             for (int x = 0; x < 8; x++)
                 if (mark_px[mark][r][x] == '#') put_px(fb, x0 + x, ytop + r, rgb);
+    }
+}
+
+/* Lo que recuerda el 16:9 de un frame a otro (scroll acumulado, columnas,
+   caché de tiles...). El reproductor de grabaciones lo guarda con cada foto
+   de la placa: si no, al rebobinar los márgenes salían mal (este código da por
+   hecho que el juego va hacia delante). */
+#define WS(x) { &(x), sizeof(x) }
+static const struct { void *p; size_t n; } wide_vars[] = {
+    WS(world_x), WS(last_sx), WS(col_world), WS(wide_ok), WS(level_x0), WS(level_x1),
+    WS(row_adj), WS(map_fresh), WS(wide_n), WS(wide_bad), WS(map_trusted), WS(hold),
+    WS(map_ax), WS(dcache), WS(n_anim), WS(anim_from), WS(anim_to), WS(bg_cols_written),
+};
+
+size_t video_wide_state_size(void) {
+    size_t n = 0;
+    for (size_t i = 0; i < sizeof wide_vars / sizeof wide_vars[0]; i++) n += wide_vars[i].n;
+    return n;
+}
+void video_wide_state_save(uint8_t *p) {
+    for (size_t i = 0; i < sizeof wide_vars / sizeof wide_vars[0]; i++) {
+        memcpy(p, wide_vars[i].p, wide_vars[i].n);
+        p += wide_vars[i].n;
+    }
+}
+void video_wide_state_load(const uint8_t *p) {
+    for (size_t i = 0; i < sizeof wide_vars / sizeof wide_vars[0]; i++) {
+        memcpy(wide_vars[i].p, p, wide_vars[i].n);
+        p += wide_vars[i].n;
     }
 }

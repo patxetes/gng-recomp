@@ -56,8 +56,11 @@
 #include "crt.h"
 #include "replay.h"
 #include "png.h"
+#include "export.h"
 #include "platform.h"
 #include <time.h>
+#include <sys/stat.h>
+#include <ctype.h>
 
 #define FRAME_HZ 59.637
 
@@ -148,7 +151,15 @@ static void rec_toggle(void) {
     }
     if (rec_mode == REC_PLAYING) play_stop();
     const char *p = dated_path("grabaciones", version_cur()->id, "gnginp");
-    if (rec_start(p)) { debug_message(tr(TXT_MSG_REC_FAIL)); return; }
+    /* ficha: fecha y filtros de ahora (para exportar «como se jugó") */
+    char meta[400], fecha[32];
+    time_t t = time(NULL);
+    strftime(fecha, sizeof fecha, "%Y-%m-%d %H:%M", localtime(&t));
+    snprintf(meta, sizeof meta,
+             "fecha=%s\nformato=%s\nmargenes_placa=%d\naspecto=%s\nscanlines=%d\ncrt=%d\ncurvatura=%d\n",
+             fecha, cfg.wide ? "16:9" : "4:3", cfg.wide_original, cfg.aspect43 ? "4:3" : "cuadrado",
+             cfg.scanlines, cfg.crt, cfg.crt_curve);
+    if (rec_start(p, meta)) { debug_message(tr(TXT_MSG_REC_FAIL)); return; }
     debug_message(tr(TXT_MSG_REC_ON));
     printf("%s\n", p);
 }
@@ -158,6 +169,126 @@ static void rec_toggle(void) {
 static void rec_interrupt(void) {
     if (rec_mode == REC_RECORDING) { rec_stop(); debug_message(tr(TXT_MSG_REC_CUT)); }
     else if (rec_mode == REC_PLAYING) { play_stop(); debug_message(tr(TXT_MSG_PLAY_STOP)); }
+}
+
+/* ---- reproductor de grabaciones ----
+   ◄ ►: velocidad (REW x8 ... x8); en pausa (P), fotograma a fotograma.
+   ▲ ▼: 10 s adelante / atrás. G: ir a un frame o a un tiempo (m:ss).
+   Fuera de x1 no suena. */
+static const float play_speeds[] = { -8, -4, -2, -1, 0.5f, 1, 1.5f, 2, 4, 8 };
+#define PLAY_X1 5
+static int play_speed = PLAY_X1;
+static double play_acc;                 /* frames pendientes (fracciones) */
+static Uint64 play_last;                /* para medir el tiempo fuera de x1 */
+static int goto_on;                     /* escribiendo a dónde ir */
+static char goto_buf[12];
+
+static void player_reset(void) { play_speed = PLAY_X1; play_acc = 0; goto_on = 0; }
+
+static void player_show(void) {         /* la imagen del punto al que se ha ido */
+    video_render(fb_clean);
+    if (audio) SDL_ClearQueuedAudio(audio);
+}
+
+static void player_seek(long target) {
+    if (target < 0) target = 0;
+    play_seek((unsigned)target);
+    if (rec_mode == REC_PLAYING) player_show();
+}
+
+static void player_speed(int d) {
+    int n = (int)(sizeof play_speeds / sizeof play_speeds[0]);
+    play_speed += d;
+    if (play_speed < 0) play_speed = 0;
+    if (play_speed >= n) play_speed = n - 1;
+    play_acc = 0;
+    play_last = 0;
+    if (audio) SDL_ClearQueuedAudio(audio);
+}
+
+/* Fuera de x1: avanzar o retroceder lo que toque por el tiempo pasado */
+static void player_run(int *paused) {
+    Uint64 now = SDL_GetPerformanceCounter();
+    double dt = play_last ? (double)(now - play_last) / (double)SDL_GetPerformanceFrequency() : 0;
+    play_last = now;
+    if (dt > 0.1) dt = 0.1;
+    play_acc += play_speeds[play_speed] * dt * 59.637;
+    long f = (long)rec_frames(), total = (long)play_total();
+    if (play_acc >= 1) {
+        long n = (long)play_acc;
+        play_acc -= n;
+        if (f + n >= total - 1) { player_reset(); n = total - 1 - f; }   /* el final, a x1 */
+        if (n > 0) player_seek(f + n);
+    } else if (play_acc <= -1) {
+        long n = (long)-play_acc;
+        play_acc += n;
+        if (f - n <= 0) { n = f; player_reset(); *paused = 1; }        /* principio: en pausa */
+        player_seek(f - n);
+    }
+}
+
+/* frame (F 1234) o tiempo (1:23) */
+static void goto_apply(void) {
+    char *c = strchr(goto_buf, ':');
+    long f = c ? (long)((atol(goto_buf) * 60 + atol(c + 1)) * 59.637) : atol(goto_buf);
+    goto_on = 0;
+    if (goto_buf[0]) player_seek(f);
+}
+
+/* 1 si la tecla o el botón era para el reproductor */
+static int player_event(const SDL_Event *e, int *paused) {
+    int key = -1;
+    if (e->type == SDL_KEYDOWN) {
+        SDL_Scancode sc = e->key.keysym.scancode;
+        if (goto_on) {
+            size_t n = strlen(goto_buf);
+            SDL_Keycode sym = e->key.keysym.sym;
+            if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) goto_apply();
+            else if (sc == SDL_SCANCODE_ESCAPE) goto_on = 0;
+            else if (sc == SDL_SCANCODE_BACKSPACE) { if (n) goto_buf[n - 1] = 0; }
+            else if (n + 1 < sizeof goto_buf &&
+                     ((sym >= SDLK_0 && sym <= SDLK_9) || (sym >= SDLK_KP_1 && sym <= SDLK_KP_0) ||
+                      ((sym == SDLK_COLON || sym == SDLK_PERIOD || sym == SDLK_KP_PERIOD) && !strchr(goto_buf, ':')))) {
+                char ch = sym >= SDLK_0 && sym <= SDLK_9 ? (char)sym :
+                          sym == SDLK_KP_0 ? '0' : sym >= SDLK_KP_1 && sym <= SDLK_KP_9 ? (char)('1' + sym - SDLK_KP_1) : ':';
+                goto_buf[n] = ch; goto_buf[n + 1] = 0;
+            }
+            return 1;
+        }
+        if (sc == SDL_SCANCODE_G) { goto_on = 1; goto_buf[0] = 0; return 1; }
+        if (sc == SDL_SCANCODE_LEFT) key = 0;
+        else if (sc == SDL_SCANCODE_RIGHT) key = 1;
+        else if (sc == SDL_SCANCODE_UP) key = 2;
+        else if (sc == SDL_SCANCODE_DOWN) key = 3;
+    } else if (e->type == SDL_CONTROLLERBUTTONDOWN) {
+        int b = e->cbutton.button;
+        if (b == SDL_CONTROLLER_BUTTON_DPAD_LEFT) key = 0;
+        else if (b == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) key = 1;
+        else if (b == SDL_CONTROLLER_BUTTON_DPAD_UP) key = 2;
+        else if (b == SDL_CONTROLLER_BUTTON_DPAD_DOWN) key = 3;
+        else if (b == SDL_CONTROLLER_BUTTON_X) { *paused = !*paused; return 1; }   /* pausa con el mando */
+    }
+    if (key < 0) return 0;
+    long f = (long)rec_frames();
+    if (key >= 2) player_seek(f + (key == 2 ? 600 : -600));     /* 10 s */
+    else if (*paused) {                                          /* fotograma a fotograma */
+        if (key == 1) player_seek(f + 1);
+        else player_seek(f - 1);
+    }
+    else player_speed(key ? 1 : -1);
+    return 1;
+}
+
+/* Segunda línea del indicador PLAY */
+static const char *player_status(int paused) {
+    static char s[48];
+    float sp = play_speeds[play_speed];
+    if (goto_on) snprintf(s, sizeof s, tr(TXT_TAG_GOTO), goto_buf);
+    else if (paused) snprintf(s, sizeof s, "%s", tr(TXT_TAG_PAUSE));
+    else if (sp < 0) snprintf(s, sizeof s, "REW x%g", -sp);
+    else if (sp > 1) snprintf(s, sizeof s, "FFWD x%g", sp);
+    else snprintf(s, sizeof s, "x%g", sp);
+    return s;
 }
 
 static void load_version(int idx);
@@ -182,30 +313,208 @@ static void play_file(const char *path) {
     int r = play_start(path);
     if (r) { debug_message(tr(r == -2 ? TXT_MSG_REC_OLD : TXT_MSG_REC_BAD)); return; }
     scores_blocked = 1;
+    player_reset();
     debug_message(tr(TXT_MSG_PLAY_ON));
 }
 
-/* la más reciente de la carpeta (los nombres llevan la fecha) */
-static char last_name[256];
-static void newest(const char *name, void *ctx) {
+/* Las grabaciones de la carpeta, de la más nueva a la más vieja (el nombre
+   es versión_AAAAMMDD_HHMMSS[_n].gnginp) */
+typedef struct { char name[128], label[16], info[48]; } rec_entry_t;
+static rec_entry_t recs[200];
+static int nrecs;
+
+static const char *rec_dir(void) {
+    static char d[600];
+    snprintf(d, sizeof d, "%s%cgrabaciones", config_dir(), PLAT_SEP);
+    return d;
+}
+
+static void rec_add(const char *name, void *ctx) {
     (void)ctx;
     size_t n = strlen(name);
-    if (n > 7 && !strcmp(name + n - 7, ".gnginp")) {
-        const char *a = strchr(name, '_'), *b = strchr(last_name, '_');   /* comparar desde la fecha */
-        if (!last_name[0] || (a && b && strcmp(a, b) > 0)) snprintf(last_name, sizeof last_name, "%s", name);
+    const char *u = strchr(name, '_');
+    if (n < 8 || n >= sizeof recs[0].name || strcmp(name + n - 7, ".gnginp") || !u || strlen(u) < 16 ||
+        nrecs >= (int)(sizeof recs / sizeof recs[0]))
+        return;
+    rec_entry_t *r = &recs[nrecs++];
+    snprintf(r->name, sizeof r->name, "%s", name);
+    /* 08-12 20:25 */
+    snprintf(r->label, sizeof r->label, "%.2s-%.2s %.2s:%.2s", u + 7, u + 5, u + 10, u + 12);
+    char path[800], id[16] = "";
+    unsigned frames = 0;
+    snprintf(path, sizeof path, "%s%c%s", rec_dir(), PLAT_SEP, name);
+    FILE *f = fopen(path, "rb");
+    if (f) {
+        unsigned char h[52];
+        if (fread(h, 1, sizeof h, f) == sizeof h) {
+            snprintf(id, sizeof id, "%.15s", (char *)h + 32);
+            frames = h[48] | h[49] << 8 | h[50] << 16 | (unsigned)h[51] << 24;
+        }
+        fclose(f);
+    }
+    for (char *q = id; *q; q++) *q = (char)toupper((unsigned char)*q);
+    unsigned s = (unsigned)(frames / 59.637);
+    snprintf(r->info, sizeof r->info, "%s  %u:%02u", id, s / 60, s % 60);
+    /* de la ficha: nivel máximo y T (trucos) / R (procesador rápido) */
+    char meta[600], v[64];
+    if (!rec_read_meta(path, meta, sizeof meta) && meta[0]) {
+        size_t l = strlen(r->info);
+        if (!meta_get(meta, "nivel_max", v, sizeof v)) l += (size_t)snprintf(r->info + l, sizeof r->info - l, "  N%s", v);
+        if (!meta_get(meta, "trucos", v, sizeof v) && strcmp(v, "no") && l < sizeof r->info)
+            l += (size_t)snprintf(r->info + l, sizeof r->info - l, " T");
+        if (!meta_get(meta, "procesador_rapido", v, sizeof v) && atoi(v) && l < sizeof r->info)
+            snprintf(r->info + l, sizeof r->info - l, " R");
     }
 }
 
-static void play_toggle(void) {
-    if (rec_mode == REC_PLAYING) { play_stop(); debug_message(tr(TXT_MSG_PLAY_STOP)); return; }
-    char dir[600], p[900];
-    snprintf(dir, sizeof dir, "%s%cgrabaciones", config_dir(), PLAT_SEP);
-    last_name[0] = 0;
-    if (plat_is_dir(dir)) plat_list_dir(dir, newest, NULL);
-    if (!last_name[0]) { debug_message(tr(TXT_MSG_REC_NONE)); return; }
-    snprintf(p, sizeof p, "%s%c%s", dir, PLAT_SEP, last_name);
+static int rec_cmp(const void *a, const void *b) {     /* por fecha, la más nueva antes */
+    return strcmp(strchr(((const rec_entry_t *)b)->name, '_'), strchr(((const rec_entry_t *)a)->name, '_'));
+}
+
+static void rec_list_refresh(void) {
+    nrecs = 0;
+    if (plat_is_dir(rec_dir())) plat_list_dir(rec_dir(), rec_add, NULL);
+    qsort(recs, (size_t)nrecs, sizeof recs[0], rec_cmp);
+}
+static int rec_count(void) { return nrecs; }
+static const char *rec_label(int i) { return i < nrecs ? recs[i].label : ""; }
+static const char *rec_info(int i) { return i < nrecs ? recs[i].info : ""; }
+
+static void play_index(int i) {
+    char p[900];
+    if (i >= nrecs) { debug_message(tr(TXT_MSG_REC_NONE)); return; }
+    snprintf(p, sizeof p, "%s%c%s", rec_dir(), PLAT_SEP, recs[i].name);
     play_file(p);
 }
+
+static void play_toggle(void) {         /* F10: la más nueva */
+    if (rec_mode == REC_PLAYING) { play_stop(); debug_message(tr(TXT_MSG_PLAY_STOP)); return; }
+    rec_list_refresh();
+    play_index(0);
+}
+
+static void open_menu(void) { rec_list_refresh(); menu_open(); }
+
+/* ---- exportar a vídeo ----
+   La placa se guarda antes y se recupera después (la exportación la deja al
+   final de la grabación). Si la grabación es de otra versión, se carga esa y
+   al terminar se vuelve a la de antes (empezando de nuevo). */
+static int exporting, export_prev_version;
+static uint8_t *export_saved;
+
+static export_look_t current_look(void) {
+    export_look_t l = { cfg.wide, cfg.wide_original, cfg.aspect43, cfg.scanlines, cfg.crt, cfg.crt_curve };
+    return l;
+}
+
+static void export_index(int i) {
+    char p[900], id[16], out[900];
+    if (i >= nrecs) { debug_message(tr(TXT_MSG_REC_NONE)); return; }
+    if (rec_mode != REC_IDLE) rec_interrupt();
+    snprintf(p, sizeof p, "%s%c%s", rec_dir(), PLAT_SEP, recs[i].name);
+    if (rec_peek_version(p, id, sizeof id)) { debug_message(tr(TXT_MSG_REC_BAD)); return; }
+    int idx = -1;
+    for (int k = 0; k < gng_nversions; k++) if (!strcmp(gng_versions[k].id, id)) idx = k;
+    if (idx < 0) { char m[96]; snprintf(m, sizeof m, tr(TXT_MSG_REC_NO_VERSION), id); debug_message(m); return; }
+    export_prev_version = version_index();
+    free(export_saved);
+    export_saved = NULL;
+    if (idx == export_prev_version) {           /* para volver a esta partida */
+        size_t n = debug_state_size(1);
+        export_saved = malloc(n + video_wide_state_size());
+        if (export_saved) { debug_state_write(export_saved, 1); video_wide_state_save(export_saved + n); }
+    } else {
+        transfer_cancel();
+        load_version(idx);
+    }
+    scores_abort();
+    char dir[700];
+    snprintf(dir, sizeof dir, "%s%cvideos", config_dir(), PLAT_SEP);
+    if (!plat_is_dir(dir)) plat_mkdir(dir);
+    snprintf(out, sizeof out, "%s%c%.*s.mp4", dir, PLAT_SEP, (int)(strlen(recs[i].name) - 7), recs[i].name);
+    export_look_t l = current_look();
+    if (export_start(p, out, cfg.export_filters, &l)) {
+        printf("%s: %s\n", tr(TXT_MSG_EXPORT_FAIL), export_error());
+        debug_message(tr(TXT_MSG_EXPORT_FAIL));
+        return;
+    }
+    exporting = 1;
+    if (audio) SDL_ClearQueuedAudio(audio);
+}
+
+static void export_end(int result) {     /* 0 bien, -1 error, 1 cancelada */
+    exporting = 0;
+    if (export_saved && version_index() == export_prev_version) {
+        size_t n = debug_state_size(1);
+        debug_state_read(export_saved, n, 1);
+        video_wide_state_load(export_saved + n);
+    } else if (version_index() != export_prev_version) load_version(export_prev_version);
+    free(export_saved);
+    export_saved = NULL;
+    scores_blocked = 1;         /* la partida en curso, si la había, ya no puntúa limpia */
+    if (result == 0) {
+        printf("%s\n", export_output());
+        debug_message(tr(export_used_ffmpeg() ? TXT_MSG_EXPORT_DONE : TXT_MSG_EXPORT_PNG));
+    } else if (result < 0) {
+        printf("%s: %s\n", tr(TXT_MSG_EXPORT_FAIL), export_error());
+        debug_message(tr(TXT_MSG_EXPORT_FAIL));
+    } else debug_message(tr(TXT_MSG_EXPORT_CANCEL));
+}
+
+/* Un trozo de exportación (~40 ms, para que la ventana siga viva) */
+static void export_tick(void) {
+    Uint32 t0 = SDL_GetTicks();
+    int r = 1;
+    while (r > 0 && SDL_GetTicks() - t0 < 40) r = export_step();
+    if (r <= 0) export_end(r);
+}
+
+static void draw_export(uint32_t *fb) {
+    for (int i = 0; i < SCREEN_W * SCREEN_H; i++) fb[i] = (fb[i] >> 3) & 0x1F1F1F;
+    const char *a = tr(TXT_EXPORT_TITLE), *b = tr(TXT_EXPORT_KEYS);
+    char pc[16];
+    int p = export_progress();
+    snprintf(pc, sizeof pc, "%d%%", p / 10);
+    video_text(fb, (32 - video_text_len(a)) / 2, 10, a, 0xF0F0F0);
+    video_text(fb, (32 - video_text_len(pc)) / 2, 13, pc, 0xF0C020);
+    for (int y = 13 * 8 + 14; y < 13 * 8 + 20; y++)       /* barra */
+        for (int x = 32; x < 224; x++)
+            fb[y * SCREEN_W + x] = (x - 32) * 1000 < p * 192 ? 0xF0C020 : 0x403020;
+    video_text(fb, (32 - video_text_len(b)) / 2, 17, b, 0x909090);
+}
+
+/* gng --exportar GRABACIÓN [SALIDA.mp4] [--sin-filtros], sin ventana */
+static int export_cli(int argc, char **argv) {
+    const char *rec = argv[2], *out = NULL;
+    int filters = cfg.export_filters;
+    for (int i = 3; i < argc; i++) {
+        if (!strcmp(argv[i], "--sin-filtros")) filters = 0;
+        else out = argv[i];
+    }
+    char id[16], def[900];
+    if (rec_peek_version(rec, id, sizeof id) || version_select(id) < 0) {
+        fprintf(stderr, "%s: %s\n", tr(TXT_MSG_REC_BAD), rec);
+        return 1;
+    }
+    if (!out) {                 /* junto a la grabación, con .mp4 */
+        snprintf(def, sizeof def, "%s", rec);
+        char *d = strrchr(def, '.');
+        if (d) *d = 0;
+        strncat(def, ".mp4", sizeof def - strlen(def) - 1);
+        out = def;
+    }
+    export_look_t l = current_look();
+    if (!export_have_ffmpeg()) fprintf(stderr, "%s\n", tr(TXT_MSG_EXPORT_PNG));
+    if (export_start(rec, out, filters, &l)) { fprintf(stderr, "%s: %s\n", tr(TXT_MSG_EXPORT_FAIL), export_error()); return 1; }
+    int r, last = -1;
+    while ((r = export_step()) > 0)
+        if (export_progress() / 10 != last) { last = export_progress() / 10; fprintf(stderr, "\r%3d%%", last); fflush(stderr); }
+    fputc('\n', stderr);
+    if (r < 0) { fprintf(stderr, "%s: %s\n", tr(TXT_MSG_EXPORT_FAIL), export_error()); return 1; }
+    printf("%s\n", export_output());
+    return 0;
+}
+
 
 static void reset_board(void) {
     rec_interrupt();
@@ -215,10 +524,41 @@ static void reset_board(void) {
 }
 
 /* Fichero de estado (F5/F7): uno por versión */
-static const char *state_path(void) {
+/* Estado guardado de una ranura: la 0 es el fichero de siempre */
+static const char *slot_path(int slot) {
     static char p[600];
-    snprintf(p, sizeof p, "%s/estado_%s.sav", config_dir(), version_cur()->id);
+    if (slot) snprintf(p, sizeof p, "%s/estado_%s_%d.sav", config_dir(), version_cur()->id, slot);
+    else snprintf(p, sizeof p, "%s/estado_%s.sav", config_dir(), version_cur()->id);
     return p;
+}
+static const char *state_path(void) { return slot_path(cfg.state_slot); }
+
+/* Valor de RANURA en DEPURACIÓN ("3 VACÍA" / "3 08-12") y su ayuda */
+static const char *slot_text(int help) {
+    static char s[96];
+    struct stat st;
+    if (stat(state_path(), &st)) {
+        if (help) return tr(TXT_H_DBG_SLOT_EMPTY);
+        snprintf(s, sizeof s, "%d %s", cfg.state_slot, tr(TXT_SLOT_EMPTY));
+        return s;
+    }
+    struct tm *tm = localtime(&st.st_mtime);
+    char d[32];
+    if (help) {
+        strftime(d, sizeof d, "%d-%m %H:%M", tm);
+        snprintf(s, sizeof s, tr(TXT_H_DBG_SLOT), d);
+    } else {
+        strftime(d, sizeof d, "%d-%m", tm);
+        snprintf(s, sizeof s, "%d %s", cfg.state_slot, d);
+    }
+    return s;
+}
+
+static void slot_change(int dir) {
+    char m[96];
+    cfg.state_slot = (cfg.state_slot + dir + 10) % 10;
+    snprintf(m, sizeof m, tr(TXT_MSG_SLOT), slot_text(0));
+    debug_message(m);
 }
 
 static void set_title(void) {
@@ -322,7 +662,11 @@ static void menu_result(int r) {
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
     if (r & MENU_VSYNC) apply_vsync();
     if (r & MENU_REC) rec_toggle();
-    if (r & MENU_PLAY) play_toggle();
+    if (r & MENU_EXPORT) export_index(menu_rec_selected());
+    if (r & MENU_PLAY) {                /* la elegida en SISTEMA > VER GRABACIÓN (o parar) */
+        if (rec_mode == REC_PLAYING) play_toggle();
+        else play_index(menu_rec_selected());
+    }
     if (r & MENU_CLOSED) config_save();
     if (r & MENU_QUIT) running = 0;
 }
@@ -464,6 +808,8 @@ static void debug_action(int a) {
     case DA_DIAM_TAKE: if (dr) dbg.diamond_req = 1; break;
     case DA_DIAM_GIVE: if (dr) dbg.diamond_req = -1; break;
     case DA_SAVE: debug_save_state(state_path()); break;
+    case DA_SLOT_NEXT: slot_change(1); break;
+    case DA_SLOT_PREV: slot_change(-1); break;
     case DA_LOAD:
         rec_interrupt();
         debug_load_state(state_path());
@@ -510,7 +856,7 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     int minus = sym == SDLK_MINUS || sym == SDLK_KP_MINUS || sc == SDL_SCANCODE_PAGEDOWN;
 
     if (sc == SDL_SCANCODE_ESCAPE) quit_ask = 1;
-    else if (sc == SDL_SCANCODE_TAB) menu_open();
+    else if (sc == SDL_SCANCODE_TAB) open_menu();
     else if (sc == SDL_SCANCODE_P) *paused = !*paused;
     else if (sc == SDL_SCANCODE_F2) cfg.aspect43 = !cfg.aspect43;
     else if (sc == SDL_SCANCODE_F4) cfg.wide = !cfg.wide;
@@ -525,7 +871,8 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     }
     else if (!cfg.debug || (!version_is_gng() && version_cur()->hw != HW_DIAMRUN)) return;
     /* las letras de depuración no cuentan si la tecla es de un jugador */
-    else if (input_key_bound(sc) && sc != SDL_SCANCODE_F1 && sc != SDL_SCANCODE_F5 && sc != SDL_SCANCODE_F7) return;
+    else if (input_key_bound(sc) && sc != SDL_SCANCODE_F1 && sc != SDL_SCANCODE_F5 && sc != SDL_SCANCODE_F6 &&
+             sc != SDL_SCANCODE_F7) return;
     else if (sc == SDL_SCANCODE_F1) debug_action(DA_PANEL);
     else if (sc == SDL_SCANCODE_L) debug_action(DA_LIVES);
     else if (sc == SDL_SCANCODE_T) debug_action(DA_TIME);
@@ -535,6 +882,7 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     else if (sym == SDLK_KP_MULTIPLY || sym == SDLK_ASTERISK) debug_action(DA_DIAM_GIVE);
     else if (sc == SDL_SCANCODE_F5) debug_action(DA_SAVE);
     else if (sc == SDL_SCANCODE_F7) debug_action(DA_LOAD);
+    else if (sc == SDL_SCANCODE_F6) debug_action(k->keysym.mod & KMOD_SHIFT ? DA_SLOT_PREV : DA_SLOT_NEXT);
     else if (plus) debug_action(DA_LEVEL_UP);
     else if (minus) debug_action(DA_LEVEL_DOWN);
 }
@@ -636,9 +984,14 @@ int main(int argc, char **argv) {
     input_save();               /* para que el fichero muestre los controles en uso */
     input_paddbg_load();
     menu_paddbg_text = input_paddbg_text;
+    menu_slot_text = slot_text;
+    menu_rec_count = rec_count;
+    menu_rec_label = rec_label;
+    menu_rec_info = rec_info;
     menu_binding_text = input_binding_text;
     menu_debug_action = debug_action;
     scores_init(config_dir());
+    if (argc > 2 && !strcmp(argv[1], "--exportar")) return export_cli(argc, argv);
     if (version_select(cfg.version) < 0) return 1;
     snprintf(cfg.version, sizeof cfg.version, "%s", version_cur()->id);
     printf(tr(TXT_C_VERSION), version_cur()->id, tr_version_desc(version_index()));
@@ -696,6 +1049,13 @@ int main(int argc, char **argv) {
             int cp, ca;
             if (e.type == SDL_QUIT) running = 0;
             else if (e.type == SDL_MOUSEMOTION) mouse_cursor(1);
+            else if (exporting) {       /* exportando: solo Esc (o B del mando) para cancelar */
+                if ((e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) ||
+                    (e.type == SDL_CONTROLLERBUTTONDOWN && e.cbutton.button == SDL_CONTROLLER_BUTTON_B)) {
+                    export_cancel();
+                    export_end(1);
+                }
+            }
             else if (input_device_event(&e)) {}
             else if (e.type == SDL_CONTROLLERBUTTONUP) input_pad_event(&e);     /* moneda/empezar al soltar */
             else if (e.type == SDL_CONTROLLERAXISMOTION) {
@@ -723,6 +1083,9 @@ int main(int argc, char **argv) {
                 /* página de controles: esta tecla o botón es la nueva asignación */
                 if (input_capture(cp, ca, &e)) { menu_capture_done(); input_save(); }
             }
+            else if (rec_mode == REC_PLAYING && !menu_visible &&
+                     ((e.type == SDL_KEYDOWN && !e.key.repeat) || e.type == SDL_CONTROLLERBUTTONDOWN) &&
+                     player_event(&e, &paused)) {}
             else if (menu_visible && (e.type == SDL_CONTROLLERBUTTONDOWN ||
                                       (e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_F11))) {
                 /* Con el menú abierto las teclas y botones son para él */
@@ -731,9 +1094,9 @@ int main(int argc, char **argv) {
             }
             else if (e.type == SDL_CONTROLLERBUTTONDOWN) {
                 int r = input_pad_event(&e);        /* moneda, empezar (al soltar) */
-                if (r == 2) menu_open();            /* Select+Start */
+                if (r == 2) open_menu();            /* Select+Start */
                 else if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE ||
-                         e.cbutton.button == SDL_CONTROLLER_BUTTON_MISC1) { input_pad_forget(); menu_open(); }
+                         e.cbutton.button == SDL_CONTROLLER_BUTTON_MISC1) { input_pad_forget(); open_menu(); }
                 else if (!r) {
                     if (e.cbutton.button == SDL_CONTROLLER_BUTTON_A) input_direct_start(input_pad_player(e.cbutton.which));
                     pad_debug_button(e.cbutton.button);
@@ -751,9 +1114,13 @@ int main(int argc, char **argv) {
             if (was_over && !over) input_block_held();
             was_over = over;
         }
-        if (!paused && !menu_visible && !quit_ask && transfer_busy()) {
+        if (exporting) {
+            export_tick();
+        } else if (!paused && !menu_visible && !quit_ask && transfer_busy()) {
             if (rec_mode != REC_IDLE) rec_interrupt();
             transfer_frames();
+        } else if (!paused && !menu_visible && !quit_ask && rec_mode == REC_PLAYING && play_speed != PLAY_X1) {
+            player_run(&paused);
         } else if (!paused && !menu_visible && !quit_ask)
           for (int runs = cfg.vsync ? vsync_frames_due(frame_ticks, freq) : 1; runs > 0; runs--) {
             wide_objects = cfg.wide && !cfg.wide_original;
@@ -782,11 +1149,18 @@ int main(int argc, char **argv) {
                número al grabar y al reproducir, para decir dónde pasa algo) */
             unsigned f = rec_frames(), s = (unsigned)(f / 59.637);
             char tag[48];
-            snprintf(tag, sizeof tag, "%s %u:%02u  F %u", rec_mode == REC_RECORDING ? "REC" : "PLAY", s / 60, s % 60, f);
-            debug_draw_tag(fb, tag, rec_mode == REC_RECORDING ? 0xFF4040 : 0x60FF60);
+            if (rec_mode == REC_RECORDING) {
+                snprintf(tag, sizeof tag, "REC %u:%02u  F %u", s / 60, s % 60, f);
+                debug_draw_tag(fb, tag, 0xFF4040, NULL);
+            } else {
+                unsigned t = (unsigned)(play_total() / 59.637);
+                snprintf(tag, sizeof tag, "PLAY %u:%02u/%u:%02u  F %u", s / 60, s % 60, t / 60, t % 60, f);
+                debug_draw_tag(fb, tag, 0x60FF60, player_status(paused));
+            }
         }
         menu_draw(fb);
         if (quit_ask) draw_quit_ask(fb);
+        if (exporting) draw_export(fb);
         int width = SCREEN_W;
         if (cfg.wide) {
             /* 16:9: el centro es la imagen de siempre (con menú y avisos);

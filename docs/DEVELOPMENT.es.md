@@ -112,7 +112,7 @@ make
 |---|---|---|
 | 1 | `HOOK_GOD_ENEMY` | Modo dios: saltarse la rutina de colisión Arthur–enemigos |
 | 2 | `HOOK_GOD_SHOT` | Modo dios: saltarse la rutina de colisión Arthur–disparos enemigos |
-| 3 | `HOOK_WIDE_VISIBLE` | 16:9: dar por visibles los objetos hasta 43 px más allá de cada borde (rutina 8e41) |
+| 3 | `HOOK_WIDE_VISIBLE` | 16:9: dar por visibles los objetos hasta 43 px más allá de cada borde (rutina 8e41). Esa marca también la usan los choques y la lógica de los enemigos, así que en este modo la partida puede ir algo distinta que en la placa. Dibujarlos sin decírselo al juego se probó en 2026.12.08-5: el juego no anima ni mueve lo que está fuera de pantalla, y se veían quietos y parpadeando |
 
 ## El runtime
 
@@ -224,6 +224,9 @@ los ciclos.
 |---|---|
 | `--ramframes A B fichero` | Volcar la RAM entre dos frames (para comparar con MAME) |
 | `--anchoppm A B dir [guion]` | Guardar la imagen 16:9 (PPM) de cada frame entre A y B |
+| (reproductor) | Mientras se ve una grabación, `src/replay.c` guarda una foto completa cada `PLAY_KEY` (60) frames; `play_seek` va a cualquier frame, recalculando un tramo de 60 desde su foto para ir hacia atrás. Saltar da la misma RAM que verla de corrido |
+| (ficha y exportación) | Las grabaciones `GNGINP02` llevan tras la cabecera de 56 bytes una ficha de 512 bytes de texto `clave=valor` (fecha, filtros al empezar y, al terminar, `frames`, `trucos`, `procesador_rapido`, `nivel_max`, `puntos`); las `GNGINP01`, sin ficha, se siguen leyendo. `src/export.c` (sin SDL) exporta en dos pasadas: primero el sonido a un WAV temporal y después las imágenes en crudo a ffmpeg por una tubería (`libx264 -preset veryfast -crf 22`, AAC; `GNG_X264` sustituye las opciones de vídeo, p. ej. `GNG_X264="-c:v libx264 -preset slow -crf 20"`); sin ffmpeg, PNG + WAV |
+| `--exportar GRABACIÓN SALIDA [--sin-filtros]` | Exportar a vídeo sin ventana. Sin ficha, los filtros salen de `GNG_EXPORT_LOOK="16:9,aspecto43,scanlines,crt,curvatura"`; `GNG_REC_META` cambia la ficha de las grabaciones de prueba |
 | `--grabar FICHERO` / `--reproducir FICHERO` | Grabar la ejecución en un `.gnginp` / reproducir uno (en cualquier modo; los frames siguen la numeración de la grabación). Con `GNG_RECF=N` dice qué frame de la placa es el frame N de la grabación (el contador **F** de la pantalla) |
 | `--film frames paso carpeta` | Guardar frames para `tools/film.py` |
 | `--wav frames fichero` | Grabar el audio (`--salida 1` estéreo, `--hq` alta calidad) |

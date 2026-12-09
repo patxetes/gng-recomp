@@ -89,7 +89,7 @@ El asistente hace dos preguntas:
 
 1. **Para quién:** solo para ti (en `~/.local`, sin contraseña) o para todos los
    usuarios del equipo (en `/usr/local`, con `sudo`).
-2. **Pantalla de carga personalizada:** la ruta de una imagen PNG, o Enter para
+2. **Pantalla de carga personalizada:** la ruta de una imagen PNG, o Intro para
    ninguna (ver [el manual](MANUAL.es.md#pantalla-de-carga-personalizada)).
 
 Copia el ejecutable (`gng-recomp`) y los datos de las versiones que hayas

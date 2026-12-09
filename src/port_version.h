@@ -2,8 +2,26 @@
 #define GNG_PORT_VERSION_H
 
 /* Versión del port y novedades de esta entrega (se ven al arrancar) */
-#define PORT_VERSION "2026.12.08-4"
+#define PORT_VERSION "2026.12.09-8"
 #define PORT_NOTES \
+    "EXPORTAR ya no muestra < > (solo Intro)\n" \
+    "Vídeos exportados un tercio más pequeños (H.264 CRF 22 en vez de 18)\n" \
+    "Exportar a vídeo: EXPORTAR (ESTADOS Y GRABACIONES) pasa a MP4 1080p con\n" \
+    "  sonido la grabación elegida en VER, con barra de progreso (Esc cancela);\n" \
+    "  CON FILTROS: los de la grabación o la imagen limpia. Carpeta videos.\n" \
+    "  Necesita ffmpeg (sin él, PNG + WAV). gng --exportar FICHERO [salida]\n" \
+    "Las grabaciones guardan una ficha: fecha, filtros al empezar y resumen\n" \
+    "  (trucos, procesador rápido, nivel máximo, puntos); VER muestra N, T, R\n" \
+    "Reproductor de grabaciones: < > velocidad (REW x8 a x8), P pausa y\n" \
+    "  fotograma a fotograma, arriba/abajo 10 s, G ir a un frame o tiempo;\n" \
+    "  F10 toma el control. FFWD al avanzar rápido; al rebobinar, los márgenes\n" \
+    "  del 16:9 ya no salen mal; rebobinar al final ya no acaba la reproducción\n" \
+    "GUARDAR (estados) solo con Intro; en castellano, siempre «INTRO»\n" \
+    "Menú ESTADOS Y GRABACIONES: ranura de estado (Intro la carga) y guardar;\n" \
+    "  grabar, ver cualquier grabación con < > y cuántas hay (sustituye a\n" \
+    "  GRABAR y VER de SISTEMA y a GUARDAR y CARGAR de DEPURACIÓN)\n" \
+    "Estados guardados: 10 ranuras por versión; F6 / Mayús+F6 cambian de\n" \
+    "  ranura (F5 guarda y F7 carga en la elegida)\n" \
     "Capturas de pantalla: F12 (PNG a la resolución de la placa, en la\n" \
     "  carpeta capturas de la configuración)\n" \
     "Grabación de partidas: F9 graba, F10 ve la última (también en SISTEMA);\n" \

@@ -52,7 +52,7 @@ configuración (`~/.config/gng-recomp`, en Windows `%APPDATA%\gng-recomp`), a
 la resolución de la placa (256×224, o 342×224 en 16:9), sin el menú, el panel
 ni los filtros.
 
-Las **grabaciones** (también en SISTEMA > GRABAR y VER LA ÚLTIMA) guardan lo
+Las **grabaciones** (también en el menú **ESTADOS Y GRABACIONES**: GRABAR, y VER, que con ◄ ► elige cualquier grabación, de la más nueva a la más vieja, con su versión y duración) guardan lo
 que entra en la placa en cada frame, no un vídeo: el port hace exactamente lo
 mismo que la placa, así que al volver a meter esas entradas sale la misma
 partida, píxel a píxel. Los ficheros (`.gnginp`, en la carpeta `grabaciones`)
@@ -64,10 +64,51 @@ tú desde ese punto. Las partidas vistas desde una grabación no entran en la
 tabla de puntuaciones. Mientras se graba o se reproduce, un contador arriba a la
 derecha muestra el tiempo de juego y el número de frame (**F**) dentro de la
 grabación; es el mismo al grabar y al verla, así que «F 4980» (con P para
-pausar justo ahí) señala el momento exacto de un fallo. Una grabación solo se reproduce en la versión del port
+pausar justo ahí) señala el momento exacto de un fallo.
+
+Cada grabación guarda también una pequeña ficha: la fecha, los filtros que se
+usaban al empezar (16:9 o 4:3, aspecto, scanlines, CRT, curvatura) y el
+resumen de la partida (trucos usados, si iba con el procesador rápido, nivel
+máximo alcanzado y puntos). VER muestra parte del resumen junto a la duración:
+**N** y el nivel máximo, **T** si se usaron trucos y **R** si iba con el
+procesador rápido.
+
+**Exportar a vídeo.** En **ESTADOS Y GRABACIONES**, **EXPORTAR** convierte a
+MP4 la grabación elegida en VER: 1080p a 59,637 imágenes por segundo, con su
+sonido. El juego se queda en pausa mientras tanto, con una barra de progreso
+(Esc cancela), y al acabar vuelve donde estabas. **CON FILTROS** decide si el
+vídeo lleva los filtros que se usaban al grabar o la imagen limpia de la placa.
+Los vídeos van a la carpeta `videos`, junto a la configuración, y llevan el
+resumen en sus metadatos.
+
+Con filtros la exportación es bastante más lenta (con CRT y curvatura puede
+tardar tanto como la partida, porque cada imagen se calcula a 1080p) y el
+vídeo ocupa más, porque las scanlines son mucho detalle fino para el
+compresor. Como referencia, una partida de 6 minutos ronda los 450 MB con
+filtros y los 230 MB sin ellos. Hace falta tener **ffmpeg** instalado; sin él se
+guardan las imágenes (PNG) y el sonido (WAV) en una carpeta, para montarlos
+después. También desde la consola, sin abrir la ventana:
+
+```
+gng --exportar fichero.gnginp [salida.mp4] [--sin-filtros]
+```
+
+Mientras se ve una grabación (con el menú cerrado), el port funciona como un
+reproductor:
+
+| Tecla | Mando | Acción |
+|---|---|---|
+| ◄ / ► | Cruceta | Velocidad: REW x8, x4, x2, x1, y x0,5, x1, FFWD x1,5, x2, x4, x8 (fuera de x1 no suena) |
+| P | X | Pausa; en pausa, ◄ / ► van un fotograma atrás / adelante |
+| ▲ / ▼ | Cruceta | Saltar 10 segundos adelante / atrás |
+| G | | Ir a un frame (escribe `4980`) o a un tiempo (`1:23`) y pulsa Intro |
+| F10 | | Tomar el control: sigues jugando tú desde ese punto |
+
+La velocidad, o la pausa, sale debajo del contador. Rebobinando se llega como
+mucho al principio de la grabación. Una grabación solo se reproduce en la versión del port
 con la que se hizo.
 
-Con el menú abierto el juego se para. Flechas o cruceta para moverse, Enter o A
+Con el menú abierto el juego se para. Flechas o cruceta para moverse, Intro o A
 para entrar o cambiar, Esc o B para volver, Tab, Start o el botón central para
 cerrar. En el mando, la moneda (Select) y empezar cuentan al soltar el botón,
 así que pulsar Select+Start para abrir el menú no mete moneda.
@@ -95,7 +136,7 @@ partida.
 ### Cambiar los controles
 
 En **SISTEMA > CONTROLES** eliges el jugador (1 o 2), te pones sobre una acción y
-pulsas Enter; luego pulsas la tecla o el botón del mando que quieras.
+pulsas Intro; luego pulsas la tecla o el botón del mando que quieras.
 
 - La nueva **sustituye** a la anterior. Teclas y botones van por separado:
   cambiar la tecla no quita el botón, y al revés.
@@ -227,13 +268,14 @@ desactivarlo se quitan los trucos que hubiera):
 | G | Modo dios: los enemigos y sus disparos no hacen daño (el agua, los fosos y el tiempo sí) |
 | W | Cambiar de arma en plena partida |
 | + / − (o RePág / AvPág) | Nivel de la siguiente partida (se aplica tras la intro de la princesa) |
-| F5 / F7 | Guardar / cargar estado (uno por versión) |
+| F5 / F7 | Guardar / cargar estado en la ranura elegida (10 por versión) |
+| F6 / Mayús+F6 | Ranura siguiente / anterior (también en ESTADOS Y GRABACIONES > RANURA, que dice si está vacía o cuándo se guardó; Intro carga esa ranura) |
 
 Con mando: **LB** vidas infinitas, **RB** parar el tiempo, **LT** modo dios y
 **RT** cambiar de arma (los botones asignados a una acción del juego no
 cuentan). El menú tiene además una página **DEPURACIÓN** (Select+Start) con todo
-esto, el nivel inicial y guardar / cargar estado, para hacerlo todo sin
-teclado. En **DEPURACIÓN > BOTONES DEL MANDO** cada acción (panel, vidas,
+esto y el nivel inicial, y la sección de estados de **ESTADOS Y GRABACIONES**,
+para hacerlo todo sin teclado. En **DEPURACIÓN > BOTONES DEL MANDO** cada acción (panel, vidas,
 tiempo, dios, arma, guardar, cargar) puede ir en cualquier botón o gatillo
 libre, también los traseros, o en ninguno: Intro y después el botón; el mismo
 otra vez la deja sin ninguno.

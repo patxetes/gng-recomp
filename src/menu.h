@@ -27,6 +27,7 @@ enum {
     MENU_PADDBG_DEFAULT = 4096, /* botones de depuración del mando por defecto */
     MENU_REC       = 8192,  /* empezar o parar la grabación de la partida */
     MENU_PLAY      = 16384, /* ver la última grabación (o pararla) */
+    MENU_EXPORT    = 32768, /* exportar a vídeo la grabación elegida en VER */
 };
 
 extern int menu_visible;
@@ -41,12 +42,19 @@ extern const char *(*menu_binding_text)(int player, int act, char *buf, size_t n
 /* Acciones de depuración (teclas, gatillos del mando y página DEPURACIÓN del
    menú): las hace el frontend con menu_debug_action */
 enum { DA_PANEL, DA_LIVES, DA_TIME, DA_GOD, DA_WEAPON, DA_LEVEL_UP, DA_LEVEL_DOWN,
-       DA_DIAM_TAKE, DA_DIAM_GIVE, DA_SAVE, DA_LOAD };
+       DA_DIAM_TAKE, DA_DIAM_GIVE, DA_SAVE, DA_LOAD, DA_SLOT_NEXT, DA_SLOT_PREV };
 extern void (*menu_debug_action)(int action);
 int menu_capturing(int *player, int *act);   /* 1 si espera una tecla o botón */
 void menu_capture_done(void);
 int menu_paddbg_capturing(int *action);     /* 1 si espera el botón de una acción de depuración */
 extern const char *(*menu_paddbg_text)(int action);
+/* Ranura de los estados: valor ("3 VACÍA") y ayuda ("GUARDADA EL...") */
+extern const char *(*menu_slot_text)(int help);
+/* Selector de grabaciones (SISTEMA > VER GRABACIÓN), de la más nueva a la más vieja */
+extern int (*menu_rec_count)(void);
+extern const char *(*menu_rec_label)(int i);   /* "08-12 20:25" */
+extern const char *(*menu_rec_info)(int i);    /* "GNGB  1:23" */
+int menu_rec_selected(void);                   /* la elegida (con MENU_PLAY) */
 int menu_ctrl_player(void);
 
 #endif

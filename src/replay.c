@@ -2,11 +2,14 @@
  * replay.c - Grabación y reproducción de partidas.
  *
  * Fichero:
- *   "GNGINP01"            8 bytes
+ *   "GNGINP02"            8 bytes (las "GNGINP01" no tienen la ficha)
  *   versión del port      24 bytes (texto)
  *   versión del juego     16 bytes (gngb, makaimurg...)
  *   frames                4 bytes (little endian; 0 si se cortó al grabar)
  *   tamaño de la foto     4 bytes
+ *   ficha                 META_SIZE bytes de texto "clave=valor" por línea
+ *                         (solo en la 02): fecha y filtros al empezar; al
+ *                         parar, el resumen (trucos, nivel, puntos...)
  *   foto de la placa      (debug_state_write con los extras de los trucos)
  *   frames: repeticiones de 2 bytes + registro de REC_SIZE bytes, hasta el final
  *
@@ -22,14 +25,22 @@
 #include "debug.h"
 #include "version.h"
 #include "port_version.h"
+#include "sound.h"
+#include "video.h"
 
-#define MAGIC "GNGINP01"
+#define MAGIC "GNGINP02"
+#define MAGIC1 "GNGINP01"
+#define META_SIZE 512
 #define REC_SIZE 10
 #define HEAD (8 + 24 + 16 + 4 + 4)
 
 int rec_mode = REC_IDLE;
 
 static FILE *out;
+static char meta_start[META_SIZE];      /* la ficha de la grabación en curso */
+static unsigned sum_flags, sum_level, sum_mode;   /* para el resumen */
+static unsigned long sum_score;
+enum { S_LIVES = 1, S_TIME = 2, S_GOD = 4, S_FAST = 8, S_WEAPON = 16, S_LEVEL = 32, S_DIAMONDS = 64 };
 static uint8_t run_rec[REC_SIZE];
 static unsigned run_n, nframes;
 
@@ -38,6 +49,43 @@ static size_t in_len, in_pos;
 static unsigned in_left;                /* repeticiones que quedan del registro actual */
 static uint8_t in_rec[REC_SIZE];
 static int32_t saved_cycles;
+static unsigned in_total;               /* frames de la grabación */
+
+/* Fotos de la placa para moverse por la grabación: el estado y por dónde va
+   la lectura de las entradas, al principio de un frame */
+typedef struct {
+    uint8_t *st;
+    size_t pos;
+    unsigned left;
+    uint8_t rec[REC_SIZE];
+} snap_t;
+static snap_t *keys;                    /* una cada PLAY_KEY frames */
+static unsigned nkeys, capkeys;
+static snap_t seg[PLAY_KEY];            /* el tramo que se está rebobinando */
+static int seg_key = -1;
+static size_t snap_size;
+
+static void snap_take(snap_t *s) {
+    if (!s->st) s->st = malloc(snap_size + video_wide_state_size());
+    if (!s->st) return;
+    debug_state_write(s->st, 1);
+    video_wide_state_save(s->st + snap_size);
+    s->pos = in_pos; s->left = in_left;
+    memcpy(s->rec, in_rec, REC_SIZE);
+}
+static void snap_put(const snap_t *s) {
+    debug_state_read(s->st, snap_size, 1);
+    video_wide_state_load(s->st + snap_size);
+    in_pos = s->pos; in_left = s->left;
+    memcpy(in_rec, s->rec, REC_SIZE);
+}
+static void snaps_free(void) {
+    for (unsigned i = 0; i < nkeys; i++) free(keys[i].st);
+    free(keys);
+    keys = NULL; nkeys = capkeys = 0;
+    for (int i = 0; i < PLAY_KEY; i++) { free(seg[i].st); seg[i].st = NULL; }
+    seg_key = -1;
+}
 
 unsigned rec_frames(void) { return nframes; }
 
@@ -74,7 +122,53 @@ static void flush_run(void) {
     run_n = 0;
 }
 
-int rec_start(const char *path) {
+/* Cabecera: 0 si vale; *meta_at = dónde está la ficha (0 si no tiene) y
+   *state_at = dónde empieza la foto de la placa */
+static int head_ok(const uint8_t *h, size_t len, size_t *meta_at, size_t *state_at) {
+    if (len < HEAD) return -1;
+    if (!memcmp(h, MAGIC, 8)) { *meta_at = HEAD; *state_at = HEAD + META_SIZE; }
+    else if (!memcmp(h, MAGIC1, 8)) { *meta_at = 0; *state_at = HEAD; }
+    else return -1;
+    return 0;
+}
+
+static void write_meta(void) {
+    char m[META_SIZE] = { 0 };
+    int n = snprintf(m, sizeof m, "%s", meta_start);
+    if (n < 0 || n >= (int)sizeof m) n = (int)strlen(m);
+    const char *t[] = { "vidas", "tiempo", "dios", "arma", "nivel", "diamantes" };
+    const unsigned b[] = { S_LIVES, S_TIME, S_GOD, S_WEAPON, S_LEVEL, S_DIAMONDS };
+    char tr[96] = "";
+    for (int i = 0; i < 6; i++)
+        if (sum_flags & b[i]) snprintf(tr + strlen(tr), sizeof tr - strlen(tr), "%s%s", tr[0] ? "," : "", t[i]);
+    n += snprintf(m + n, sizeof m - (size_t)n, "frames=%u\ntrucos=%s\nprocesador_rapido=%d\n",
+                  nframes, tr[0] ? tr : "no", sum_flags & S_FAST ? 1 : 0);
+    if (sum_level && n < (int)sizeof m)
+        n += snprintf(m + n, sizeof m - (size_t)n, "nivel_max=%u\npuntos=%lu\n", sum_level, sum_score);
+    fseek(out, HEAD, SEEK_SET);
+    fwrite(m, 1, META_SIZE, out);
+}
+
+/* Al grabar: lo que va al resumen */
+static void summary_frame(const uint8_t *r) {
+    sum_flags |= r[5] & 15;                     /* vidas, tiempo, dios, rápido: los mismos bits */
+    if ((int8_t)r[6] >= 0) sum_flags |= S_WEAPON;
+    if ((int8_t)r[7] != 0) sum_flags |= S_DIAMONDS;
+    const uint8_t *ram = board.ram;
+    if (version_is_gng()) {
+        unsigned mode = ram[0x02];
+        if (mode == 2 && sum_mode != 2 && r[8]) sum_flags |= S_LEVEL;   /* partida con nivel elegido */
+        sum_mode = mode;
+        if (mode == 2 && ram[0x28]) {
+            if ((unsigned)ram[0x72] + 1 > sum_level) sum_level = ram[0x72] + 1u;
+            unsigned long s = 0;                /* puntos: 8 cifras BCD en $68-$6b */
+            for (int i = 0; i < 4; i++) s = s * 100 + (ram[0x68 + i] >> 4) * 10 + (ram[0x68 + i] & 15);
+            if (s > sum_score) sum_score = s;
+        }
+    } else if (r[8]) sum_flags |= S_LEVEL;      /* Diamond Run: escena elegida */
+}
+
+int rec_start(const char *path, const char *meta) {
     if (rec_mode == REC_PLAYING) play_stop();
     if (rec_mode == REC_RECORDING) rec_stop();
     size_t n = debug_state_size(1);
@@ -91,9 +185,13 @@ int rec_start(const char *path) {
     put32(h + 48, 0);
     put32(h + 52, (uint32_t)n);
     fwrite(h, 1, HEAD, out);
+    snprintf(meta_start, sizeof meta_start, "%s", meta ? meta : "");
+    sum_flags = sum_level = 0; sum_score = 0; sum_mode = board.ram[0x02];
+    run_n = nframes = 0;
+    write_meta();                       /* (se rehace al parar, con el resumen) */
+    fseek(out, HEAD + META_SIZE, SEEK_SET);
     fwrite(st, 1, n, out);
     free(st);
-    run_n = nframes = 0;
     rec_mode = REC_RECORDING;
     return 0;
 }
@@ -105,6 +203,7 @@ void rec_stop(void) {
     put32(c, nframes);
     fseek(out, 48, SEEK_SET);
     fwrite(c, 1, 4, out);
+    write_meta();
     fclose(out);
     out = NULL;
     rec_mode = REC_IDLE;
@@ -125,13 +224,40 @@ static uint8_t *read_all(const char *path, size_t *len) {
 
 int rec_peek_version(const char *path, char *id, int n) {
     uint8_t h[HEAD];
+    size_t ma, sa;
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
-    int ok = fread(h, 1, HEAD, f) == HEAD && !memcmp(h, MAGIC, 8);
+    int ok = fread(h, 1, HEAD, f) == HEAD && !head_ok(h, HEAD, &ma, &sa);
     fclose(f);
     if (!ok) return -1;
     snprintf(id, (size_t)n, "%.15s", (char *)h + 32);
     return 0;
+}
+
+int rec_read_meta(const char *path, char *buf, int n) {
+    uint8_t h[HEAD + META_SIZE];
+    size_t ma, sa;
+    buf[0] = 0;
+    FILE *f = fopen(path, "rb");
+    if (!f) return -1;
+    size_t got = fread(h, 1, sizeof h, f);
+    fclose(f);
+    if (head_ok(h, got, &ma, &sa)) return -1;
+    if (ma && got >= ma + META_SIZE) snprintf(buf, (size_t)n, "%.*s", META_SIZE, (char *)h + ma);
+    return 0;
+}
+
+int meta_get(const char *meta, const char *key, char *out, int n) {
+    size_t k = strlen(key);
+    for (const char *p = meta; p && *p; p = strchr(p, '\n'), p = p ? p + 1 : NULL)
+        if (!strncmp(p, key, k) && p[k] == '=') {
+            const char *e = strchr(p + k + 1, '\n');
+            int len = e ? (int)(e - (p + k + 1)) : (int)strlen(p + k + 1);
+            snprintf(out, (size_t)n, "%.*s", len, p + k + 1);
+            return 0;
+        }
+    out[0] = 0;
+    return -1;
 }
 
 int play_start(const char *path) {
@@ -140,20 +266,25 @@ int play_start(const char *path) {
     size_t len;
     uint8_t *b = read_all(path, &len);
     if (!b) return -1;
-    if (len < HEAD || memcmp(b, MAGIC, 8)) { free(b); return -1; }
+    size_t ma, sa;
+    if (head_ok(b, len, &ma, &sa)) { free(b); return -1; }
     size_t n = get32(b + 52);
-    if (HEAD + n > len) { free(b); return -1; }
+    if (sa + n > len) { free(b); return -1; }
     int32_t cyc = cpu_cycles_frame;
-    if (debug_state_read(b + HEAD, n, 1)) { free(b); return -2; }   /* foto de otra versión del port */
+    if (debug_state_read(b + sa, n, 1)) { free(b); return -2; }     /* foto de otra versión del port */
     saved_cycles = cyc;
-    in_buf = b; in_len = len; in_pos = HEAD + n; in_left = 0;
+    in_buf = b; in_len = len; in_pos = sa + n; in_left = 0;
+    in_total = 0;               /* contando (por si se cortó al grabar y la cabecera dice 0) */
+    for (size_t p = in_pos; p + 2 + REC_SIZE <= len; p += 2 + REC_SIZE) in_total += b[p] | b[p + 1] << 8;
     nframes = 0;
+    snap_size = n;
     rec_mode = REC_PLAYING;
     return 0;
 }
 
 void play_stop(void) {
     if (rec_mode != REC_PLAYING) return;
+    snaps_free();
     free(in_buf);
     in_buf = NULL;
     cpu_cycles_frame = saved_cycles;
@@ -164,6 +295,7 @@ int rec_frame(void) {
     if (rec_mode == REC_RECORDING) {
         uint8_t r[REC_SIZE];
         current(r);
+        summary_frame(r);
         if (run_n && (run_n == 0xFFFF || memcmp(r, run_rec, REC_SIZE))) flush_run();
         if (!run_n) memcpy(run_rec, r, REC_SIZE);
         run_n++;
@@ -171,6 +303,14 @@ int rec_frame(void) {
         return 1;
     }
     if (rec_mode == REC_PLAYING) {
+        if (nframes % PLAY_KEY == 0 && nframes / PLAY_KEY == nkeys) {      /* foto */
+            if (nkeys == capkeys) {
+                unsigned c = capkeys ? capkeys * 2 : 64;
+                snap_t *k = realloc(keys, c * sizeof *k);
+                if (k) { memset(k + capkeys, 0, (c - capkeys) * sizeof *k); keys = k; capkeys = c; }
+            }
+            if (nkeys < capkeys) { snap_take(&keys[nkeys]); if (keys[nkeys].st) nkeys++; }
+        }
         if (!in_left) {
             if (in_pos + 2 + REC_SIZE > in_len) { play_stop(); return 0; }
             in_left = in_buf[in_pos] | in_buf[in_pos + 1] << 8;
@@ -184,4 +324,40 @@ int rec_frame(void) {
         return 1;
     }
     return 1;
+}
+
+unsigned play_total(void) { return in_total; }
+
+/* Un frame sin enseñarlo ni que suene */
+static void silent_frame(void) {
+    static int16_t snd[4096];
+    if (!rec_frame()) return;
+    board_frame();
+    debug_after_frame();
+    while (sound_fetch(snd, 2048) == 2048) {}
+}
+
+void play_seek(unsigned target) {
+    if (rec_mode != REC_PLAYING) return;
+    if (in_total && target >= in_total) target = in_total - 1;
+    if (target >= nframes) {                    /* hacia delante: emular hasta allí */
+        while (rec_mode == REC_PLAYING && nframes < target) silent_frame();
+        return;
+    }
+    unsigned k = target / PLAY_KEY;
+    if (k >= nkeys) return;                     /* (no pasa: se ha visto ya) */
+    if (seg_key != (int)k) {                    /* recalcular el tramo guardando cada frame */
+        snap_put(&keys[k]);
+        nframes = k * PLAY_KEY;
+        /* (sin pasar del último frame: si no, la reproducción se acaba) */
+        for (int i = 0; i < PLAY_KEY && k * PLAY_KEY + i < in_total && rec_mode == REC_PLAYING; i++) {
+            snap_take(&seg[i]);
+            if (!seg[i].st) break;
+            if (k * PLAY_KEY + i + 1 < in_total) silent_frame();
+        }
+        if (rec_mode != REC_PLAYING) return;
+        seg_key = (int)k;
+    }
+    snap_put(&seg[target - k * PLAY_KEY]);
+    nframes = target;
 }

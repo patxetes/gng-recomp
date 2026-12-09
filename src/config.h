@@ -20,6 +20,8 @@ typedef struct {
     int crt_curve;          /* pantalla abombada: 0 no, 1 baja, 2 media, 3 alta */
     int fullscreen;
     int vsync;              /* experimental: sincronizar con el refresco de la pantalla */
+    int state_slot;         /* ranura de los estados guardados (0-9) */
+    int export_filters;     /* exportar vídeo con los filtros (los de la grabación) */
     int debug;              /* teclas de depuración y trucos (F1, L, T, G, W, +/-, F5/F7) */
     char version[16];       /* versión del juego: gngb, gngt, makaimurg, gngbl... */
     char language[8];       /* idioma del port: es, en... ("" = el del sistema) */

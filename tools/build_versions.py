@@ -21,6 +21,7 @@ import recomp  # noqa: E402
 from recomp import NCHUNKS, write_if_changed  # noqa: E402
 
 
+
 def write_bin_if_changed(path, data):
     try:
         if open(path, "rb").read() == data:

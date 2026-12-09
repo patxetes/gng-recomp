@@ -41,4 +41,9 @@ int video_utf8_next(const char **s, int *mark);
 int video_text_len(const char *s);
 void video_text_own_font(int on);       /* 1: fuente del port en vez de la de la ROM */      /* en caracteres (no bytes) */
 
+/* Estado del 16:9 entre frames (para el reproductor de grabaciones) */
+size_t video_wide_state_size(void);
+void video_wide_state_save(uint8_t *p);
+void video_wide_state_load(const uint8_t *p);
+
 #endif

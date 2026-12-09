@@ -225,7 +225,12 @@ camera; some spawners place them relative to the camera (EB43-EB6F:
 8 goes to bit 0 of the attribute and the board draws it as X − 256. So an object
 at 256-299 pixels (bit 8 set, low byte 0-43) is in the list even though it is
 not visible; one on the left has bit 8 set and a high low byte. The game only
-adds to the list what it considers visible (routine 8E41, `-15,x`).
+adds to the list what it considers visible (routine 8E41, `-15,x`). That flag
+is not only for drawing: the collision routines (F0FB, F530...) and several
+enemies read it too, so an object that is not "visible" cannot be hit.
+
+**Left scroll limit** (routine EEE6): `$58` = furthest camera position − 256.
+The camera can never go back more than one screen.
 
 To investigate memory reads and writes: compile `runtime.c` with
 `-DGNG_WRLOG` and fill in `wr_log` / `rd_log` (`dbg_pc` gives the code block

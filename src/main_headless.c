@@ -38,6 +38,7 @@
 #include "sound.h"
 #include "debug.h"
 #include "replay.h"
+#include "export.h"
 #include "version.h"
 
 
@@ -127,6 +128,7 @@ static void apply_script(unsigned frame) {
     board.in_p1 = (uint8_t)~p1;
     board.in_system = (uint8_t)~sys;
     if (rec_mode != REC_IDLE && !rec_frame()) fprintf(stderr, "fin de la grabación: frame %u\n", frame);
+    if (getenv("GNG_FORZAR_SIN_MARGENES")) wide_objects = 0;   /* para comparar grabaciones */
     if (rec_mode == REC_PLAYING && getenv("GNG_RECF") && rec_frames() == (unsigned)atoi(getenv("GNG_RECF")))
         fprintf(stderr, "F %u de la grabación = frame %u\n", rec_frames(), frame);
 }
@@ -257,6 +259,24 @@ int main(int argc, char **argv) {
             argc -= 2;
             i--;
         }
+    /* --exportar GRABACIÓN SALIDA [--sin-filtros]: a vídeo (o PNG + WAV) */
+    if (argc >= 4 && !strcmp(argv[1], "--exportar")) {
+        char id[16];
+        if (rec_peek_version(argv[2], id, sizeof id) || version_select(id) < 0) { fprintf(stderr, "grabación?\n"); return 1; }
+        export_look_t lk = { 0, 0, 1, 0, 0, 0 };
+        if (getenv("GNG_EXPORT_LOOK"))      /* 16:9,aspecto43,scanlines,crt,curvatura (sin ficha) */
+            sscanf(getenv("GNG_EXPORT_LOOK"), "%d,%d,%d,%d,%d", &lk.wide, &lk.aspect43, &lk.scanlines, &lk.crt, &lk.curve);
+        if (export_start(argv[2], argv[3], !(argc > 4 && !strcmp(argv[4], "--sin-filtros")), &lk)) {
+            fprintf(stderr, "No se puede exportar: %s\n", export_error());
+            return 1;
+        }
+        int r, last = -1;
+        while ((r = export_step()) > 0)
+            if (export_progress() / 100 != last) { last = export_progress() / 100; fprintf(stderr, "%d%%\r", last * 10); }
+        if (r < 0) { fprintf(stderr, "Error: %s\n", export_error()); return 1; }
+        fprintf(stderr, "%s: %s\n", export_used_ffmpeg() ? "vídeo" : "PNG + WAV (sin ffmpeg)", export_output());
+        return 0;
+    }
     /* --cargar FICHERO al final: parte de un estado guardado con F5 */
     if (argc >= 3 && strcmp(argv[argc - 2], "--cargar") == 0) {
         if (debug_load_state(argv[argc - 1])) return 1;
@@ -272,7 +292,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "reproduciendo %s (%s) desde el frame %u\n", play_path, id, board.frame);
     }
     if (rec_path) {
-        if (rec_start(rec_path)) { fprintf(stderr, "No puedo grabar en %s\n", rec_path); return 1; }
+        if (rec_start(rec_path, getenv("GNG_REC_META") ? getenv("GNG_REC_META") : "fecha=prueba\n")) { fprintf(stderr, "No puedo grabar en %s\n", rec_path); return 1; }
         atexit(rec_stop);
     }
     /* --nivel N (1-7) puede ir al final: la partida empieza en ese nivel */

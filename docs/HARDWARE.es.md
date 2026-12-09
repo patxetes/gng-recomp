@@ -229,7 +229,12 @@ cámara; algunos generadores los colocan respecto a la cámara (EB43-EB6F:
 0x1FF; el bit 8 va al bit 0 del atributo y la placa lo dibuja como X − 256. Así
 que un objeto a 256-299 píxeles (bit 8 a 1 y byte bajo 0-43) está en la lista
 aunque no se vea; uno a la izquierda tiene el bit 8 a 1 y un byte bajo alto. El
-juego solo mete en la lista lo que da por visible (rutina 8E41, `-15,x`).
+juego solo mete en la lista lo que da por visible (rutina 8E41, `-15,x`). Esa
+marca no es solo para dibujar: también la leen las rutinas de choques (F0FB,
+F530...) y varios enemigos, así que a un objeto «no visible» no se le puede dar.
+
+**Límite izquierdo del scroll** (rutina EEE6): `$58` = posición más lejana de
+la cámara − 256. La cámara nunca puede volver más de una pantalla.
 
 Para investigar lecturas y escrituras de memoria: compilar `runtime.c` con
 `-DGNG_WRLOG` y rellenar `wr_log` / `rd_log` (`dbg_pc` da el bloque de código

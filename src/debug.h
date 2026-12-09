@@ -22,7 +22,7 @@ extern debug_t dbg;
 void debug_after_frame(void);           /* aplica trucos y selector de nivel */
 void debug_draw(uint32_t *fb);          /* panel y mensajes sobre la imagen */
 void debug_message(const char *msg);    /* mensaje en pantalla durante ~2 s */
-void debug_draw_tag(uint32_t *fb, const char *s, uint32_t rgb);   /* REC / PLAY */
+void debug_draw_tag(uint32_t *fb, const char *s, uint32_t rgb, const char *s2);   /* REC / PLAY (+ 2.ª línea) */
 void debug_push_command(uint16_t cmd);
 extern int wide_objects;                 /* 16:9: objetos visibles en los márgenes */  /* encolar una orden del juego (0800 icono del arma, 0c00 marcador) */
 const char *debug_weapon_name(int w);

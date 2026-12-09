@@ -26,6 +26,8 @@ void config_defaults(config_t *c) {
     c->crt_curve = 0;
     c->fullscreen = 0;
     c->vsync = 0;
+    c->state_slot = 0;
+    c->export_filters = 1;
     c->debug = 0;
     c->fast_cpu = 0;
     c->stereo = 1;
@@ -83,6 +85,8 @@ int config_load(void) {
         else if (!strcmp(key, "curvatura_crt")) old_curve = v != 0;
         else if (!strcmp(key, "pantalla_completa")) cfg.fullscreen = v != 0;
         else if (!strcmp(key, "vsync")) cfg.vsync = v != 0;
+        else if (!strcmp(key, "exportar_con_filtros")) cfg.export_filters = v != 0;
+        else if (!strcmp(key, "ranura_estado")) cfg.state_slot = v >= 0 && v <= 9 ? v : 0;
         else if (!strcmp(key, "inicio_rapido")) cfg.direct_start = v != 0;
         else if (!strncmp(key, "mando_depuracion_", 17)) {
             for (int a = 0; a < 8; a++)
@@ -148,6 +152,10 @@ int config_save(void) {
     fprintf(f, "curvatura = %d   # 0 no, 1 baja, 2 media, 3 alta\n", cfg.crt_curve);
     fprintf(f, "pantalla_completa = %d\n", cfg.fullscreen);
     fprintf(f, "vsync = %d\n", cfg.vsync);
+    fprintf(f, "# ranura de los estados guardados (F5/F7; F6 cambia): 0-9\n");
+    fprintf(f, "ranura_estado = %d\n", cfg.state_slot);
+    fprintf(f, "# exportar grabaciones a vídeo con los filtros con que se grabaron\n");
+    fprintf(f, "exportar_con_filtros = %d\n", cfg.export_filters);
     fprintf(f, "# 1 = EMPEZAR (o A en la demo) mete la moneda si no hay créditos\n");
     fprintf(f, "inicio_rapido = %d\n", cfg.direct_start);
     fprintf(f, "# botones del mando para la depuración: botón SDL, lefttrigger, righttrigger o -\n");

@@ -32,13 +32,13 @@ def limit(key):
         return 32                                    # línea de ayuda (centrada)
     if key.endswith("_NAME") and key.startswith("VERSION_"):
         return 14
-    if key.startswith(("MSG_", "P_", "W_")):
+    if key.startswith(("MSG_", "P_", "W_", "TAG_")):
         return 60                                    # fuente pequeña
     if key in ("SC_STAGE", "SC_FLAGS"):
         return 4
     if key.startswith("ACT_"):
         return 9                                     # acciones de la página de controles
-    if key.startswith(("FOOT_", "MENU_", "SCORES_")) or key in ("TITLE_MAIN", "CTRL_DEFAULT"):
+    if key.startswith(("FOOT_", "MENU_", "SCORES_", "EXPORT_")) or key in ("TITLE_MAIN", "CTRL_DEFAULT"):
         return 28
     return 14                                        # valores
 
@@ -92,7 +92,7 @@ def check(path, es):
         bad = {c for c in v.upper() if c not in FONT and c not in EXTRA}
         if k.endswith("_DR"):       # solo con Diamond Run: la fuente del port tiene '*'
             bad.discard("*")
-        if bad and not k.startswith(("MSG_", "P_", "W_")):
+        if bad and not k.startswith(("MSG_", "P_", "W_", "TAG_")):
             print(f"{where}: la fuente no tiene {''.join(sorted(bad))!r}")
             problems += 1
     return problems

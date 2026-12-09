@@ -52,7 +52,7 @@ configuration (`~/.config/gng-recomp`, on Windows `%APPDATA%\gng-recomp`), at
 the board's own resolution (256×224, or 342×224 in 16:9), without the menu,
 the panel or the filters.
 
-**Recordings** (also in SYSTEM > RECORD and WATCH LAST) store what goes into
+**Recordings** (also in the **STATES AND RECORDINGS** menu: RECORD, and WATCH, where ◄ ► picks any recording, newest first, showing its version and length) store what goes into
 the board on every frame, not a video: the port does exactly what the board
 does, so feeding the same input again plays the same game, pixel by pixel.
 The files (`.gnginp`, in the `grabaciones` folder) take a few KB per minute
@@ -63,7 +63,45 @@ it) you carry on playing from that point. Games watched from a recording do
 not enter the high score table. While recording or playing, a counter in the
 top right corner shows the game time and the frame number (**F**) inside the
 recording; it is the same when recording and when watching, so "F 4980" (with
-P to pause on it) points to the exact moment of a problem. Recordings only play on the port version that
+P to pause on it) points to the exact moment of a problem.
+
+Each recording also keeps a small info block: the date, the filters in use
+when it started (16:9 or 4:3, aspect, scanlines, CRT, curvature) and a summary
+of the game (cheats used, whether the fast CPU was on, highest level reached
+and score). WATCH shows part of it next to the length: **N** and the highest
+level, **T** if cheats were used and **R** if the fast CPU was on.
+
+**Export to video.** In **STATES AND RECORDINGS**, **EXPORT** turns the
+recording picked in WATCH into an MP4: 1080p at 59.637 frames per second, with
+its sound. The game stays paused meanwhile, with a progress bar (Esc cancels),
+and goes back to where you were when it ends. **WITH FILTERS** chooses between
+the filters used when recording and the clean board image. Videos go to the
+`videos` folder next to the configuration and carry the summary in their
+metadata.
+
+With filters the export is much slower (with CRT and curvature it can take as
+long as the game itself, since every frame is computed at 1080p) and the file
+is larger, because scanlines are a lot of fine detail for the encoder. As a
+guide, a 6-minute game is around 450 MB with filters and 230 MB without. **ffmpeg** must be installed; without it the frames (PNG) and the
+sound (WAV) are saved in a folder to put together later. Also from the
+console, without opening the window:
+
+```
+gng --exportar file.gnginp [output.mp4] [--sin-filtros]
+```
+
+While watching a recording (with the menu closed) the port works as a player:
+
+| Key | Gamepad | Action |
+|---|---|---|
+| ◄ / ► | D-pad | Speed: REW x8, x4, x2, x1, then x0.5, x1, FFWD x1.5, x2, x4, x8 (no sound outside x1) |
+| P | X | Pause; while paused, ◄ / ► go one frame back / forward |
+| ▲ / ▼ | D-pad | Jump 10 seconds forward / back |
+| G | | Go to a frame (type `4980`) or a time (`1:23`), then Enter |
+| F10 | | Take control: you carry on playing from that point |
+
+The current speed, or the pause, shows under the counter. Rewinding goes back to
+the beginning of the recording at most. Recordings only play on the port version that
 made them.
 
 While the menu is open the game is paused. Arrow keys or D-pad to move, Enter
@@ -226,13 +264,14 @@ only then do these keys work (turning it off removes any active cheat):
 | G | God mode: enemies and their shots do no harm (water, pits and the timer still do) |
 | W | Change weapon during the game |
 | + / − (or Page Up / Page Down) | Starting level of the next game (applied after the princess intro) |
-| F5 / F7 | Save / load state (one per version) |
+| F5 / F7 | Save / load state in the chosen slot (10 per version) |
+| F6 / Shift+F6 | Next / previous slot (also in STATES AND RECORDINGS > SLOT, which shows whether it is empty or when it was saved; Enter loads that slot) |
 
 With a gamepad: **LB** infinite lives, **RB** freeze the timer, **LT** god mode
 and **RT** change weapon (buttons assigned to a game action do not count). The
-menu also gets a **DEBUG** page (Select+Start) with all of these, plus the
-starting level and save / load state, so everything can be done without a
-keyboard. In **DEBUG > CONTROLLER BUTTONS** each action (panel, lives, time,
+menu also gets a **DEBUG** page (Select+Start) with all of these and the
+starting level, and the save state section of **STATES AND RECORDINGS**, so
+everything can be done without a keyboard. In **DEBUG > CONTROLLER BUTTONS** each action (panel, lives, time,
 god mode, weapon, save, load) can go on any free button or trigger, back
 buttons included, or on none: press Enter and then the button; the same one
 again leaves it with none.

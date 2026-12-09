@@ -9,7 +9,11 @@
 enum { REC_IDLE, REC_RECORDING, REC_PLAYING };
 extern int rec_mode;
 
-int  rec_start(const char *path);       /* 0 si ha empezado */
+/* meta: líneas "clave=valor\n" para la ficha (fecha, filtros...); al parar
+   se añade el resumen: frames, trucos, procesador_rapido, nivel_max, puntos */
+int  rec_start(const char *path, const char *meta);    /* 0 si ha empezado */
+int  rec_read_meta(const char *path, char *buf, int n); /* "" si no tiene ficha */
+int  meta_get(const char *meta, const char *key, char *out, int n);   /* 0 si está */
 void rec_stop(void);
 /* Versión del juego de una grabación (para cargarla antes de reproducir) */
 int  rec_peek_version(const char *path, char *id, int n);
@@ -20,5 +24,14 @@ void play_stop(void);
    Devuelve 0 si la reproducción acaba de terminar. */
 int  rec_frame(void);
 unsigned rec_frames(void);              /* frames grabados o reproducidos */
+
+/* Reproductor: total de frames de la grabación y salto a cualquiera de ellos
+   (hacia atrás también). Mientras se ve, se guarda una foto de la placa cada
+   PLAY_KEY frames; para ir atrás se recalcula ese tramo desde su foto. Los
+   frames recalculados no suenan. Deja la placa al principio del frame
+   'target' (lo que se ve es el final del anterior). */
+#define PLAY_KEY 60
+unsigned play_total(void);
+void play_seek(unsigned target);
 
 #endif
