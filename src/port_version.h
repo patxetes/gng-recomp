@@ -2,8 +2,11 @@
 #define GNG_PORT_VERSION_H
 
 /* Versión del port y novedades de esta entrega (se ven al arrancar) */
-#define PORT_VERSION "2026.12.09-8"
+#define PORT_VERSION "2026.12.10-1"
 #define PORT_NOTES \
+    "gng --grabar: graba desde el encendido de la placa, para la prueba larga\n" \
+    "  contra MAME (gng_headless --prueba-larga, mame/prueba_larga.lua)\n" \
+    "Textos en inglés del menú y documentación repasados\n" \
     "EXPORTAR ya no muestra < > (solo Intro)\n" \
     "Vídeos exportados un tercio más pequeños (H.264 CRF 22 en vez de 18)\n" \
     "Exportar a vídeo: EXPORTAR (ESTADOS Y GRABACIONES) pasa a MP4 1080p con\n" \

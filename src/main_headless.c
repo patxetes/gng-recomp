@@ -40,6 +40,7 @@
 #include "replay.h"
 #include "export.h"
 #include "version.h"
+#include "port_version.h"
 
 
 typedef struct { unsigned from, to; char keys[16]; } press_t;
@@ -275,6 +276,66 @@ int main(int argc, char **argv) {
             if (export_progress() / 100 != last) { last = export_progress() / 100; fprintf(stderr, "%d%%\r", last * 10); }
         if (r < 0) { fprintf(stderr, "Error: %s\n", export_error()); return 1; }
         fprintf(stderr, "%s: %s\n", export_used_ffmpeg() ? "vídeo" : "PNG + WAV (sin ffmpeg)", export_output());
+        return 0;
+    }
+    /* --prueba-larga GRABACIÓN: prueba contra MAME con una partida de verdad.
+       La grabación tiene que empezar al encender la placa (gng --grabar).
+       Escribe out/entradas_largas.txt (las entradas en cada cambio, para
+       mame/prueba_larga.lua) y out/ram_port_largo.bin (la RAM en cada frame,
+       como --ramframes). Se para en el primer frame con trucos, procesador
+       rápido, objetos en los márgenes del 16:9 o DIP cambiados. */
+    if (argc >= 3 && !strcmp(argv[1], "--prueba-larga")) {
+        char id[16];
+        if (rec_peek_version(argv[2], id, sizeof id) || version_select(id) < 0 || play_start(argv[2])) {
+            fprintf(stderr, "No puedo reproducir %s\n", argv[2]);
+            return 1;
+        }
+        if (board.frame != 0) {
+            fprintf(stderr, "La grabación empieza en el frame %u, no al encender la placa.\n"
+                            "Hazla con: gng --grabar\n", board.frame);
+            return 1;
+        }
+        FILE *ent = fopen("out/entradas_largas.txt", "w");
+        ram_out = fopen("out/ram_port_largo.bin", "wb");
+        if (!ent || !ram_out) { fprintf(stderr, "No puedo escribir en out/\n"); return 1; }
+        ram_desde = 0; ram_hasta = 0xFFFFFFFFu;
+        vblank_hook = ram_snap;
+        unsigned total = play_total(), n = 0;
+        int last[3] = { -1, -1, -1 }, dsw1 = -1, dsw2 = -1;
+        const char *why = NULL;
+        while (rec_frame()) {
+            if (dbg.inf_lives || dbg.freeze_time || dbg.god) why = "trucos (vidas, tiempo o dios)";
+            else if (cpu_cycles_frame != CYCLES_PER_FRAME) why = "procesador rápido";
+            else if (wide_objects) why = "16:9 ampliado (objetos en los márgenes)";
+            else if (dbg.weapon_req >= 0 || dbg.diamond_req || dbg.start_level) why = "trucos (arma o nivel)";
+            else if (dsw1 >= 0 && (board.dsw1 != dsw1 || board.dsw2 != dsw2)) why = "DIP cambiados";
+            if (why) break;
+            if (dsw1 < 0) {
+                dsw1 = board.dsw1; dsw2 = board.dsw2;
+                fprintf(ent, "# gng-recomp %s, versión %s\n# dsw %02x %02x\n# FRAME SISTEMA P1 P2 (hex, activo a 0)\n",
+                        PORT_VERSION, id, dsw1, dsw2);
+            }
+            if (board.in_system != last[0] || board.in_p1 != last[1] || board.in_p2 != last[2]) {
+                fprintf(ent, "%u %02x %02x %02x\n", board.frame, board.in_system, board.in_p1, board.in_p2);
+                last[0] = board.in_system; last[1] = board.in_p1; last[2] = board.in_p2;
+            }
+            board_frame();
+            debug_after_frame();
+            static int16_t snd[4096];
+            while (sound_fetch(snd, 2048) == 2048) {}
+            n++;
+            if (n % 3600 == 0) fprintf(stderr, "\r%u / %u frames", n, total);
+        }
+        fprintf(ent, "%u fin\n", board.frame);
+        fclose(ent);
+        fclose(ram_out);
+        if (why) fprintf(stderr, "\nParada en el frame %u: %s.\n", board.frame, why);
+        fprintf(stderr, "\r%u frames (%u:%02u de partida), versión %s, DIP %02x %02x\n",
+                n, (unsigned)(n / 59.637) / 60, (unsigned)(n / 59.637) % 60, id, dsw1 & 255, dsw2 & 255);
+        fprintf(stderr, "out/entradas_largas.txt y out/ram_port_largo.bin listos. En MAME:\n"
+                        "  mame %s -rompath roms -plugins -noplugin data -nothrottle -sound none \\\n"
+                        "       -video none -autoboot_script mame/prueba_larga.lua\n"
+                        "y después: python3 tools/compare_ram_frames.py --resumen out/ram_mame_largo.bin out/ram_port_largo.bin\n", id);
         return 0;
     }
     /* --cargar FICHERO al final: parte de un estado guardado con F5 */

@@ -1014,7 +1014,8 @@ int main(int argc, char **argv) {
         return 1;
     }
     input_open_pads();
-    if (argc > 1) play_file(argv[1]);   /* gng FICHERO.gnginp: ver esa grabación */
+    if (argc > 1 && !strcmp(argv[1], "--grabar")) rec_toggle();   /* grabar desde el encendido (prueba larga contra MAME) */
+    else if (argc > 1) play_file(argv[1]);   /* gng FICHERO.gnginp: ver esa grabación */
     SDL_ShowCursor(SDL_DISABLE);        /* ver mouse_cursor */
 
     /* Audio: 48 kHz, 16 bits, estéreo (en modo MONO los dos canales son
