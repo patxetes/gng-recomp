@@ -1,17 +1,41 @@
-# Installation guide
+<div align="center">
 
-**[Leer en castellano](INSTALL.es.md)** · [Back to the README](../README.md)
+# 🚀 Installation guide
 
-No programming knowledge is needed: it is a handful of commands to copy and
-paste into a terminal.
+**From your ROMs to a working game, in a few commands**
 
-- [Linux](#1-install-the-dependencies)
-- [Windows](#windows)
-- [macOS](#macos)
+<sub>[🏠 README](../README.md) · **🚀 Installation** · [🎮 Manual](MANUAL.md) · [💾 ROMs](../roms/README.md) · [🛠️ Development](DEVELOPMENT.md) · [🔌 Hardware](HARDWARE.md) · [Leer en castellano](INSTALL.es.md)</sub>
 
-## 1. Install the dependencies
+</div>
 
-Copy the line for your distribution:
+No programming knowledge is needed: it is a handful of commands to copy and paste into a terminal.
+The game is not downloaded ready-made; it is **built on your computer from your ROMs**, because the
+resulting program contains the game and cannot be distributed.
+
+```mermaid
+flowchart LR
+    A["1. Dependencies"] --> B["2. Project"]
+    B --> C["3. ROMs in roms/"]
+    C --> D["4. make"]
+    D --> E["5. Play"]
+    E -.->|optional| F["6. Install"]
+```
+
+- [🐧 Linux](#linux)
+- [🪟 Windows](#windows)
+- [🍎 macOS](#macos)
+- [📁 Where things are stored](#where-things-are-stored)
+- [🆘 Troubleshooting](#troubleshooting)
+
+<a id="linux"></a>
+## 🐧 Linux
+
+<a id="1-install-the-dependencies"></a>
+### 1. Install the dependencies
+
+The game is built with a C compiler and `make`. The tools that prepare the ROM data are written in
+Python (with NumPy and Pillow), and the window and sound use SDL2. Copy the line for your
+distribution:
 
 **Arch, EndeavourOS, Manjaro**
 ```bash
@@ -28,11 +52,15 @@ sudo apt install build-essential git python3 python3-numpy python3-pil libsdl2-d
 sudo dnf install gcc make git python3 python3-numpy python3-pillow SDL2-devel
 ```
 
-If your system already uses `sdl2-compat` instead of SDL2, that works too.
-These lists are tested on Debian stable, Ubuntu 24.04 and Fedora with
+If your system uses `sdl2-compat` instead of SDL2, that works too. These lists are tested on Debian
+stable, Ubuntu 24.04 and Fedora with
 [`tools/probar_distros.sh`](DEVELOPMENT.md#testing-on-other-distributions).
 
-## 2. Get the project
+> [!TIP]
+> To **export recordings to video** you also need **ffmpeg** (the package is called `ffmpeg` on
+> all three distributions). The game works without it.
+
+### 2. Get the project
 
 ```bash
 cd ~
@@ -40,46 +68,46 @@ git clone https://github.com/patxetes/gng-recomp.git
 cd gng-recomp
 ```
 
-You can also download the zip from the GitHub page (**Code > Download ZIP**),
-unpack it and open a terminal in the folder.
+You can also download the zip from the GitHub page (**Code > Download ZIP**), unpack it and open a
+terminal in the folder.
 
-## 3. Add your ROMs
+### 3. Add your ROMs
 
-Copy `gngb.zip` (and any other versions you have) into the **`roms/`** folder.
-The names of the zip files and of the files inside them do not matter: each
-chip is recognised by its CRC.
+Copy `gngb.zip` (and any other versions you have) into the **`roms/`** folder. The names of the zip
+files and of the files inside them do not matter: each chip is recognised by its CRC.
 
 ```bash
 cp ~/Downloads/gngb.zip roms/
 ```
 
-`gngb.zip` is required; everything else is optional. The
-[ROMs guide](../roms/README.md) lists the 14 supported versions and which files
-each one needs.
+> [!IMPORTANT]
+> **`gngb.zip` is required**; everything else is optional. The [ROMs guide](../roms/README.md)
+> lists the 14 supported versions and which files each one needs.
 
-## 4. Build
+### 4. Build
 
 ```bash
 make -j$(nproc)
 ```
 
-The first build takes from half a minute to a few minutes, depending on the
-computer and on how many versions you added. Later builds only recompile what
-changed. If you add more ROMs later, just run `make` again.
+This step recognises your ROMs, translates the game's code to C and compiles it. The first time it
+takes from half a minute to a few minutes, depending on the computer and on how many versions you
+added. After that only what changed is rebuilt: if you add more ROMs later, just run `make` again.
 
-## 5. Play
+### 5. Play
 
 ```bash
 ./build/gng
 ```
 
-When it starts, the board spends a few seconds testing its memory (just like
-the arcade machine); you will see the loading screen meanwhile. The
-[user manual](MANUAL.md) explains the controls and the menu.
+When it starts, the board spends a few seconds testing its memory (just like the arcade machine);
+you will see the loading screen meanwhile. The [user manual](MANUAL.md) explains the controls and
+the menu.
 
-## 6. Install it (optional)
+### 6. Install it (optional)
 
-To have the game in your applications menu like any other program:
+This puts the game in your applications menu like any other program, so you can delete the project
+folder:
 
 ```bash
 ./instalar.sh        # or: make install
@@ -87,71 +115,70 @@ To have the game in your applications menu like any other program:
 
 The installer asks two questions:
 
-1. **Who for:** only you (in `~/.local`, no password needed) or every user of
-   the computer (in `/usr/local`, with `sudo`).
-2. **A custom loading screen:** the path to a PNG image, or Enter for none
-   (see [the manual](MANUAL.md#custom-loading-screen)).
+1. **Who for:** only you (in `~/.local`, no password needed) or every user of the computer (in
+   `/usr/local`, with `sudo`).
+2. **A custom loading screen:** the path to a PNG image, or Enter for none (see
+   [the manual](MANUAL.md#custom-loading-screen)).
 
-It copies the executable (`gng-recomp`) and the data of the versions you
-built, and adds **"Ghosts'n Goblins (recomp)"** to the Games section of the
-menu, with its own icon. From then on neither the ROMs nor the project folder
-are needed. Run `./instalar.sh` again after rebuilding to update the
-installed copy.
+It copies the executable (`gng-recomp`) and the data of the versions you built, and adds
+**"Ghosts'n Goblins (recomp)"** to the Games section of the menu, with its own icon. From then on
+neither the ROMs nor the project folder are needed. After rebuilding, run `./instalar.sh` again to
+update the installed copy.
 
-To uninstall: `make uninstall`, or the `desinstalar.sh` script the installer
-tells you about. Your settings and high scores are kept.
+To uninstall: `make uninstall`, or the `desinstalar.sh` script the installer tells you about. Your
+settings and high scores are kept.
 
-> The installed copy contains the game's code and graphics, taken from your
-> ROMs. It is for your own use and must not be shared: anyone who wants to
-> play has to build it from their own ROMs.
+> [!CAUTION]
+> The installed copy contains the game's code and graphics, taken from your ROMs. It is for your
+> own use and **must not be shared**: anyone who wants to play has to build it from their own ROMs.
 
-## Windows
+<a id="windows"></a>
+## 🪟 Windows
 
-On Windows the game is built with **MSYS2**, a free environment that provides
-the same tools as on Linux (gcc, make, Python). The steps are the same as above.
+On Windows the game is built with **MSYS2**, a free environment that provides the same tools as on
+Linux (gcc, make, Python). That is why the steps are almost the same.
 
-1. **Install MSYS2** from <https://www.msys2.org> (the default folder,
-   `C:\msys64`, is fine).
-2. Open the **"MSYS2 MINGW64"** terminal from the Start menu (that one, not
-   the others) and install the dependencies:
+1. **Install MSYS2** from <https://www.msys2.org>. The default folder, `C:\msys64`, is fine.
+2. **Open the "MSYS2 MINGW64" terminal** from the Start menu (that one, not the others: it is the
+   one that builds 64-bit Windows programs) and install the dependencies:
    ```bash
    pacman -S --needed git make mingw-w64-x86_64-gcc mingw-w64-x86_64-python \
        mingw-w64-x86_64-python-numpy mingw-w64-x86_64-python-pillow mingw-w64-x86_64-SDL2
    ```
-3. Get the project:
+3. **Get the project:**
    ```bash
    cd ~
    git clone https://github.com/patxetes/gng-recomp.git
    cd gng-recomp
    ```
    It ends up in `C:\msys64\home\<your user>\gng-recomp`.
-4. Copy your ROMs into its **`roms`** folder (with the File Explorer, at the
-   path above).
-5. Build and play:
+4. **Copy your ROMs** into its **`roms`** folder with the File Explorer, at that path.
+5. **Build and play:**
    ```bash
    make -j$(nproc)
    ./build/gng.exe
    ```
    This creates `build\gng.exe` with `SDL2.dll` next to it.
-6. **Install it (optional):** double-click **`instalar.bat`** in the project
-   folder. It installs the game for your user only (no administrator rights)
-   in `%LOCALAPPDATA%\Programs\gng-recomp`, adds **"Ghosts'n Goblins
-   (recomp)"** to the Start menu (and to the desktop if you want), and
-   registers it in **Settings > Apps > Installed apps**, from where it can be
-   uninstalled. It can also set a custom loading screen. Run it again after
-   rebuilding to update the installed copy.
+6. **Install it (optional):** double-click **`instalar.bat`** in the project folder.
+   - It installs the game for your user only, without administrator rights, in
+     `%LOCALAPPDATA%\Programs\gng-recomp`.
+   - It adds **"Ghosts'n Goblins (recomp)"** to the Start menu (and to the desktop if you want).
+   - It registers it in **Settings > Apps > Installed apps**, from where it can be uninstalled.
+   - It can also set a custom loading screen.
 
-On Windows, settings, high scores, save states and the custom loading screen
-are stored in `%APPDATA%\gng-recomp`.
+   Run it again after rebuilding to update the installed copy.
 
-## macOS
+On Windows, settings, high scores, save states, recordings and the custom loading screen are stored
+in `%APPDATA%\gng-recomp`.
 
-The port has not been tried on a real Mac yet, but nothing in it is specific
-to Linux or Windows, so the same steps should work (Apple Silicon or Intel).
-If something fails, please open an issue.
+<a id="macos"></a>
+## 🍎 macOS
 
-1. **Install Apple's command line tools** (compiler, make, git). In the
-   Terminal:
+> [!WARNING]
+> **The port has not been tried on a real Mac yet.** Nothing in it is specific to Linux or Windows,
+> so the same steps should work (Apple Silicon or Intel). If something fails, please open an issue.
+
+1. **Install Apple's command line tools** (compiler, make, git). In the Terminal:
    ```bash
    xcode-select --install
    ```
@@ -159,45 +186,57 @@ If something fails, please open an issue.
    ```bash
    brew install sdl2 python numpy pillow
    ```
-3. Get the project and copy your ROMs into its **`roms`** folder:
+3. **Get the project** and copy your ROMs into its **`roms`** folder:
    ```bash
    git clone https://github.com/patxetes/gng-recomp.git
    cd gng-recomp
    ```
-4. Build and play:
+4. **Build and play:**
    ```bash
    make -j$(sysctl -n hw.ncpu)
    ./build/gng
    ```
 
-There is no installer for macOS: play from the project folder with
-`./build/gng`. Settings, high scores and save states are stored in
-`~/.config/gng-recomp`, as on Linux.
+There is no installer for macOS: play from the project folder with `./build/gng`. Settings and the
+rest go to `~/.config/gng-recomp`, as on Linux.
 
-## Where things are stored
+<a id="where-things-are-stored"></a>
+## 📁 Where things are stored
 
-| What | Where |
+On Linux and macOS everything of yours goes in `~/.config/gng-recomp`; on Windows, in
+`%APPDATA%\gng-recomp`.
+
+| What | Where (inside that folder) |
 |---|---|
-| Settings (Windows: everything in `%APPDATA%\gng-recomp`) | `~/.config/gng-recomp/gng.cfg` |
-| High-score history | `~/.config/gng-recomp/puntuaciones.txt` |
-| Save states (debug mode) | `~/.config/gng-recomp/estado_<version>.sav` |
-| Custom loading screen | `~/.config/gng-recomp/pantalla_carga.png` |
-| Installed game data | `~/.local/share/gng-recomp/` (or `/usr/local/share/gng-recomp/`) |
+| ⚙️ Settings | `gng.cfg` |
+| 🏆 High-score history | `puntuaciones.txt` |
+| 💾 Save states (debug mode) | `estado_<version>.sav` (slot 0) and `estado_<version>_<slot>.sav` |
+| ⏺️ Recordings | `grabaciones/` |
+| 📸 Screenshots | `capturas/` |
+| 🎬 Exported videos | `videos/` |
+| ⏳ Custom loading screen | `pantalla_carga.png` |
 
-## Troubleshooting
+The installed game data goes elsewhere: `~/.local/share/gng-recomp/` (or
+`/usr/local/share/gng-recomp/` if you installed it for everyone).
 
-- **"Falta .../maincpu.bin"** (missing data file): the ROM data has not been
-  prepared. Check that `gngb.zip` is in `roms/` and run `make -j$(nproc)` again.
-- **`make` cannot find `SDL.h` or `sdl2-config`:** SDL2 from step 1 is missing.
-- **Python error about `numpy` or `PIL`:** those packages from step 1 are missing.
-- **A version does not appear in the menu:** its zip is not in `roms/` or some
-  of its chips are missing. Some MAME sets ("split" sets) also need the zip of
-  their parent version; see the [ROMs guide](../roms/README.md).
-- **No sound:** check that it is not muted (M key) and the volume in
-  Tab > SYSTEM > SOUND.
-- **The gamepad does not respond:** connect it before starting, or unplug and
-  plug it in again; its name is printed in the terminal when it is detected.
+<a id="troubleshooting"></a>
+## 🆘 Troubleshooting
 
-When it starts, the program prints its version, the settings file in use,
-the game version and the detected gamepads. If you ask for help, include
-those lines.
+| Symptom | What is wrong and what to do |
+|---|---|
+| **"Falta .../maincpu.bin"** (missing data file) | The ROM data has not been prepared. Check that `gngb.zip` is in `roms/` and run `make -j$(nproc)` again |
+| **`make` cannot find `SDL.h` or `sdl2-config`** | SDL2 from step 1 is missing |
+| **Python error about `numpy` or `PIL`** | Those packages from step 1 are missing |
+| **A version does not appear in the menu** | Its zip is not in `roms/` or some of its chips are missing. Some MAME sets ("split" sets) also need the zip of their parent version; see the [ROMs guide](../roms/README.md) |
+| **No sound** | Check that it is not muted (M key) and the volume in Tab > SYSTEM > SOUND |
+| **The gamepad does not respond** | Connect it before starting, or unplug it and plug it in again; its name is printed in the terminal when it is detected |
+
+> [!TIP]
+> When it starts, the program prints its version, the settings file in use, the game version and
+> the detected gamepads. If you ask for help, include those lines.
+
+---
+
+<div align="center">
+<sub>[🏠 README](../README.md) · **🚀 Installation** · [🎮 Manual](MANUAL.md) · [💾 ROMs](../roms/README.md) · [🛠️ Development](DEVELOPMENT.md) · [🔌 Hardware](HARDWARE.md)</sub>
+</div>

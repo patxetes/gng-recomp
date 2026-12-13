@@ -1,139 +1,152 @@
-# gng-recomp
+<div align="center">
+
+# 👻 gng-recomp
+
+**The *Ghosts'n Goblins* arcade game (Capcom, 1985) as a native program, recompiled from its original 6809 code**
+
+![C](https://img.shields.io/badge/C-gcc%20%7C%20clang-A8B9CC?logo=c&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![SDL2](https://img.shields.io/badge/SDL-2-1F4F8F)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-555)
+![Version](https://img.shields.io/badge/version-2026.12.10--1-blue)
+![Verified](https://img.shields.io/badge/RAM-identical%20to%20MAME-success)
+![License](https://img.shields.io/badge/license-GPL--3.0-green)
 
 **[Leer en castellano](README.es.md)**
 
-**A native Linux (and Windows) port of the arcade *Ghosts'n Goblins* (Capcom,
-1985), built by statically recompiling the original 6809 program to C.**
+</div>
 
-Not an emulator: the code of the original board has been translated, instruction
-by instruction, into C and is compiled as an ordinary Linux program. It plays
-exactly like the arcade machine (its memory is checked byte by byte against
-MAME) and adds a few modern extras on top.
+This is not an emulator. The original board's program has been translated to C, instruction by
+instruction, and is compiled like any other program. It plays exactly like the arcade machine (its
+memory is compared byte by byte with MAME) and adds a few modern extras.
 
-> **Unofficial fan project.** Not affiliated with or endorsed by Capcom.
-> **This repository does not include the game:** you need your own ROMs (the
-> contents of the original board's chips). Without them nothing works.
+> [!IMPORTANT]
+> **Unofficial project, not affiliated with Capcom.** This repository **does not include the
+> game**: you need your own ROMs (the contents of the original board's chips). It does not work
+> without them.
 
----
+<a id="contents"></a>
+## 📑 Contents
 
-## Contents
+- [🎮 What it is](#what-it-is)
+- [⚙️ How it works](#how-it-works)
+- [✨ Features](#features)
+- [🚀 Getting started](#getting-started)
+- [🧭 Philosophy](#philosophy)
+- [📚 Documentation](#documentation)
+- [⚖️ License and copyright](#license)
 
-- [What it is](#what-it-is)
-- [Philosophy](#philosophy)
-- [How it works](#how-it-works)
-- [What you need](#what-you-need)
-- [Extras](#extras)
-- [Documentation](#documentation)
-- [License and copyright](#license-and-copyright)
+<a id="what-it-is"></a>
+## 🎮 What it is
 
-## What it is
+*Ghosts'n Goblins* (*Makaimura* in Japan) is Capcom's 1985 arcade game in which Sir Arthur crosses
+graveyards, forests and castles to rescue the princess, and loses his armour at the first hit.
 
-*Ghosts'n Goblins* (*Makaimura* in Japan) is the 1985 Capcom arcade game in
-which Sir Arthur fights his way through graveyards, forests and castles to
-rescue the princess, losing his armour at the first hit.
+gng-recomp runs that original program natively:
 
-gng-recomp runs that original arcade program natively on Linux:
+- **The real game.** Same code, same timing, same slowdowns and same bugs. It has been compared with
+  MAME byte by byte, frame by frame.
+- **All 14 known versions** in a single executable: world, US, Japanese, prototype and bootlegs,
+  chosen from a menu.
+- **Modern comforts:** 16:9, stereo sound, CRT monitor effects, gamepads, game recording, video
+  export and menus in English, Spanish and Russian.
 
-- **The real thing:** same code, same timing, same slowdowns, same bugs. The
-  port has been compared with MAME byte by byte, frame by frame.
-- **All 14 known versions** of the game in a single executable (world, US,
-  Japanese, prototype and bootlegs), selectable from a menu.
-- **Modern comforts:** a 16:9 mode that shows more of each level, stereo sound,
-  CRT effects, gamepads, remappable controls, a persistent high-score history
-  and a menu in English, Spanish and Russian.
+<a id="how-it-works"></a>
+## ⚙️ How it works
 
-## Philosophy
+When you build it, your ROMs become a normal program. The tools recognise each chip, translate the
+processor's code to C and extract the graphics and sound.
 
-1. **Fidelity first.** The game logic is the original 6809 program, not a
-   re-implementation. Nothing about the gameplay is "improved": if the arcade
-   machine did it, the port does it. Every change is checked against MAME.
-2. **Extras are optional and live outside the game.** 16:9, stereo, CRT
-   effects or the high-score history are added *around* the original code.
-   With the default settings you get the arcade machine as it was.
-3. **No game content in the repository.** Only the tools and the port's own
-   code are published. Each user builds the game from their own ROMs; no
-   pre-built binaries are distributed, because they would contain the game.
-4. **Easy for normal users.** Four packages, a few copy-and-paste commands,
-   and an installer that puts the game in your applications menu.
-
-## How it works
-
-```
- your ROMs (gngb.zip ...)
-        │
-        ▼
- tools/build_versions.py ── identifies each chip by its CRC
-        │
-        ├─► tools/recomp.py ── translates every 6809 instruction into C
-        │                       (full coverage of the ROM, cycle-exact)
-        ├─► extracts graphics, sound program and level data
-        ▼
- gcc  ──► build/gng  (the game as a native program, all versions inside)
+```mermaid
+flowchart LR
+    A["Your ROMs<br/>(gngb.zip...)"] -->|recognises each chip by its CRC| B["build_versions.py"]
+    B -->|6809 code| C["recomp.py<br/>6809 → C, cycle-exact"]
+    B -->|graphics, sound, maps| D["Data for each version"]
+    C --> E["gcc"]
+    D --> E
+    E --> F["build/gng<br/>the game, native"]
 ```
 
-- **Main CPU (Motorola 6809):** statically recompiled to C. Every possible
-  instruction in the ROM is translated, with exact flags and cycle counts, so
-  the timing matches the original board. The small piece of code the game
-  copies to RAM and runs from there is handled too.
-- **Sound board (Zilog Z80 + 2 × Yamaha YM2203):** emulated, with an FM/SSG
-  synthesiser written from scratch and calibrated against MAME.
-- **Video:** a re-implementation of the board's tile and sprite hardware,
-  verified pixel by pixel against MAME screenshots.
-- **Verification:** a headless build plays a recorded game and dumps the RAM
-  every frame; the dumps must be identical to MAME's.
+| Part of the board | How the port does it |
+|---|---|
+| 🧠 **Main CPU** (Motorola 6809) | Recompiled to C. Every possible instruction in the ROM, with exact flags and cycles, so the timing matches the board |
+| 🔊 **Sound board** (Z80 + 2 × YM2203) | Emulated, with an FM/SSG synthesiser written from scratch and calibrated against MAME |
+| 🖼️ **Video** | A reimplementation of the tile and sprite hardware, checked pixel by pixel against MAME captures |
+| ✅ **Verification** | A windowless build plays a recorded game and dumps the RAM every frame; it must be identical to MAME's |
 
 The details are in the [development documentation](docs/DEVELOPMENT.md).
 
-## What you need
+<a id="features"></a>
+## ✨ Features
 
-- A PC with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu and Fedora)
-  or **Windows** (built with MSYS2). **macOS** should work too (not tested yet).
-- The game **ROMs in MAME format**: at least **`gngb.zip`**. The other versions
-  are optional; see the [ROMs guide](roms/README.md).
-- Build dependencies: a C compiler, `make`, Python 3 with NumPy and Pillow, and
-  SDL2. One command per distribution, in the [installation guide](docs/INSTALL.md).
+| | Feature | What it does |
+|---|---|---|
+| 🕹️ | **14 versions** | World 1 to 4, US (Taito), Japan A, B, C and G, the prototype and four bootlegs |
+| 🔀 | **Version switch mid-game** | The switch happens when you lose a life or finish the level, and you carry on in the same place with your lives and score |
+| 🖥️ | **16:9 mode** | 43 extra pixels of scenery on each side, read from the level map in the ROM |
+| 🎧 | **Stereo sound** | The board's 12 voices spread in stereo (the original is mono), with high-quality resampling |
+| 📺 | **CRT effects** | Scanlines, CRT monitor (mask, glow, beam that widens with brightness) and curvature, combinable |
+| 🎮 | **Controls** | Keyboard and up to two gamepads, configurable for both players |
+| 🏆 | **High-score history** | The top 10 of each version, saved automatically and marked if cheats were used |
+| 🐞 | **Debug mode** | Infinite lives, frozen time, god mode, level select, weapon change and save states (10 slots per version) |
+| ⏺️ | **Game recording** | A game in a few KB, to watch again exactly as played: rewind, fast forward, frame stepping, jump to a time and take control |
+| 🎬 | **Export to video** | Any recording to a 1080p MP4 with sound, with or without filters (needs ffmpeg) |
+| 📸 | **Screenshots** | F12 saves a PNG at the board's own resolution |
+| ⏳ | **Loading screen** | During the board's memory test, with your own background image if you like |
+| 📦 | **Installer** | Puts the game in the applications menu (Linux) or the Start menu (Windows), with its own icon |
+| 🌍 | **Languages** | English, Spanish and Russian; more can be added with a text file |
 
-Building everything takes from half a minute to a few minutes. Once built,
-`./instalar.sh` installs the game in your applications menu, and the ROMs
-and the project folder are no longer needed.
+<a id="getting-started"></a>
+## 🚀 Getting started
 
-## Extras
+You need a computer with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu and Fedora) or
+**Windows** (with MSYS2). It should also work on **macOS**, but it has not been tried yet.
 
-| Extra | What it does |
-|---|---|
-| **14 versions** | World sets 1-4, US (Taito), Japanese revisions A, B, C and G, the prototype and four bootlegs |
-| **Version switch mid-game** | Change version during a game: the switch happens when you die or finish the level, and you keep playing in the same place with your lives and score |
-| **16:9 mode** | 43 extra pixels of scenery on each side, read from the level map in the ROM; enemies are seen coming in the side margins |
-| **Stereo sound** | The board's 12 voices spread across the stereo field (the original is mono), with high-quality resampling |
-| **CRT effects** | Scanlines, CRT monitor (slot mask, glow, brightness-dependent beam) and screen curvature, all combinable |
-| **Controls** | Keyboard and up to two gamepads, remappable for both players |
-| **High-score history** | The top 10 of each version, saved automatically with the initials you enter in the game, marked if cheats were used |
-| **Debug mode** | Infinite lives, frozen time, god mode, level select, weapon change and save states, for practice |
-| **Loading screen** | Shown while the board runs its memory test, with your own background image if you like |
-| **Installer** | Adds the game to your applications menu (Linux) or Start menu (Windows), with its own icon |
-| **Languages** | Menus in English, Spanish and Russian; more can be added with a text file |
+1. **Install the dependencies:** a C compiler, `make`, Python 3 with NumPy and Pillow, and SDL2.
+   One command per distribution.
+2. **Copy your ROMs** into `roms/`. At least **`gngb.zip`**; the other versions are optional.
+3. **Build** with `make -j$(nproc)`. It takes from half a minute to a few minutes.
+4. **Play** with `./build/gng`, or install it with `./instalar.sh` to have it in your applications
+   menu. Once installed, neither the ROMs nor the project folder are needed.
 
-## Documentation
+The exact commands for each system are in the [installation guide](docs/INSTALL.md), and the ROMs
+for each version in the [ROMs guide](roms/README.md).
+
+<a id="philosophy"></a>
+## 🧭 Philosophy
+
+1. **Faithfulness first.** The game logic is the original 6809 program, not a reimplementation.
+   Nothing in the gameplay is "improved": if the arcade machine did it, so does the port.
+2. **Extras are optional and stay outside the game.** 16:9, stereo or CRT effects are added
+   *around* the original code. With the default settings you get the arcade machine as it was.
+3. **Nothing from the game in the repository.** Only the tools and the port's own code are
+   published. Everyone builds the game from their own ROMs; no compiled programs are distributed,
+   because they would contain the game.
+4. **Easy for everyone.** Four packages, a few commands to copy and paste, and an installer.
+
+<a id="documentation"></a>
+## 📚 Documentation
 
 | Document | Contents |
 |---|---|
-| [Installation guide](docs/INSTALL.md) | Dependencies, ROMs, building, installing and troubleshooting |
-| [User manual](docs/MANUAL.md) | Controls, menu, video modes, high scores, debug mode |
-| [ROMs guide](roms/README.md) | The 14 supported versions: what changes in each and curiosities found along the way |
-| [Development](docs/DEVELOPMENT.md) | How the port is built: recompiler, verification against MAME, tools, source layout |
-| [Hardware notes](docs/HARDWARE.md) | The board, memory maps, RAM variables, DIP switches, level map format |
+| 🚀 [Installation guide](docs/INSTALL.md) | Dependencies, ROMs, building, installing and common problems |
+| 🎮 [User manual](docs/MANUAL.md) | Controls, menu, video, recordings, high scores and debug mode |
+| 💾 [ROMs guide](roms/README.md) | The 14 versions: what changes in each and some curiosities |
+| 🛠️ [Development](docs/DEVELOPMENT.md) | How it is made: recompiler, verification against MAME, tools, code |
+| 🔌 [Hardware notes](docs/HARDWARE.md) | The board, memory maps, RAM variables, DIP switches and level maps |
 
-## License and copyright
+<a id="license"></a>
+## ⚖️ License and copyright
 
-The **code of this project** is free software, released under the
-**GNU General Public License, version 3 or later**. See [`LICENSE`](LICENSE).
+The **code of this project** is free software under the **GNU General Public License, version 3 or
+later** (see [`LICENSE`](LICENSE)).
 
-*Ghosts'n Goblins* and *Makaimura* are trademarks of **Capcom**. The game
-program, graphics, music and sound belong to their owners and are **not part
-of this repository** and are not covered by its license. To play, you must
-provide your own ROMs. Builds made from them contain the game itself: they are
-for your personal use and must not be shared.
+> [!CAUTION]
+> *Ghosts'n Goblins* and *Makaimura* are trademarks of **Capcom**. The game's program, graphics,
+> music and sound belong to their owners, **are not part of this repository** and are not covered
+> by its license. What you build from your ROMs contains the game itself: it is for your personal
+> use and must not be shared.
 
-This project relies on the research of the [MAME](https://www.mamedev.org/)
-developers, whose `gng` driver is the reference for the hardware and the
-version list, and whose emulator was used to verify the port.
+This project builds on the work of the [MAME](https://www.mamedev.org/) developers, whose `gng`
+driver is the reference for the hardware and the list of versions, and whose emulator has been used
+to verify the port.
