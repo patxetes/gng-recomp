@@ -219,6 +219,19 @@ On Linux and macOS everything of yours goes in `~/.config/gng-recomp`; on Window
 The installed game data goes elsewhere: `~/.local/share/gng-recomp/` (or
 `/usr/local/share/gng-recomp/` if you installed it for everyone).
 
+<a id="portable-mode"></a>
+### 🎒 Portable mode
+
+If you want everything in a single folder (to carry it on a USB stick, for example), create an
+empty file called **`portable.txt`** next to the executable (`gng` or `gng.exe`). With it, settings,
+high scores, save states, recordings, screenshots and videos are stored in that same folder instead
+of the ones above. At start-up the terminal shows which settings file is in use.
+
+> [!TIP]
+> To take the built game with you, copy the whole `build/` folder (the executable and its `data`
+> folder), copy the project's `lang/` folder into it (otherwise the menu is shown in Spanish) and
+> create `portable.txt`. Remember that it contains the game: it is for you only.
+
 <a id="troubleshooting"></a>
 ## 🆘 Troubleshooting
 

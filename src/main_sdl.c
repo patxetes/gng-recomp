@@ -129,7 +129,7 @@ static const char *dated_path(const char *sub, const char *prefix, const char *e
     return p;
 }
 
-static int shot_req;            /* F12: captura al terminar este frame */
+static int shot_req;            /* F12: captura al terminar este frame (2: con el menú, tal cual se ve) */
 
 static void save_shot(const uint32_t *px, int w) {
     const char *p = dated_path("capturas", version_cur()->id, "png");
@@ -700,6 +700,32 @@ static int menu_key_from_event(const SDL_Event *e) {
     }
 }
 
+/* Stick izquierdo en el menú: como la cruceta, con repetición al mantenerlo */
+static int stick_x, stick_y, stick_dir = -1;
+static Uint32 stick_next;
+
+static void menu_stick(const SDL_ControllerAxisEvent *a) {
+    if (a->axis == SDL_CONTROLLER_AXIS_LEFTX) stick_x = a->value;
+    else if (a->axis == SDL_CONTROLLER_AXIS_LEFTY) stick_y = a->value;
+    else return;
+    int ax = abs(stick_x), ay = abs(stick_y), d = stick_dir;
+    if (ax < 10000 && ay < 10000) d = -1;                   /* suelto (con margen) */
+    else if (ay >= ax && ay > 16000) d = stick_y < 0 ? MK_UP : MK_DOWN;
+    else if (ax > ay && ax > 16000) d = stick_x < 0 ? MK_LEFT : MK_RIGHT;
+    if (d == stick_dir) return;
+    stick_dir = d;
+    if (d >= 0) { menu_result(menu_key(d)); stick_next = SDL_GetTicks() + 400; }
+}
+
+static void menu_stick_repeat(void) {
+    if (stick_dir < 0) return;
+    if (!menu_visible) { stick_dir = -1; return; }
+    if ((Sint32)(SDL_GetTicks() - stick_next) >= 0) {
+        menu_result(menu_key(stick_dir));
+        stick_next = SDL_GetTicks() + 120;
+    }
+}
+
 /* Aviso en pantalla al cambiar formato, aspecto o silencio (por tecla o menú) */
 static void video_message(void) {
     static int last_wide = -1, last_aspect = -1, last_mute = -1;
@@ -1063,7 +1089,8 @@ int main(int argc, char **argv) {
                 if (menu_visible && menu_paddbg_capturing(&ca)) {      /* gatillo para la depuración */
                     if (input_paddbg_capture(ca, &e)) { menu_capture_done(); input_paddbg_save(); }
                 }
-                else if (!menu_visible && !quit_ask) pad_debug_axis(&e.caxis);
+                else if (menu_visible) menu_stick(&e.caxis);
+                else if (!quit_ask) pad_debug_axis(&e.caxis);
             }
             else if (quit_ask && e.type == SDL_KEYDOWN && !e.key.repeat) {
                 SDL_Scancode s = e.key.keysym.scancode;
@@ -1089,7 +1116,9 @@ int main(int argc, char **argv) {
                      player_event(&e, &paused)) {}
             else if (menu_visible && (e.type == SDL_CONTROLLERBUTTONDOWN ||
                                       (e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_F11))) {
-                /* Con el menú abierto las teclas y botones son para él */
+                /* Con el menú abierto las teclas y botones son para él (F12: captura con el menú) */
+                if (e.type == SDL_KEYDOWN && (e.key.keysym.scancode == SDL_SCANCODE_F12 ||
+                                              e.key.keysym.scancode == SDL_SCANCODE_PRINTSCREEN)) { shot_req = 2; continue; }
                 int k = menu_key_from_event(&e);
                 if (k >= 0) menu_result(menu_key(k));
             }
@@ -1109,6 +1138,7 @@ int main(int argc, char **argv) {
         }
 
         mouse_cursor(0);
+        menu_stick_repeat();
         {   /* al cerrar el menú o la pregunta de salir */
             static int was_over;
             int over = menu_visible || quit_ask;
@@ -1178,7 +1208,8 @@ int main(int argc, char **argv) {
                         row[WIDE_MARGIN + SCREEN_W + x] = (row[WIDE_MARGIN + SCREEN_W + x] >> 3) & 0x1F1F1F;
                     }
             }
-            if (shot_req) {         /* captura: sin panel, menú ni avisos */
+            if (shot_req == 2) save_shot(fb_wide, WIDE_W);      /* con el menú */
+            else if (shot_req) {    /* captura: sin panel, menú ni avisos */
                 static uint32_t shot[WIDE_W * SCREEN_H];
                 memcpy(shot, fb_wide, sizeof shot);
                 for (int y = 0; y < SCREEN_H; y++)
@@ -1187,7 +1218,7 @@ int main(int argc, char **argv) {
             }
             SDL_UpdateTexture(tex_wide, NULL, fb_wide, WIDE_W * sizeof(uint32_t));
         } else {
-            if (shot_req) save_shot(fb_clean, SCREEN_W);
+            if (shot_req) save_shot(shot_req == 2 ? fb : fb_clean, SCREEN_W);
             SDL_UpdateTexture(tex, NULL, fb, SCREEN_W * sizeof(uint32_t));
         }
         shot_req = 0;

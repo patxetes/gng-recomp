@@ -82,15 +82,16 @@ Las teclas del port son fijas y no se pueden asignar a los jugadores:
 <a id="el-menu"></a>
 ## ☰ El menú de configuración
 
-Con el menú abierto el juego se para. Flechas o cruceta para moverse, Intro o A para entrar o
-cambiar, Esc o B para volver, y Tab, Start o el botón central para cerrar.
+Con el menú abierto el juego se para. Flechas, cruceta o stick izquierdo para moverse (la flecha
+derecha también entra en los submenús), Intro o A para entrar o cambiar, Esc o B para volver, y
+Tab, Start o el botón central para cerrar.
 
 | Entrada | Qué contiene |
 |---|---|
 | **VERSIÓN** | Elegir entre las versiones que hayas compilado. Ver [Cambiar de versión](#cambiar-de-version) |
 | **PARTIDA** | Los DIP switches de la placa (vidas, dificultad, vida extra, tarifa, sonido en la demo, mueble, imagen girada, modo test) y la **DEPURACIÓN**. **R** (o el botón Y del mando) los deja como de fábrica |
 | **SISTEMA** | Lo que añade el port: **SONIDO**, **VÍDEO**, **CONTROLES**, **PROCESADOR**, **IDIOMA** e **INICIO RÁPIDO** |
-| **ESTADOS Y GRABACIONES** | Ranura de los estados guardados (Intro la carga) y GUARDAR; GRABAR, VER, EXPORTAR y CON FILTROS para las grabaciones, y cuántas hay |
+| **ESTADOS Y GRABACIONES** | Ranura de los estados guardados, GUARDAR y CARGAR; GRABAR, VER, EXPORTAR y CON FILTROS para las grabaciones, y cuántas hay |
 | **PUNTUACIONES** | Las 10 mejores de cada versión |
 | **REINICIAR LA PLACA** | Como apagar y encender la máquina |
 | **SALIR DEL JUEGO** | |
@@ -279,7 +280,8 @@ gng --exportar fichero.gnginp [salida.mp4] [--sin-filtros]
 ### Capturas de pantalla
 
 F12 (o Impr Pant) guarda un PNG en la carpeta `capturas`, a la resolución de la placa (256×224, o
-342×224 en 16:9), sin el menú, el panel ni los filtros.
+342×224 en 16:9), sin el menú, el panel ni los filtros. Con el menú abierto, F12 captura la pantalla
+tal cual, con el menú, para enseñar una opción o mandar un aviso de un fallo.
 
 Todas estas carpetas están junto a la configuración: `~/.config/gng-recomp` (en Windows,
 `%APPDATA%\gng-recomp`).
@@ -334,7 +336,7 @@ estados. Está desactivado por defecto, como en la máquina original.
 | W | Cambiar de arma en plena partida |
 | + / − (o RePág / AvPág) | Nivel de la siguiente partida (se aplica tras la intro de la princesa) |
 | F5 / F7 | Guardar / cargar estado en la ranura elegida (10 por versión) |
-| F6 / Mayús+F6 | Ranura siguiente / anterior (también en ESTADOS Y GRABACIONES > RANURA, que dice si está vacía o cuándo se guardó; Intro carga esa ranura) |
+| F6 / Mayús+F6 | Ranura siguiente / anterior (también en ESTADOS Y GRABACIONES > RANURA, que dice si está vacía o cuándo se guardó) |
 
 **Con mando:** LB vidas infinitas, RB parar el tiempo, LT modo dios y RT cambiar de arma (los
 botones asignados a una acción del juego no cuentan). El menú tiene además una página

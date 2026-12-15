@@ -2,8 +2,14 @@
 #define GNG_PORT_VERSION_H
 
 /* Versión del port y novedades de esta entrega (se ven al arrancar) */
-#define PORT_VERSION "2026.12.10-1"
+#define PORT_VERSION "2026.12.15-1"
 #define PORT_NOTES \
+    "El stick izquierdo también mueve el menú (con repetición al mantenerlo)\n" \
+    "ESTADOS Y GRABACIONES vuelve a tener CARGAR (F7)\n" \
+    "F12 con el menú abierto captura la pantalla tal cual, con el menú\n" \
+    "CONTROLES: flechas de verdad para cursor izquierda y derecha\n" \
+    "Ayuda de MODO DEPURACIÓN al día (trucos, nivel y botones del mando)\n" \
+    "Modo portable: con portable.txt junto al ejecutable, todo se guarda ahí\n" \
     "gng --grabar: graba desde el encendido de la placa, para la prueba larga\n" \
     "  contra MAME (gng_headless --prueba-larga, mame/prueba_larga.lua)\n" \
     "Textos en inglés del menú y documentación repasados\n" \

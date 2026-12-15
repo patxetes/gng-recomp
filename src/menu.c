@@ -158,6 +158,7 @@ static const item_t states_items[] = {
     { T_HEADER, TXT_SEC_STATES, NULL, 0 },
     { T_DBG, TXT_DBG_SLOT, NULL, DBG_SLOT },
     { T_DBG, TXT_DBG_SAVE, NULL, DBG_SAVE },
+    { T_DBG, TXT_DBG_LOAD, NULL, DBG_LOAD },
     { T_BLANK, 0, NULL, 1 },
     { T_HEADER, TXT_SEC_VIDEOS, NULL, 0 },
     { T_REC, TXT_ITEM_REC, NULL, 0 },
@@ -302,7 +303,7 @@ static int available(const item_t *it) {
     int states = cfg.debug && (version_is_gng() || version_cur()->hw == HW_DIAMRUN);
     if (!states && ((it->type == T_HEADER && it->label == TXT_SEC_STATES) ||
                     (it->type == T_BLANK && it->page == 1) ||
-                    (it->type == T_DBG && (it->page == DBG_SLOT || it->page == DBG_SAVE))))
+                    (it->type == T_DBG && (it->page == DBG_SLOT || it->page == DBG_SAVE || it->page == DBG_LOAD))))
         return 0;
     if (it->type == T_DBG && it->page == DBG_WEAPON && !version_is_gng()) return 0;
     if (it->type == T_DBG && it->page == DBG_DIAMONDS && version_cur()->hw != HW_DIAMRUN) return 0;
@@ -448,7 +449,7 @@ int menu_key(int key) {
         if (t == T_LANG) return next_language(key == MK_RIGHT ? 1 : -1);
         if (t == T_CTRL_PLAYER) { ctrl_player ^= 1; return 0; }
         if (t == T_PLAY) return change(key == MK_RIGHT ? 1 : -1);   /* elegir grabación */
-        if ((t == T_DBG && CUR->page == DBG_SAVE) || t == T_EXPORT) return 0;   /* guardar y exportar: solo con Intro */
+        if ((t == T_DBG && (CUR->page == DBG_SAVE || CUR->page == DBG_LOAD)) || t == T_EXPORT) return 0;   /* guardar, cargar y exportar: solo con Intro */
         if (key == MK_RIGHT) break;
         if (page && is_action(t)) return 0;
         if (!page) return 0;
@@ -755,7 +756,7 @@ void menu_draw(uint32_t *fb) {
                sitio para las etiquetas, que así no hay que abreviar */
             int vx = page == PAGE_DEBUG || page == PAGE_PADDBG ? 22 : 16;
             video_text(fb, vx, row, v, on ? C_VALUE : C_DIM);
-            if (on && it->type != T_EXPORT && !(it->type == T_DBG && it->page == DBG_SAVE)) {   /* GUARDAR y EXPORTAR: solo Intro, sin flechas */
+            if (on && it->type != T_EXPORT && !(it->type == T_DBG && (it->page == DBG_SAVE || it->page == DBG_LOAD))) {   /* GUARDAR, CARGAR y EXPORTAR: solo Intro, sin flechas */
                 video_text(fb, vx - 1, row, "<", C_TITLE);
                 video_text(fb, vx + video_text_len(v), row, ">", C_TITLE);
             }

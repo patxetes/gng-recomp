@@ -220,6 +220,19 @@ En Linux y macOS, todo lo tuyo va en `~/.config/gng-recomp`; en Windows, en `%AP
 Los datos del juego instalado van aparte: `~/.local/share/gng-recomp/` (o
 `/usr/local/share/gng-recomp/` si lo instalaste para todos).
 
+<a id="modo-portable"></a>
+### 🎒 Modo portable
+
+Si quieres tenerlo todo en una sola carpeta (por ejemplo, para llevarlo en un USB), crea un fichero
+vacío llamado **`portable.txt`** junto al ejecutable (`gng` o `gng.exe`). Con él, la configuración,
+las puntuaciones, los estados, las grabaciones, las capturas y los vídeos se guardan en esa misma
+carpeta en vez de en las de arriba. Al arrancar, la terminal dice qué fichero de configuración usa.
+
+> [!TIP]
+> Para llevarte el juego compilado, copia la carpeta `build/` entera (el ejecutable y su carpeta
+> `data`), copia dentro la carpeta `lang/` del proyecto (si no, el menú sale en castellano) y crea
+> el `portable.txt`. Recuerda que lleva dentro el juego: es solo para ti.
+
 <a id="problemas"></a>
 ## 🆘 Si algo no funciona
 

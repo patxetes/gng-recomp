@@ -83,15 +83,16 @@ The port keys are fixed and cannot be assigned to the players:
 <a id="the-configuration-menu"></a>
 ## ☰ The configuration menu
 
-While the menu is open the game is paused. Use the arrow keys or D-pad to move, Enter or A to open
-an entry or change it, Esc or B to go back, and Tab, Start or the central button to close it.
+While the menu is open the game is paused. Use the arrow keys, D-pad or left stick to move (the
+right arrow also opens submenus), Enter or A to open an entry or change it, Esc or B to go back,
+and Tab, Start or the central button to close it.
 
 | Entry | Contents |
 |---|---|
 | **VERSION** | Choose among the versions you built. See [Changing version](#changing-version) |
 | **GAME** | The board's DIP switches (lives, difficulty, extra life, coinage, demo sound, cabinet, flip screen, test mode) and **DEBUG MODE**. **R** (or the gamepad's Y button) restores the factory settings |
 | **SYSTEM** | What the port adds: **SOUND**, **VIDEO**, **CONTROLS**, **PROCESSOR**, **LANGUAGE** and **QUICK START** |
-| **STATES AND RECORDINGS** | Save state slot (Enter loads it) and SAVE; RECORD, WATCH, EXPORT and WITH FILTERS for recordings, and how many you have |
+| **STATES AND RECORDINGS** | Save state slot, SAVE and LOAD; RECORD, WATCH, EXPORT and WITH FILTERS for recordings, and how many you have |
 | **HIGH SCORES** | The top 10 of each version |
 | **RESET THE BOARD** | Like switching the machine off and on |
 | **QUIT THE GAME** | |
@@ -278,7 +279,8 @@ gng --exportar file.gnginp [output.mp4] [--sin-filtros]
 ### Screenshots
 
 F12 (or Print Screen) saves a PNG in the `capturas` folder, at the board's own resolution (256×224,
-or 342×224 in 16:9), without the menu, the panel or the filters.
+or 342×224 in 16:9), without the menu, the panel or the filters. With the menu open, F12 captures
+the screen as it is, menu included, to show an option or report a problem.
 
 All these folders are next to the configuration: `~/.config/gng-recomp` (on Windows,
 `%APPDATA%\gng-recomp`).
@@ -333,7 +335,7 @@ is off by default, as on the original machine.
 | W | Change weapon during the game |
 | + / − (or Page Up / Page Down) | Starting level of the next game (applied after the princess intro) |
 | F5 / F7 | Save / load state in the chosen slot (10 per version) |
-| F6 / Shift+F6 | Next / previous slot (also in STATES AND RECORDINGS > SLOT, which shows whether it is empty or when it was saved; Enter loads that slot) |
+| F6 / Shift+F6 | Next / previous slot (also in STATES AND RECORDINGS > SLOT, which shows whether it is empty or when it was saved) |
 
 **With a gamepad:** LB infinite lives, RB freeze the timer, LT god mode and RT change weapon
 (buttons assigned to a game action do not count). The menu also gets a **DEBUG** page

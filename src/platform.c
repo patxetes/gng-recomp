@@ -45,9 +45,25 @@ const char *plat_exe_dir(void) {
     return dir;
 }
 
+/* Modo portable: con un fichero portable.txt junto al ejecutable, la
+   configuración y todo lo del usuario van a esa misma carpeta */
+int plat_portable(void) {
+    static int done, on;
+    if (done) return on;
+    done = 1;
+    const char *e = plat_exe_dir();
+    if (!e[0]) return 0;
+    char p[600];
+    snprintf(p, sizeof p, "%s%cportable.txt", e, PLAT_SEP);
+    FILE *f = fopen(p, "rb");
+    if (f) { fclose(f); on = 1; }
+    return on;
+}
+
 const char *plat_config_dir(void) {
     static char dir[512];
     if (dir[0]) return dir;
+    if (plat_portable()) { snprintf(dir, sizeof dir, "%s", plat_exe_dir()); return dir; }
 #ifdef _WIN32
     const char *app = getenv("APPDATA");
     snprintf(dir, sizeof dir, "%s\\gng-recomp", app && *app ? app : ".");

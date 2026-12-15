@@ -12,6 +12,7 @@
 
 /* Carpeta del ejecutable (sin barra final), o "" si no se sabe */
 const char *plat_exe_dir(void);
+int plat_portable(void);              /* 1 si hay portable.txt junto al ejecutable */
 /* Carpeta personal de configuración del port, sin crearla:
    Linux $XDG_CONFIG_HOME/gng-recomp o ~/.config/gng-recomp;
    Windows %APPDATA%\gng-recomp */

@@ -514,13 +514,13 @@ int video_utf8_next(const char **ps, int *mark) {
     else if (cp >= 0xE0 && cp < 0xF0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
         cp = ((cp & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
         len = 3;
-        /* flechas: la ROM tiene ^ (flecha arriba), < y >; abajo es ^ girada */
+        /* flechas: la ROM tiene ^ (flecha arriba); abajo, izquierda y derecha son ^ girada */
         *ps += len;
         *mark = MARK_NONE;
         if (cp == 0x2191) return '^';
         if (cp == 0x2193) { *mark = MARK_INVERT; return '^'; }
-        if (cp == 0x2190) return '<';
-        if (cp == 0x2192) return '>';
+        if (cp == 0x2190) { *mark = MARK_ROTL; return '^'; }
+        if (cp == 0x2192) { *mark = MARK_ROTR; return '^'; }
         return '?';
     }
     else if (cp >= 0xF0 && (s[1] & 0xC0) == 0x80) { cp = '?'; len = 4; }
@@ -629,9 +629,11 @@ void video_text(uint32_t *fb, int col, int row, const char *s, uint32_t rgb) {
                 if (!p) continue;
                 uint32_t c = p == 2 ? shade : rgb;
                 if (mark == MARK_INVERT) put_px(fb, x0 + 7 - x, y0 + 7 - y, c);
+                else if (mark == MARK_ROTR) put_px(fb, x0 + 7 - y, y0 + x, c);
+                else if (mark == MARK_ROTL) put_px(fb, x0 + y, y0 + 7 - x, c);
                 else put_px(fb, x0 + x, y0 + y, c);
             }
-        if (mark == MARK_NONE || mark == MARK_INVERT) continue;
+        if (mark == MARK_NONE || mark == MARK_INVERT || mark == MARK_ROTL || mark == MARK_ROTR) continue;
         int ytop = mark == MARK_CEDIL ? y0 + 8 : y0 - 3;
         for (int r = 0; r < 2; r++)
             for (int x = 0; x < 8; x++)

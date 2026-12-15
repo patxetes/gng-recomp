@@ -438,8 +438,8 @@ static const char *short_button(int bt) {
     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "RB";
     case SDL_CONTROLLER_BUTTON_DPAD_UP: return "CURSOR\xE2\x86\x91";
     case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return "CURSOR\xE2\x86\x93";
-    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return "CURSOR<";
-    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return "CURSOR>";
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return "CURSOR\xE2\x86\x90";
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return "CURSOR\xE2\x86\x92";
     default: return "?";
     }
 }
