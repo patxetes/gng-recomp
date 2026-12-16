@@ -10,6 +10,9 @@
    de un monitor arcade 4:3) */
 #define WIDE_MARGIN 43
 #define WIDE_W (SCREEN_W + 2 * WIDE_MARGIN)
+extern int wide_fix;                    /* 16:9 corregido: fondo de los márgenes al día en la memoria del juego */
+void video_wide_fill(void);
+void video_map_refresh(void);
 
 /* Carga build/gfx.bin (gráficos ya decodificados por tools/recomp.py) */
 int video_init(const char *gfx_path);

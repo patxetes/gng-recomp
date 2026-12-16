@@ -11,6 +11,7 @@
 
 #include "runtime.h"
 #include "video.h"
+#include "version.h"
 #include "menu_font.h"
 #include "cyr_font.h"
 
@@ -220,18 +221,26 @@ static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
     return 0;
 }
 
+/* Investigación (gng_headless): tile del mapa del nivel a `off` píxeles del
+   borde izquierdo de la pantalla, fila r del mapa de vídeo */
+int video_map_tile_rel(int off, int r, uint8_t *code, uint8_t *attr) {
+    return map_tile(map_ax + off, r, code, attr);
+}
+
 /* Tiles animados (ventanas y fuegos de la casa del nivel 2...): el juego
    cambia el código del tile en vídeo y el mapa tiene el fotograma base. Lo
    que se ve en pantalla dice qué fotograma toca ahora, y se aplica igual en
    los márgenes. */
 #define MAX_ANIM 32
 static uint16_t anim_from[MAX_ANIM], anim_to[MAX_ANIM];   /* atributo<<8 | código */
+static uint8_t anim_mixed[MAX_ANIM];    /* en pantalla hay varios fotogramas a la vez (ventanas que se
+                                           abren cada una por su cuenta): en los márgenes, el del mapa */
 static int n_anim;
 
 static void map_anim(uint8_t *code, uint8_t attr) {
     uint16_t k = (uint16_t)(attr << 8 | *code);
     for (int i = 0; i < n_anim; i++)
-        if (anim_from[i] == k) { *code = (uint8_t)anim_to[i]; return; }
+        if (anim_from[i] == k) { if (!anim_mixed[i]) *code = (uint8_t)anim_to[i]; return; }
 }
 
 /* ¿Coincide lo decodificado con el fondo de la pantalla? Las únicas
@@ -264,13 +273,32 @@ static int map_check_at(void) {
             uint16_t from = (uint16_t)(da << 8 | dc), to = (uint16_t)(va << 8 | vc);
             int i = 0;
             while (i < n_anim && anim_from[i] != from) i++;
-            if (i < n_anim) { if (anim_to[i] != to) bad++; continue; }
+            /* El mismo tile base con otro fotograma: es animación de verdad
+               (cada ventana va a su ritmo), no un mapa mal leído. Antes contaba
+               como fallo y los márgenes se iban a negro unos frames. */
+            if (i < n_anim) { if (anim_to[i] != to) anim_mixed[i] = 1; continue; }
             if (n_anim == MAX_ANIM) { bad++; continue; }
+            anim_mixed[n_anim] = 0;
             anim_from[n_anim] = from;
             anim_to[n_anim++] = to;
         }
     }
     wide_n = n; wide_bad = bad;
+    if (getenv("GNG_MAPDIAG") && bad * 20 > n && n >= 20) {     /* investigación: columnas que no cuadran */
+        printf("MD %u cam=%d sx=%d ax=%d ptr6d=%02x adj=%d malas:", board.frame, cam, sx, map_ax, ram[0x6d], row_adj);
+        for (int x = 8; x < SCREEN_W - 8; x += 16) {
+            int ci = ((sx + x) & 511) >> 4, b2 = 0, n2 = 0;
+            for (int y = 16; y < 240; y += 16) {
+                int r = ((y + sy) & 511) >> 4;
+                uint8_t vc = ram[0x2800 + ci * 32 + r], va = ram[0x2C00 + ci * 32 + r], dc, da;
+                if (!vc && !va) continue;
+                n2++;
+                if (map_tile(map_ax + x, r, &dc, &da) < 0 || da != va) b2++;
+            }
+            printf(" %d/%d", b2, n2);
+        }
+        printf("\n");
+    }
     /* Se toleran unos pocos tiles distintos (el juego cambia alguno: puertas,
        cosas que se rompen, filas a medio dibujar); si el mapa estuviera mal
        leído fallarían casi todos */
@@ -297,6 +325,65 @@ static int map_check(void) {
     row_adj = keep;
     map_check_at();                 /* deja las estadísticas de la lectura normal */
     return 0;
+}
+
+/* ---- 16:9 corregido ----
+   El juego guarda 512 píxeles de fondo y solo escribe la columna que está a
+   punto de entrar en pantalla; fuera de la vista quedan restos de otra parte
+   del nivel. En la placa daba igual (nadie mira ahí), pero con los márgenes
+   ampliados los enemigos de los márgenes buscan en ese fondo el suelo y las
+   paredes: los Big Man flotaban o se salían de la casa. En este modo, antes
+   de cada frame se escriben en el fondo del juego las columnas de los dos
+   márgenes (solo las que no se ven en la pantalla de la placa), sacadas del
+   mapa del nivel. Es lo mismo que el juego escribiría al llegar ahí, y el
+   juego redibuja él solo la columna que entra, avance o retroceda. */
+int wide_fix;
+void (*fill_log)(int idx, uint8_t code, uint8_t attr);   /* investigación */
+
+void video_map_refresh(void) { map_check(); }      /* investigación (gng_headless) */
+
+void video_wide_fill(void) {
+    if (board_hw != 0 || !version_is_gng() || board.flip) return;
+    /* Tras un cambio de escena (empezar un nivel, reaparecer, la demo) el
+       juego redibuja todo: se espera medio segundo antes de volver a rellenar */
+    static int last_cam = -1, last_level = -1, wait;
+    int cam = board.ram[0x9c] << 8 | board.ram[0x9d], level = board.ram[0x72];
+    if (board.ram[0x28] != 1 || level != last_level || last_cam < 0 || cam - last_cam > 32 || last_cam - cam > 32)
+        wait = 30;
+    last_cam = cam; last_level = level;
+    if (wait) { wait--; return; }
+    if (!map_check()) return;                   /* mapa dudoso: no tocar nada */
+    if (row_adj) return;                        /* subiendo o bajando a medias: tampoco */
+    if (fill_log) fill_log(-1, 0, 0);           /* investigación: empieza otro relleno */
+    uint8_t *ram = board.ram;
+    int sx = (board.scroll[0] | board.scroll[1] << 8) & 511;
+    /* Solo las filas a la altura de la pantalla (las que map_check acaba de
+       comprobar): por encima y por debajo la lectura del mapa no es fiable y
+       el juego no las redibuja al bajar o subir */
+    int sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+    uint8_t row_ok[32] = { 0 };
+    for (int y = 16; y < 240; y += 8) row_ok[((y + sy) & 511) >> 4] = 1;
+    for (int side = 0; side < 2; side++) {
+        /* tiles enteros fuera de la pantalla de la placa (x < 0 o x > 255),
+           hasta cubrir el margen */
+        int t0 = floor_div16(map_ax - WIDE_MARGIN - 15), t1 = floor_div16(map_ax - 1);
+        if (side) { t0 = floor_div16(map_ax + 256 + 15); t1 = floor_div16(map_ax + 255 + WIDE_MARGIN + 15); }
+        for (int T = t0; T <= t1; T++) {
+            int x = T * 16 - map_ax;                /* borde izquierdo del tile en la pantalla */
+            if (side == 0 && x + 15 >= 0) continue;
+            if (side == 1 && x <= 255) continue;
+            int ci = ((x + sx) & 511) >> 4;
+            for (int r = 0; r < 32; r++) {
+                uint8_t c8, a8;
+                if (!row_ok[r]) continue;
+                if (map_tile(T * 16, r, &c8, &a8) < 0) continue;
+                map_anim(&c8, a8);
+                ram[0x2800 + ci * 32 + r] = c8;
+                ram[0x2C00 + ci * 32 + r] = a8;
+                if (fill_log) fill_log(ci * 32 + r, c8, a8);
+            }
+        }
+    }
 }
 
 /* Caché de los tiles de los márgenes, por posición en el nivel (X a partir del

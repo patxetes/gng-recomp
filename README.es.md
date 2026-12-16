@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![SDL2](https://img.shields.io/badge/SDL-2-1F4F8F)
 ![Plataformas](https://img.shields.io/badge/plataformas-Linux%20%7C%20Windows%20%7C%20macOS-555)
-![Versión](https://img.shields.io/badge/versión-2026.12.10--1-blue)
+![Versión](https://img.shields.io/badge/versión-2026.12.16--11-blue)
 ![Verificado](https://img.shields.io/badge/RAM-idéntica%20a%20MAME-success)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 
@@ -84,12 +84,12 @@ Los detalles están en la [documentación de desarrollo](docs/DEVELOPMENT.es.md)
 |---|---|---|
 | 🕹️ | **14 versiones** | Mundiales 1 a 4, americana (Taito), japonesas A, B, C y G, el prototipo y cuatro piratas |
 | 🔀 | **Cambio de versión en plena partida** | El cambio se hace al morir o al acabar el nivel, y sigues en el mismo sitio con tus vidas y tus puntos |
-| 🖥️ | **Modo 16:9** | 43 píxeles más de escenario a cada lado, leídos del mapa del nivel en la ROM |
+| 🖥️ | **Modo 16:9** | 43 píxeles más de escenario a cada lado, leídos del mapa del nivel en la ROM. Con **MÁRGENES** eliges: igual que la placa, o los enemigos llegando por los márgenes (A, o B con menos fallos) |
 | 🎧 | **Sonido estéreo** | Las 12 voces de la placa repartidas en estéreo (el original es mono), con remuestreo de alta calidad |
 | 📺 | **Efectos CRT** | Scanlines, monitor CRT (máscara, resplandor, haz que engorda con el brillo) y curvatura, combinables |
 | 🎮 | **Controles** | Teclado y hasta dos mandos, configurables para los dos jugadores |
 | 🏆 | **Histórico de puntuaciones** | Las 10 mejores de cada versión, guardadas solas y marcadas si hubo trucos |
-| 🐞 | **Modo depuración** | Vidas infinitas, tiempo parado, modo dios, selector de nivel, cambio de arma y estados guardados (10 ranuras por versión) |
+| 🐞 | **Modo depuración** | Vidas infinitas, tiempo parado, modo dios, selector de nivel, cambio de arma, estados guardados (10 ranuras por versión) y una cámara libre, por curiosidad |
 | ⏺️ | **Grabación de partidas** | Una partida en pocos KB, para volver a verla tal cual: rebobinado, avance rápido, imagen a imagen, salto a un tiempo y tomar el control |
 | 🎬 | **Exportar a vídeo** | Cualquier grabación a MP4 1080p con sonido, con o sin filtros (necesita ffmpeg) |
 | 📸 | **Capturas** | F12 guarda un PNG a la resolución de la placa |
@@ -120,7 +120,8 @@ ROMs de cada versión en la [guía de ROMs](roms/README.es.md).
    reimplementación. No se «mejora» la jugabilidad: si la recreativa lo hacía, el port también.
 2. **Los extras son opcionales y van fuera del juego.** El 16:9, el estéreo o los efectos CRT se
    añaden *alrededor* del código original. Con la configuración de serie tienes la recreativa tal
-   cual.
+   cual. Las únicas excepciones también son opcionales: los márgenes A y B del 16:9 retocan un poco
+   el juego para que se vean llegar los enemigos, y el manual lo avisa.
 3. **Nada del juego en el repositorio.** Solo se publican las herramientas y el código del port.
    Cada cual compila el juego con sus ROMs; no se distribuyen programas compilados, porque llevarían
    el juego dentro.

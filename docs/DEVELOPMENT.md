@@ -106,7 +106,9 @@ flowchart TD
 |---|---|---|
 | 1 | `HOOK_GOD_ENEMY` | God mode: skip the Arthur–enemy collision routine |
 | 2 | `HOOK_GOD_SHOT` | God mode: skip the Arthur–enemy shot collision routine |
-| 3 | `HOOK_WIDE_VISIBLE` | 16:9: treat objects up to 43 px beyond each edge as visible (routine 8e41) |
+| 3 | `HOOK_WIDE_VISIBLE` | 16:9: treat objects up to 43 px beyond each edge as visible (routine 8e41). In stage 2, birds waiting to take off (they wait at a provisional height) keep the board's visibility; in B, so do enemies that have not moved since they appeared (the Big Men's waiting spots outside the house in stage 2) |
+| 8 | `HOOK_CAM_MIN` | 16:9 A and B: at the camera's left limit (`cmpd <$58`, in the routine that moves it left) the comparison is let through down to 43 px below the limit; in that strip the camera only follows how far Arthur walks, instead of jumping to put him at x = 128. It never goes below the limit there was when the section started (stage start or respawn): before that there are areas the game never expects to show, and the camera can wrap below 0. With the debug FREE CAMERA there is no limit at all (below 0 the camera wraps) |
+| 9 | `HOOK_CAM_MOVE` | 16:9 A and B: right after the camera moves, sets the position hook 8 worked out, before the game checks whether a new background column comes in |
 
 > [!WARNING]
 > Hook 3's visible flag is also used by collisions and enemy logic, so wide 16:9 can play slightly

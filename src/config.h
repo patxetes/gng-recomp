@@ -15,6 +15,7 @@ typedef struct {
     int aspect43;           /* 1 = 4:3 de monitor arcade, 0 = píxeles cuadrados */
     int wide;               /* 1 = 16:9 (más escenario a los lados), 0 = 4:3 */
     int wide_original;      /* 1 = en 16:9, los objetos aparecen como en la placa */
+    int wide_fix;           /* 16:9 corregido: suelo de los márgenes al día (solo si no es como la placa) */
     int scanlines;          /* 0 = no, 1 = suaves, 2 = marcadas */
     int crt;                /* máscara y resplandor de monitor: 0 no, 1 suave, 2 fuerte */
     int crt_curve;          /* pantalla abombada: 0 no, 1 baja, 2 media, 3 alta */

@@ -34,6 +34,26 @@ const char *debug_weapon_name(int w) {
 int wide_objects;       /* 16:9: objetos visibles también en los márgenes */
 
 
+/* Cámara del 16:9 A y B (casos 8 y 9 de gng_hook) */
+static int cam_override;
+static int16_t cam_target;
+static uint16_t cam_last_ax;
+static uint32_t cam_last_frame = 0xffffffffu;
+/* Tope de la cámara al empezar el tramo ($58 al empezar el nivel o al volver
+   tras morir); la cámara del 16:9 nunca va más atrás. Se sigue cada frame. */
+static uint16_t cam_floor, cam_floor_min;
+static uint8_t cam_floor_level;
+static int cam_floor_reset = 1;
+
+static void cam_floor_frame(const uint8_t *ram) {
+    uint16_t min = (uint16_t)(ram[0x58] << 8 | ram[0x59]);
+    if (cam_floor_reset || ram[0x28] != 1 || ram[0x72] != cam_floor_level || min < cam_floor_min)
+        cam_floor = min;
+    cam_floor_reset = 0;
+    cam_floor_min = min;
+    cam_floor_level = ram[0x72];
+}
+
 int gng_hook(int id) {
     if (id >= 4 && id <= 6) return dbg.god && version_cur()->hw == HW_DIAMRUN;   /* Diamond Run */
     if (!version_is_gng()) return 0;
@@ -41,6 +61,50 @@ int gng_hook(int id) {
     case 1:     /* colisión Arthur-enemigos */
     case 2:     /* colisión Arthur-proyectiles enemigos */
         return dbg.god;
+    case 8:     /* tope izquierdo de la cámara (8430: cmpd <$58, D = X de la cámara) */
+        /* 16:9 A y B: la cámara puede volver 43 px (el margen) más allá del
+           tope, para que se pueda llegar a lo que se ve en el margen izquierdo
+           (una escalera, por ejemplo). Arthur sigue sin salir de la pantalla
+           4:3; el fondo cuadra porque el juego dibuja la columna que entra por
+           la izquierda y la franja 16:9 (342 px) cabe en los 512 px de fondo.
+           Nunca más atrás de donde empezó el tramo (cam_floor): antes del
+           principio de un nivel o del punto de control hay zonas que el juego
+           no espera ver (otra paleta, la cámara que da la vuelta por debajo
+           de 0 y deja a Arthur atascado...).
+           En la placa la cámara se pega a Arthur (lo deja en x = 128) en cuanto
+           puede; aquí eso sería un salto de hasta 80 px. Así que en esa franja
+           extra la cámara solo acompaña lo que Arthur anda hacia la izquierda:
+           se deja pasar la comparación y el caso 9 corrige el resultado.
+           Con la CÁMARA LIBRE de la depuración no hay tope ninguno: por debajo
+           de 0 la cámara da la vuelta y pasan cosas raras (es la gracia). */
+        if (wide_objects || dbg.free_cam) {
+            int cam = (int16_t)(c.a << 8 | c.b);
+            int min = (int16_t)(board.ram[0x58] << 8 | board.ram[0x59]);
+            uint16_t ax = (uint16_t)(board.ram[0x0506] << 8 | board.ram[0x0507]);
+            int seguido = cam_last_frame + 1 == board.frame;
+            int paso = seguido ? (int16_t)(cam_last_ax - ax) : 0;
+            cam_last_ax = ax;
+            cam_last_frame = board.frame;
+            int lim = dbg.free_cam ? -0x7fff : min - WIDE_MARGIN;
+            if (!dbg.free_cam && lim < (int)cam_floor) lim = cam_floor;
+            if (cam <= min && cam > lim) {
+                int nueva = cam - (paso > 0 ? paso : 0);
+                if (nueva < lim) nueva = lim;
+                cam_target = (int16_t)nueva;
+                cam_override = 1;
+                c.a = (uint8_t)((uint16_t)(min + 1) >> 8);   /* que la comparación pase */
+                c.b = (uint8_t)(min + 1);
+            }
+        }
+        return 0;
+    case 9:     /* tras mover la cámara a la izquierda (844f, antes de mirar si entra columna) */
+        if (cam_override) {
+            cam_override = 0;
+            board.ram[(uint16_t)(c.x - 10)] = (uint8_t)((uint16_t)cam_target >> 8);
+            board.ram[(uint16_t)(c.x - 9)] = (uint8_t)cam_target;
+            board.ram[(uint16_t)(c.x - 8)] = 0;
+        }
+        return 0;
     case 3:     /* ¿objeto visible? (8e41: cmpd 2,y con D = X + ancla - cámara) */
         if (wide_objects) {
             /* En 16:9 se le dice al juego que también es visible lo que está
@@ -51,6 +115,46 @@ int gng_hook(int id) {
                juego los dé por visibles, se probó en 2026.12.08-5: el juego no
                anima ni mueve lo que está fuera de pantalla, y en los márgenes
                se veían figuras quietas y parpadeando. */
+            /* Pájaros (enemigos de tipo 01 en la lista de $0880): mientras
+               esperan a echar a volar están en un sitio provisional (siempre a
+               la misma altura) y al despertar el juego los recoloca uno o dos
+               frames después. En la placa ese sitio cae fuera de la pantalla;
+               en el margen se vería un pájaro que salta de golpe a otra
+               altura. Así que mientras esperan, y en la primera comprobación
+               tras despertar (la visibilidad se recalcula cada 4 frames), se
+               quedan sin margen, como en la placa. */
+            /* Solo en el nivel 2: en el 1 los cuervos esperan posados en las
+               lápidas, en su sitio de verdad, y se tienen que ver llegar. */
+            static uint8_t bird_waiting[40];
+            uint16_t x = c.x;
+            if (x >= 0x0890 && x < 0x0890 + 40 * 48 && (x - 0x0890) % 48 == 0) {
+                int slot = (x - 0x0890) / 48;
+                if (RD8((uint16_t)(x + 5)) == 0x01 && board.ram[0x72] == 1) {   /* pájaros del nivel 2, en A y en B */
+                    int waiting = RD8((uint16_t)(x - 13)) == 0x01 && RD8((uint16_t)(x - 12)) == 0x00;
+                    int was = bird_waiting[slot];
+                    bird_waiting[slot] = (uint8_t)waiting;
+                    if (waiting || was) return 0;
+                }
+            }
+            if (wide_fix && x >= 0x0890 && x < 0x0890 + 40 * 48 && (x - 0x0890) % 48 == 0) {   /* quietos: solo en B */
+                int slot = (x - 0x0890) / 48;
+                /* Enemigos que esperan quietos fuera de la vista (los Big Man
+                   del nivel 2 tienen sitios de espera fuera de la casa, en el
+                   aire): mientras no se hayan movido desde que aparecieron, sin
+                   margen, como en la placa, donde ese sitio nunca se ve. Un
+                   salto grande de posición o de tipo es otro enemigo en el
+                   mismo hueco (o el mismo, recolocado al despertar). */
+                static uint16_t ex0[40], ey0[40];
+                static uint8_t etype[40], emoved[40];
+                uint16_t ex = (uint16_t)(RD8((uint16_t)(x - 10)) << 8 | RD8((uint16_t)(x - 9)));
+                uint16_t ey = (uint16_t)(RD8((uint16_t)(x - 7)) << 8 | RD8((uint16_t)(x - 6)));
+                uint8_t et = RD8((uint16_t)(x + 5));
+                int jx = (int16_t)(ex - ex0[slot]), jy = (int16_t)(ey - ey0[slot]);
+                if (et != etype[slot] || jx > 64 || jx < -64 || jy > 64 || jy < -64) {
+                    etype[slot] = et; ex0[slot] = ex; ey0[slot] = ey; emoved[slot] = 0;
+                } else if (ex != ex0[slot] || ey != ey0[slot]) emoved[slot] = 1;
+                if (!emoved[slot]) return 0;
+            }
             uint16_t d = (uint16_t)(c.a << 8 | c.b);
             uint16_t w = (uint16_t)(RD8(c.y + 2) << 8 | RD8((uint16_t)(c.y + 3)));
             if ((d > w && d <= w + WIDE_MARGIN) || ((int16_t)d >= -WIDE_MARGIN && (int16_t)d < 0)) {
@@ -162,6 +266,7 @@ void debug_after_frame(void) {
     if (msg_frames) msg_frames--;       /* el aviso en pantalla se borra en cualquier juego */
     if (version_cur()->hw == HW_DIAMRUN) { dr_after_frame(ram); return; }
     if (!version_is_gng()) return;      /* todo lo de aquí es RAM de Ghosts'n Goblins */
+    cam_floor_frame(ram);
 
     /* Selector de nivel. Al empezar partida se ve la intro (el rapto de la
        princesa), que siempre termina poniendo el nivel a 0. Cuando acaba, $71
@@ -427,6 +532,7 @@ int debug_state_read(const uint8_t *p, size_t n, int extra) {
         prev_intro = board.ram[RAM_INTRO_DONE];
         prev_time = 0xFFFF;
     }
+    cam_floor_reset = 1;        /* sin saber dónde empezó el tramo: el tope de ahora */
     return 0;
 }
 

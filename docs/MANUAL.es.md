@@ -140,6 +140,7 @@ flowchart TD
 | Opción | Valores |
 |---|---|
 | **FORMATO** (F4) | **4:3**, como el monitor de la recreativa, o **16:9**, con 43 píxeles más de escenario a cada lado |
+| **MÁRGENES** | Solo en 16:9. **PLACA**: el fondo ampliado, pero los enemigos solo aparecen en la pantalla original (la partida exacta). **A**: todos los enemigos se ven llegar por los márgenes, con algún fallo (Big Man flotando). **B**: con los fallos corregidos (suelo y paredes de los márgenes al día; los enemigos que esperan quietos fuera de la vista no se ven hasta que se mueven), así que alguno, sobre todo los quietos como plantas o calaveras, aparece de golpe. En A y en B, en el tope izquierdo de cada tramo la cámara puede retroceder el ancho del margen, para llegar a lo que se ve en él (una escalera, por ejemplo), aunque nunca más atrás de donde empieza el nivel o el punto de control. |
 | **ASPECTO** (F2) | **4:3 ARCADE**: la imagen estirada como en la pantalla de la máquina; **PÍXEL CUADRADO** |
 | **SCANLINES** | NO, SUAVES, MARCADAS |
 | **MONITOR CRT** | NO, SUAVE, FUERTE: máscara de ranura y resplandor; las scanlines pasan a ser el haz de un tubo, más grueso donde la imagen es más brillante |
@@ -163,10 +164,13 @@ queda en negro. Con píxeles cuadrados la imagen es más estrecha y los márgene
 pantalla 16:9.
 
 > [!WARNING]
-> Para que los enemigos se vean venir por los márgenes, en 16:9 se le dice al juego que los objetos
-> hasta 43 píxeles más allá de cada borde son visibles. **Eso puede cambiar un poco la partida**,
-> porque algunos enemigos empiezan a actuar algo antes. Si quieres la partida exacta de la placa,
-> juega en 4:3 o pon `ampliado_como_la_placa = 1` en `gng.cfg`.
+> Para que los enemigos se vean venir por los márgenes (A o B), se le dice al juego que los objetos
+> hasta 43 píxeles más allá de cada borde son visibles. **Eso cambia un poco la partida**, porque
+> algunos enemigos empiezan a actuar algo antes. Con A, además, los enemigos de los márgenes buscan
+> el suelo en una zona que el juego no ha dibujado todavía, y algunos (como los Big Man del nivel 2)
+> pueden flotar o salirse de su sitio; B lo arregla escribiendo ese suelo desde el mapa del nivel.
+> En A y en B la cámara también puede retroceder un poco más que en la placa.
+> Si quieres la partida exacta de la placa, elige PLACA o juega en 4:3.
 
 ### Sobre el CRT y la curvatura
 
@@ -342,6 +346,11 @@ estados. Está desactivado por defecto, como en la máquina original.
 botones asignados a una acción del juego no cuentan). El menú tiene además una página
 **DEPURACIÓN** (Select+Start) con todo esto y el nivel inicial, y la sección de estados de
 **ESTADOS Y GRABACIONES**, para hacerlo todo sin teclado.
+
+Esa página trae también **CÁMARA LIBRE**, solo por curiosidad: Arthur puede volver hacia atrás
+todo lo que quiera, sin el tope del juego. Así se ven zonas que el juego no espera enseñar, y el
+nivel puede romperse (otra paleta, la princesa que desaparece, quedarse atascado). Se guarda en las
+grabaciones.
 
 En **DEPURACIÓN > BOTONES DEL MANDO**, cada acción (panel, vidas, tiempo, dios, arma, guardar,
 cargar) puede ir en cualquier botón o gatillo libre, también los traseros, o en ninguno: Intro y

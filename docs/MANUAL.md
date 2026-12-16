@@ -141,6 +141,7 @@ flowchart TD
 | Option | Values |
 |---|---|
 | **FORMAT** (F4) | **4:3**, like the arcade monitor, or **16:9**, with 43 extra pixels of scenery on each side |
+| **MARGINS** | 16:9 only. **BOARD**: wider scenery, but enemies only appear on the original screen (the exact game). **A**: every enemy can be seen coming in the margins, with some glitches (Big Men floating). **B**: with the glitches fixed (ground and walls of the margins kept up to date; enemies waiting still out of view are not shown until they move), so some, especially still ones like plants or skulls, pop in. In A and B, at the left limit of each section the camera can go back one margin width, so you can reach what you see there (a ladder, for example), but never further back than where the stage or checkpoint starts. |
 | **ASPECT** (F2) | **4:3 ARCADE**: the picture stretched as on the arcade screen; **SQUARE PIXELS** |
 | **SCANLINES** | NO, SOFT, STRONG |
 | **CRT MONITOR** | NO, SOFT, STRONG: slot mask and glow; the scanlines become the beam of a picture tube, thicker where the picture is brighter |
@@ -163,10 +164,12 @@ at the edge (the game redraws it as you advance), and where the level ends the m
 black. With square pixels the picture is narrower, so the margins do not fill a 16:9 screen.
 
 > [!WARNING]
-> So that enemies can be seen coming in the margins, in 16:9 the game is told that objects up to 43
-> pixels beyond each edge are visible. **This can slightly change how a game plays**, since some
-> enemies start acting a little earlier. For the board's exact game, play in 4:3 or add
-> `ampliado_como_la_placa = 1` to `gng.cfg`.
+> So that enemies can be seen coming in the margins (A or B), the game is told that objects up to 43
+> pixels beyond each edge are visible. **This slightly changes how a game plays**, since some enemies
+> start acting a little earlier. With A, enemies in the margins also look for the ground in an area
+> the game has not drawn yet, and some (like the Big Men in stage 2) can float or wander off; B
+> solves it by writing that ground from the level map. In A and B the camera can also go back a
+> little further than on the board. For the board's exact game, choose BOARD or play in 4:3.
 
 ### About CRT and curvature
 
@@ -341,6 +344,10 @@ is off by default, as on the original machine.
 (buttons assigned to a game action do not count). The menu also gets a **DEBUG** page
 (Select+Start) with all of these and the starting level, and the save state section of **STATES AND
 RECORDINGS**, so everything can be done without a keyboard.
+
+That page also has **FREE CAMERA**, just for curiosity: Arthur can walk back as far as he likes,
+without the game's limit. You get to see areas the game never expects to show, and the stage can
+break (another palette, the princess vanishing, getting stuck). It is stored in recordings.
 
 In **DEBUG > CONTROLLER BUTTONS**, each action (panel, lives, time, god mode, weapon, save, load) can
 be put on any free button or trigger, back buttons included, or on none: press Enter and then the

@@ -107,7 +107,9 @@ flowchart TD
 |---|---|---|
 | 1 | `HOOK_GOD_ENEMY` | Modo dios: saltarse la rutina de colisión Arthur–enemigos |
 | 2 | `HOOK_GOD_SHOT` | Modo dios: saltarse la rutina de colisión Arthur–disparos enemigos |
-| 3 | `HOOK_WIDE_VISIBLE` | 16:9: dar por visibles los objetos hasta 43 px más allá de cada borde (rutina 8e41) |
+| 3 | `HOOK_WIDE_VISIBLE` | 16:9: dar por visibles los objetos hasta 43 px más allá de cada borde (rutina 8e41). En el nivel 2, los pájaros que esperan a echar a volar (esperan a una altura provisional) conservan la visibilidad de la placa; en B, también los enemigos que no se han movido desde que aparecieron (los sitios de espera de los Big Man fuera de la casa, en el nivel 2) |
+| 8 | `HOOK_CAM_MIN` | 16:9 A y B: en el tope izquierdo de la cámara (`cmpd <$58`, rutina que la mueve a la izquierda) se deja pasar la comparación hasta 43 px por debajo del tope; en esa franja la cámara solo acompaña lo que Arthur anda, sin saltar a dejarlo en x = 128. Nunca baja del tope que había al empezar el tramo (nivel o vuelta tras morir): antes de eso hay zonas que el juego no espera enseñar y la cámara puede dar la vuelta por debajo de 0. Con la CÁMARA LIBRE de depuración no hay tope (por debajo de 0 la cámara da la vuelta) |
+| 9 | `HOOK_CAM_MOVE` | 16:9 A y B: justo después de mover la cámara, pone la posición que calculó el gancho 8, antes de que el juego mire si entra una columna nueva de fondo |
 
 > [!WARNING]
 > La marca de visible del gancho 3 la usan también los choques y la lógica de los enemigos, así que

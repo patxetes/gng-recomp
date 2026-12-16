@@ -11,6 +11,7 @@ typedef struct {
     int start_level;    /* nivel con el que empieza la próxima partida (0 = el primero) */
     int weapon_req;     /* arma pedida (-1 = ninguna): se aplica en el siguiente frame */
     int force_weapon;   /* (pruebas) arma fijada durante toda la partida, -1 = no */
+    int free_cam;       /* (curiosidad) cámara libre: Arthur puede volver hacia atrás sin tope */
     int diamond_req;    /* Diamond Run: diamantes que coger (+) o devolver (-) en el siguiente frame */
 } debug_t;
 

@@ -569,7 +569,7 @@ static void set_title(void) {
 
 /* Sin modo depuración: como la máquina original, sin trucos ni panel */
 static void debug_off(void) {
-    dbg.panel = dbg.inf_lives = dbg.freeze_time = dbg.god = 0;
+    dbg.panel = dbg.inf_lives = dbg.freeze_time = dbg.god = dbg.free_cam = 0;
     dbg.start_level = 0;
     dbg.weapon_req = -1;
 }
@@ -824,6 +824,7 @@ static void debug_action(int a) {
     case DA_LIVES: toggle(&dbg.inf_lives, TXT_MSG_INF_LIVES); break;
     case DA_TIME: toggle(&dbg.freeze_time, dr ? TXT_MSG_INF_ENERGY : TXT_MSG_FREEZE); break;
     case DA_GOD: toggle(&dbg.god, TXT_MSG_GOD); break;
+    case DA_FREECAM: if (!dr) toggle(&dbg.free_cam, TXT_DBG_FREECAM); break;
     case DA_WEAPON:
         if (dr) break;
         /* con el menú abierto el juego está parado y el arma pedida aún no se
@@ -996,7 +997,13 @@ int main(int argc, char **argv) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
-    printf("gng-recomp %s\n  %s\n", PORT_VERSION, PORT_NOTES);
+    printf("gng-recomp %s\n", PORT_VERSION);
+    for (const char *n = PORT_NOTES; *n; ) {        /* cada línea de las notas, con sangría */
+        const char *e = strchr(n, '\n');
+        int len = e ? (int)(e - n) : (int)strlen(n);
+        printf("  %.*s\n", len, n);
+        n += len + (e ? 1 : 0);
+    }
     int have_cfg = config_load() == 0;
     /* Idioma: el de la configuración o, la primera vez, el del sistema */
     if (!cfg.language[0] || lang_select(cfg.language) < 0) {
@@ -1155,6 +1162,7 @@ int main(int argc, char **argv) {
         } else if (!paused && !menu_visible && !quit_ask)
           for (int runs = cfg.vsync ? vsync_frames_due(frame_ticks, freq) : 1; runs > 0; runs--) {
             wide_objects = cfg.wide && !cfg.wide_original;
+            wide_fix = cfg.wide_fix;
             input_read();
             if (!rec_frame()) debug_message(tr(TXT_MSG_PLAY_END));   /* la grabación ha terminado: sigue el jugador */
             board_frame();

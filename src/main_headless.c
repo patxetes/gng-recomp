@@ -88,6 +88,112 @@ static struct { unsigned addr, val, from, to; } pokes[32];
 static int npokes;
 
 #ifdef GNG_WRLOG
+#ifdef GNG_WRLOG
+extern void (*rd_log)(uint16_t a);
+/* GNG_FILLCHK: ¿lo que rellena el port coincide con lo que luego escribe el juego? */
+extern void (*fill_log)(int idx, uint8_t code, uint8_t attr);
+static uint8_t fl_code[0x400], fl_attr[0x400], fl_set[0x400];
+static unsigned fl_ok, fl_bad, fl_first_bad;
+static void fill_rec(int idx, uint8_t code, uint8_t attr) {
+    if (idx < 0) { memset(fl_set, 0, sizeof fl_set); return; }     /* solo vale el relleno de este frame */
+    fl_code[idx] = code; fl_attr[idx] = attr; fl_set[idx] = 1;
+}
+static void fill_chk(uint16_t a, uint8_t v) {
+    if (a < 0x2800 || a >= 0x3000) return;
+    int idx = (a - 0x2800) & 0x3FF, isattr = a >= 0x2C00;
+    if (!fl_set[idx]) return;
+    if (v == (isattr ? fl_attr[idx] : fl_code[idx])) fl_ok++;
+    else {
+        fl_bad++; if (!fl_first_bad) fl_first_bad = board.frame;
+        if (getenv("GNG_FILLDET")) {
+            int sx = (board.scroll[0] | board.scroll[1] << 8) & 511, sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+            int off = ((idx >> 5) * 16 - sx) & 511; if (off >= 384) off -= 512;
+            int ry = (((idx & 31) * 16 - sy) & 511);
+            printf("FD %u nivel=%d %s col_x=%d fila_y=%d port=%02x juego=%02x\n", board.frame, board.ram[0x72] + 1,
+                   isattr ? "atr" : "cod", off, ry, isattr ? fl_attr[idx] : fl_code[idx], v);
+        }
+    }
+    if (isattr) fl_set[idx] = 0;            /* comprobada (código y atributo) */
+}
+static void fill_report(void) { printf("FC coinciden=%u distintas=%u primera_distinta=%u\n", fl_ok, fl_bad, fl_first_bad); }
+/* GNG_VRAMWR: columnas del fondo que escribe el juego en cada frame */
+static unsigned vw_frame = ~0u, vw_cols;
+static void vram_wr(uint16_t a, uint8_t v) {
+    (void)v;
+    if (a < 0x2800 || a >= 0x3000) return;
+    if (board.frame != vw_frame) {
+        if (vw_cols) printf("VW %u cam=%u cols=%08x\n", vw_frame, board.ram[0x9c] << 8 | board.ram[0x9d], vw_cols);
+        vw_frame = board.frame; vw_cols = 0;
+    }
+    vw_cols |= 1u << (((a - 0x2800) & 0x3FF) >> 5);
+}
+/* GNG_VRAMRD (investigación del 16:9): quién lee la RAM de vídeo del fondo,
+   para qué objeto (registro X) y si ese objeto está en un margen */
+static unsigned vr_n[0x10000], vr_margin[0x10000];
+static unsigned char vr_types[0x10000][32];
+static uint16_t cur_obj;      /* objeto que está actualizando el bucle del juego (e2b4 → e315) */
+static void vram_rd(uint16_t a) {
+    if (dbg_pc == 0xe315) cur_obj = (uint16_t)(a + 13);    /* ldd -13,x */
+    if (dbg_pc == 0xe2d4) cur_obj = 0;                     /* fin del bucle */
+    if (a < 0x2800 || a >= 0x3000) return;
+    uint16_t pc = dbg_pc, x = cur_obj;
+    vr_n[pc]++;
+    {   /* quién llama: dirección de vuelta en la pila */
+        uint16_t sp = c.s, ret = (uint16_t)(board.ram[sp & 0x1fff] << 8 | board.ram[(sp + 1) & 0x1fff]);
+        static unsigned callers[0x10000];
+        callers[ret]++;
+        if (callers[ret] == 1) printf("VC pc=%04x llamada_desde=%04x cur_obj=%04x x=%04x y=%04x u=%04x\n", pc, ret, cur_obj, c.x, c.y, c.u);
+    }
+    if (x >= 0x1010 && x < 0x1010 + 30 * 32 && ((x - 0x1010) & 31) == 0) {
+        const uint8_t *o = board.ram + x - 16;
+        unsigned t = o[3];
+        if (t < 32) vr_types[pc][t] = 1;
+        unsigned cam = (unsigned)(board.ram[0x9c] << 8 | board.ram[0x9d]);
+        int dx = (int)(int16_t)((o[6] << 8 | o[7]) - cam);
+        if (dx < 0 || dx > 256) vr_margin[pc]++;
+    }
+}
+/* Lecturas del suelo de los enemigos (rutina 8cc8 llamada desde d0xx-d4xx):
+   columna leída respecto al borde izquierdo de la pantalla */
+static unsigned er_hist[64];      /* por tramos de 16 px, de -256 a +768 */
+static unsigned er_total, er_ok[64], er_bad[64];
+int video_map_tile_rel(int off, int r, uint8_t *code, uint8_t *attr);
+static unsigned ef_frame = ~0u;
+static void enemy_floor_rd(uint16_t a) {
+    if (a < 0x2800 || a >= 0x3000 || c.x == 0x0510) return;
+    uint16_t sp = c.s, ret = (uint16_t)(board.ram[sp & 0x1fff] << 8 | board.ram[(sp + 1) & 0x1fff]);
+    if (ret < 0xd000 || ret >= 0xd500) return;
+    if (getenv("GNG_SOLO_TIPO") && board.ram[(uint16_t)(c.x + 5)] != (uint8_t)strtol(getenv("GNG_SOLO_TIPO"), NULL, 16)) return;
+    if (board.frame != ef_frame) { ef_frame = board.frame; video_map_refresh(); }   /* map_ax de este frame */
+    int col = ((a - 0x2800) & 0x3FF) >> 5;
+    int sx = (board.scroll[0] | board.scroll[1] << 8) & 511;
+    int off = (col * 16 - sx) & 511;          /* 0..511 respecto al borde izquierdo */
+    if (off >= 384) off -= 512;               /* -128..383 */
+    er_hist[(off + 256) / 16]++;
+    er_total++;
+    {   /* ¿coincide con el mapa del nivel? (centro de la columna) */
+        int idx = (a - 0x2800) & 0x3FF, r = idx & 31;
+        uint8_t mc, ma;
+        if (video_map_tile_rel(off + 8, r, &mc, &ma) == 0) {
+            if (board.ram[0x2800 + idx] == mc && board.ram[0x2C00 + idx] == ma) er_ok[(off + 256) / 16]++;
+            else er_bad[(off + 256) / 16]++;
+        }
+    }
+}
+static void enemy_floor_report(void) {
+    printf("EF total=%u\n", er_total);
+    for (int i = 0; i < 64; i++) if (er_hist[i]) printf("EF %+5d..%+5d px: %4u  coincide=%u distinto=%u\n", i * 16 - 256, i * 16 - 241, er_hist[i], er_ok[i], er_bad[i]);
+}
+static void vram_rd_report(void) {
+    for (int pc = 0; pc < 0x10000; pc++) {
+        if (!vr_n[pc]) continue;
+        printf("VR pc=%04x lecturas=%u en_margen=%u tipos=", pc, vr_n[pc], vr_margin[pc]);
+        for (int t = 0; t < 32; t++) if (vr_types[pc][t]) printf("%02x ", t);
+        printf("\n");
+    }
+}
+#endif
+
 /* --watch AAAA (solo en la compilación de investigación, -DGNG_WRLOG):
    frame, PC y valor de cada escritura en esa dirección */
 extern void (*wr_log)(uint16_t a, uint8_t v);
@@ -105,6 +211,7 @@ extern int wide_objects;
 static void apply_script(unsigned frame) {
     uint8_t p1 = 0, sys = 0;
     if (getenv("GNG_WIDE")) wide_objects = 1;   /* 16:9 ampliado (objetos en los márgenes) */
+    if (getenv("GNG_WIDEFIX")) wide_fix = 1;    /* 16:9 corregido (fondo de los márgenes al día) */
     if (getenv("GNG_WIDELOG")) {        /* investigación del 16:9: estado del mapa en cada frame */
         int n, bad;
         video_wide_stats(&n, &bad);
@@ -128,8 +235,54 @@ static void apply_script(unsigned frame) {
     }
     board.in_p1 = (uint8_t)~p1;
     board.in_system = (uint8_t)~sys;
+    if (rec_mode == REC_PLAYING && getenv("GNG_PLAY_UNTIL") && frame >= (unsigned)atoi(getenv("GNG_PLAY_UNTIL")))
+        play_stop();                    /* tomar el control en ese frame (sigue el guion) */
     if (rec_mode != REC_IDLE && !rec_frame()) fprintf(stderr, "fin de la grabación: frame %u\n", frame);
+    if (getenv("GNG_ARTHUR") && frame % atoi(getenv("GNG_ARTHUR")) == 0)
+        printf("A %u t=%d m28=%d l=%d y=%u cam=%u min58=%u arthurX=%u dx=%d\n", frame, dbg.freeze_time, board.ram[0x28], board.ram[0x72], board.ram[0x503] << 8 | board.ram[0x504], board.ram[0x9c] << 8 | board.ram[0x9d],
+               board.ram[0x58] << 8 | board.ram[0x59], board.ram[0x506] << 8 | board.ram[0x507],
+               (int)(int16_t)((board.ram[0x506] << 8 | board.ram[0x507]) - (board.ram[0x9c] << 8 | board.ram[0x9d])));
     if (getenv("GNG_FORZAR_SIN_MARGENES")) wide_objects = 0;   /* para comparar grabaciones */
+    if (getenv("GNG_WIDEFIX")) wide_fix = 1;    /* también encima de una grabación hecha sin él */
+    if (getenv("GNG_FREECAM")) dbg.free_cam = 1;
+    if (getenv("GNG_WIDEFIX_DESDE")) wide_fix = frame >= (unsigned)atoi(getenv("GNG_WIDEFIX_DESDE"));
+    if (getenv("GNG_OBJLOG")) {     /* investigación del 16:9: tabla de objetos (30 x 32 bytes en $1000) */
+        const uint8_t *m = board.ram;
+        unsigned cam = (unsigned)(m[0x9c] << 8 | m[0x9d]);
+        int act = 0, vis = 0, edge = 0;
+        char list[30 * 40], *q = list;
+        for (int i = 0; i < 30; i++) {
+            const uint8_t *o = m + 0x1000 + 32 * i;      /* x = o + 16 */
+            if (!o[0]) continue;
+            act++;
+            int v = o[1] != 0;
+            vis += v;
+            int dx = (int)(int16_t)((o[6] << 8 | o[7]) - cam);   /* X absoluta (-10,x) - cámara */
+            if (v && (dx < 0 || dx > 256)) edge++;
+            q += sprintf(q, " %02x.%02x%02x.%02x:%d:%d", o[2], o[3], o[4], o[15], dx, v);
+        }
+        printf("O %u l=%d cam=%u act=%d vis=%d edge=%d w=%d%s\n", frame, m[0x72], cam, act, vis, edge, wide_objects, list);
+        if (getenv("GNG_ENEMYLOG")) {   /* lista de enemigos: 40 x 48 bytes, x = $0890 + 48 i */
+            printf("E %u l=%d cam=%u", frame, m[0x72], cam);
+            for (int i = 0; i < 40; i++) {
+                uint16_t x = (uint16_t)(0x0890 + 48 * i);
+                if (!m[x - 16]) continue;
+                int dx = (int)(int16_t)((m[x - 10] << 8 | m[x - 9]) - cam);
+                int dy = (int)(int16_t)((m[x - 7] << 8 | m[x - 6]) - (m[0x9e] << 8 | m[0x9f]));
+                printf(" %d:%02x.%02x%02x:%d,%d:%d", i, m[x + 5], m[x - 13], m[x - 12], dx, dy, m[x - 15]);
+            }
+            printf("\n");
+        }
+        if (getenv("GNG_OBJDUMP"))      /* los 32 bytes de cada objeto visible */
+            for (int i = 0; i < 30; i++) {
+                const uint8_t *o = m + 0x1000 + 32 * i;
+                if (!o[0] || !o[1]) continue;
+                int dx = (int)(int16_t)((o[6] << 8 | o[7]) - cam);
+                printf("D %u %d %d", frame, i, dx);
+                for (int k = 0; k < 32; k++) printf(" %02x", o[k]);
+                printf("\n");
+            }
+    }
     if (rec_mode == REC_PLAYING && getenv("GNG_RECF") && rec_frames() == (unsigned)atoi(getenv("GNG_RECF")))
         fprintf(stderr, "F %u de la grabación = frame %u\n", rec_frames(), frame);
 }
@@ -156,6 +309,12 @@ static void ram_snap(void) {
 }
 
 int main(int argc, char **argv) {
+#ifdef GNG_WRLOG
+    if (getenv("GNG_VRAMRD")) { rd_log = vram_rd; atexit(vram_rd_report); }
+    if (getenv("GNG_ENEMYFLOOR")) { rd_log = enemy_floor_rd; atexit(enemy_floor_report); }
+    if (getenv("GNG_VRAMWR")) wr_log = vram_wr;
+    if (getenv("GNG_FILLCHK")) { fill_log = fill_rec; wr_log = fill_chk; atexit(fill_report); }
+#endif
     /* --version ID en cualquier posición (por defecto la primera: gngb) */
     const char *version = NULL;
     for (int i = 1; i + 1 < argc; i++)
@@ -304,7 +463,7 @@ int main(int argc, char **argv) {
         int last[3] = { -1, -1, -1 }, dsw1 = -1, dsw2 = -1;
         const char *why = NULL;
         while (rec_frame()) {
-            if (dbg.inf_lives || dbg.freeze_time || dbg.god) why = "trucos (vidas, tiempo o dios)";
+            if (dbg.inf_lives || dbg.freeze_time || dbg.god || dbg.free_cam) why = "trucos (vidas, tiempo o dios)";
             else if (cpu_cycles_frame != CYCLES_PER_FRAME) why = "procesador rápido";
             else if (wide_objects) why = "16:9 ampliado (objetos en los márgenes)";
             else if (dbg.weapon_req >= 0 || dbg.diamond_req || dbg.start_level) why = "trucos (arma o nivel)";

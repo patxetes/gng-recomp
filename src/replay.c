@@ -15,7 +15,8 @@
  *
  * Registro de cada frame: in_system in_p1 in_p2 dsw1 dsw2 opciones arma
  * diamantes nivel 0. Opciones: bit 0 vidas infinitas, 1 tiempo parado,
- * 2 modo dios, 3 procesador rápido, 4 objetos en los márgenes del 16:9.
+ * 2 modo dios, 3 procesador rápido, 4 objetos en los márgenes del 16:9,
+ * 5 márgenes corregidos (B), 6 cámara libre.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,7 +41,7 @@ static FILE *out;
 static char meta_start[META_SIZE];      /* la ficha de la grabación en curso */
 static unsigned sum_flags, sum_level, sum_mode;   /* para el resumen */
 static unsigned long sum_score;
-enum { S_LIVES = 1, S_TIME = 2, S_GOD = 4, S_FAST = 8, S_WEAPON = 16, S_LEVEL = 32, S_DIAMONDS = 64 };
+enum { S_LIVES = 1, S_TIME = 2, S_GOD = 4, S_FAST = 8, S_WEAPON = 16, S_LEVEL = 32, S_DIAMONDS = 64, S_FREECAM = 128 };
 static uint8_t run_rec[REC_SIZE];
 static unsigned run_n, nframes;
 
@@ -96,7 +97,8 @@ static void current(uint8_t *r) {
     r[0] = board.in_system; r[1] = board.in_p1; r[2] = board.in_p2;
     r[3] = board.dsw1; r[4] = board.dsw2;
     r[5] = (uint8_t)((dbg.inf_lives ? 1 : 0) | (dbg.freeze_time ? 2 : 0) | (dbg.god ? 4 : 0) |
-                     (cpu_cycles_frame > CYCLES_PER_FRAME ? 8 : 0) | (wide_objects ? 16 : 0));
+                     (cpu_cycles_frame > CYCLES_PER_FRAME ? 8 : 0) | (wide_objects ? 16 : 0) |
+                     (wide_objects && wide_fix ? 32 : 0) | (dbg.free_cam ? 64 : 0));
     r[6] = (uint8_t)(int8_t)dbg.weapon_req;
     r[7] = (uint8_t)(int8_t)dbg.diamond_req;
     r[8] = (uint8_t)dbg.start_level;
@@ -109,6 +111,8 @@ static void apply(const uint8_t *r) {
     dbg.inf_lives = r[5] & 1; dbg.freeze_time = (r[5] >> 1) & 1; dbg.god = (r[5] >> 2) & 1;
     cpu_cycles_frame = r[5] & 8 ? 2 * CYCLES_PER_FRAME : CYCLES_PER_FRAME;
     wide_objects = (r[5] >> 4) & 1;
+    wide_fix = (r[5] >> 5) & 1;
+    dbg.free_cam = (r[5] >> 6) & 1;
     dbg.weapon_req = (int8_t)r[6];
     dbg.diamond_req = (int8_t)r[7];
     dbg.start_level = r[8];
@@ -136,10 +140,10 @@ static void write_meta(void) {
     char m[META_SIZE] = { 0 };
     int n = snprintf(m, sizeof m, "%s", meta_start);
     if (n < 0 || n >= (int)sizeof m) n = (int)strlen(m);
-    const char *t[] = { "vidas", "tiempo", "dios", "arma", "nivel", "diamantes" };
-    const unsigned b[] = { S_LIVES, S_TIME, S_GOD, S_WEAPON, S_LEVEL, S_DIAMONDS };
+    const char *t[] = { "vidas", "tiempo", "dios", "arma", "nivel", "diamantes", "camara_libre" };
+    const unsigned b[] = { S_LIVES, S_TIME, S_GOD, S_WEAPON, S_LEVEL, S_DIAMONDS, S_FREECAM };
     char tr[96] = "";
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 7; i++)
         if (sum_flags & b[i]) snprintf(tr + strlen(tr), sizeof tr - strlen(tr), "%s%s", tr[0] ? "," : "", t[i]);
     n += snprintf(m + n, sizeof m - (size_t)n, "frames=%u\ntrucos=%s\nprocesador_rapido=%d\n",
                   nframes, tr[0] ? tr : "no", sum_flags & S_FAST ? 1 : 0);
@@ -152,6 +156,7 @@ static void write_meta(void) {
 /* Al grabar: lo que va al resumen */
 static void summary_frame(const uint8_t *r) {
     sum_flags |= r[5] & 15;                     /* vidas, tiempo, dios, rápido: los mismos bits */
+    if (r[5] & 64) sum_flags |= S_FREECAM;
     if ((int8_t)r[6] >= 0) sum_flags |= S_WEAPON;
     if ((int8_t)r[7] != 0) sum_flags |= S_DIAMONDS;
     const uint8_t *ram = board.ram;

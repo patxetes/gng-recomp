@@ -42,7 +42,7 @@ extern const char *(*menu_binding_text)(int player, int act, char *buf, size_t n
 /* Acciones de depuración (teclas, gatillos del mando y página DEPURACIÓN del
    menú): las hace el frontend con menu_debug_action */
 enum { DA_PANEL, DA_LIVES, DA_TIME, DA_GOD, DA_WEAPON, DA_LEVEL_UP, DA_LEVEL_DOWN,
-       DA_DIAM_TAKE, DA_DIAM_GIVE, DA_SAVE, DA_LOAD, DA_SLOT_NEXT, DA_SLOT_PREV };
+       DA_DIAM_TAKE, DA_DIAM_GIVE, DA_SAVE, DA_LOAD, DA_SLOT_NEXT, DA_SLOT_PREV, DA_FREECAM };
 extern void (*menu_debug_action)(int action);
 int menu_capturing(int *player, int *act);   /* 1 si espera una tecla o botón */
 void menu_capture_done(void);

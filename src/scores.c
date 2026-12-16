@@ -268,7 +268,7 @@ void scores_frame(int fast, int transfer) {
         if (tab >= 0) memcpy(before, r + tab + GAME_N * 2, sizeof before);
     }
     if (playing) {
-        if (dbg.inf_lives || dbg.freeze_time || dbg.god) flags |= SCORE_TRICKS;
+        if (dbg.inf_lives || dbg.freeze_time || dbg.god || dbg.free_cam) flags |= SCORE_TRICKS;
         if (fast) flags |= SCORE_FAST;
     }
     int cur = r[RAM_CURRENT_PLAYER] & 1;

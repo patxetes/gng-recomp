@@ -109,14 +109,14 @@ static void dip_set(const dip_t *d, int i) {
 
 /* ---- Elementos del menú ---------------------------------------------- */
 
-enum { T_VERSION, T_CPU, T_LANG, T_CTRL_PLAYER, T_CTRL, T_CTRL_DEFAULT, T_SUB, T_DIP, T_DEBUG, T_VOLUME, T_MUTE, T_STEREO, T_HQ, T_FORMAT, T_ASPECT, T_SCAN, T_CRT, T_CURVE, T_FULL,
+enum { T_VERSION, T_CPU, T_LANG, T_CTRL_PLAYER, T_CTRL, T_CTRL_DEFAULT, T_SUB, T_DIP, T_DEBUG, T_VOLUME, T_MUTE, T_STEREO, T_HQ, T_FORMAT, T_MARGINS, T_ASPECT, T_SCAN, T_CRT, T_CURVE, T_FULL,
        T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC, T_PADDBG, T_PADDBG_DEFAULT, T_DIRECT, T_REC, T_PLAY, T_HEADER, T_RECCOUNT, T_EXPORT, T_EXPFILT };
 /* T_HEADER: título de una sección dentro de una página; T_BLANK con page = 1:
    hueco que solo sale con la depuración (separa la sección de estados) */
 /* T_PADDBG: botón del mando de una acción de depuración; 'page' = PD_* de input.h */
 enum { PD_PANEL_, PD_LIVES_, PD_TIME_, PD_GOD_, PD_WEAPON_, PD_DIAMOND_, PD_SAVE_, PD_LOAD_ };
 /* T_DBG: elemento de la página DEPURACIÓN; 'page' dice cuál */
-enum { DBG_LIVES, DBG_TIME, DBG_GOD, DBG_WEAPON, DBG_LEVEL, DBG_DIAMONDS, DBG_SAVE, DBG_LOAD, DBG_SLOT };
+enum { DBG_LIVES, DBG_TIME, DBG_GOD, DBG_WEAPON, DBG_LEVEL, DBG_DIAMONDS, DBG_SAVE, DBG_LOAD, DBG_SLOT, DBG_FREECAM };
 
 typedef struct {
     int type;
@@ -193,6 +193,7 @@ static const item_t debug_items[] = {
     { T_DBG, TXT_DBG_WEAPON, NULL, DBG_WEAPON },
     { T_DBG, TXT_DBG_LEVEL, NULL, DBG_LEVEL },
     { T_DBG, TXT_DBG_DIAMONDS, NULL, DBG_DIAMONDS },
+    { T_DBG, TXT_DBG_FREECAM, NULL, DBG_FREECAM },
     { T_BLANK, 0, NULL, 0 },
     { T_SUB, TXT_DBG_PAD_BUTTONS, NULL, 9 },
 };
@@ -216,6 +217,7 @@ static const item_t sound_items[] = {
 };
 static const item_t video_items[] = {
     { T_FORMAT, TXT_ITEM_FORMAT, NULL, 0 },
+    { T_MARGINS, TXT_ITEM_MARGINS, NULL, 0 },
     { T_ASPECT, TXT_ITEM_ASPECT, NULL, 0 },
     { T_SCAN, TXT_ITEM_SCAN, NULL, 0 },
     { T_CRT, TXT_ITEM_CRT, NULL, 0 },
@@ -305,7 +307,7 @@ static int available(const item_t *it) {
                     (it->type == T_BLANK && it->page == 1) ||
                     (it->type == T_DBG && (it->page == DBG_SLOT || it->page == DBG_SAVE || it->page == DBG_LOAD))))
         return 0;
-    if (it->type == T_DBG && it->page == DBG_WEAPON && !version_is_gng()) return 0;
+    if (it->type == T_DBG && (it->page == DBG_WEAPON || it->page == DBG_FREECAM) && !version_is_gng()) return 0;
     if (it->type == T_DBG && it->page == DBG_DIAMONDS && version_cur()->hw != HW_DIAMRUN) return 0;
     if (it->type == T_PADDBG && it->page == PD_WEAPON_ && !version_is_gng()) return 0;
     if (it->type == T_PADDBG && it->page == PD_DIAMOND_ && version_cur()->hw != HW_DIAMRUN) return 0;
@@ -350,7 +352,7 @@ void (*menu_debug_action)(int);
 
 /* Página DEPURACIÓN: ◄ ► o Intro hacen lo mismo que la tecla o el gatillo */
 static int debug_change(int sub, int dir) {
-    static const int act[] = { DA_LIVES, DA_TIME, DA_GOD, DA_WEAPON, -1, -1, DA_SAVE, DA_LOAD, -1 };
+    static const int act[] = { DA_LIVES, DA_TIME, DA_GOD, DA_WEAPON, -1, -1, DA_SAVE, DA_LOAD, -1, DA_FREECAM };
     if (!menu_debug_action) return 0;
     if (sub == DBG_LEVEL) menu_debug_action(dir > 0 ? DA_LEVEL_UP : DA_LEVEL_DOWN);
     else if (sub == DBG_DIAMONDS) menu_debug_action(dir > 0 ? DA_DIAM_TAKE : DA_DIAM_GIVE);
@@ -384,6 +386,13 @@ static int change(int dir) {
     case T_STEREO: cfg.stereo = (cfg.stereo + dir + 3) % 3; return MENU_SOUND;
     case T_HQ: cfg.hq_sound = !cfg.hq_sound; return MENU_SOUND;
     case T_FORMAT: cfg.wide = !cfg.wide; (void)dir; return 0;
+    case T_MARGINS: {           /* placa / ampliados / corregidos */
+        int m = cfg.wide_original ? 0 : cfg.wide_fix ? 2 : 1;
+        m = (m + dir + 3) % 3;
+        cfg.wide_original = m == 0;
+        cfg.wide_fix = m == 2;
+        return 0;
+    }
     case T_ASPECT: cfg.aspect43 = !cfg.aspect43; return 0;
     case T_SCAN: cfg.scanlines = (cfg.scanlines + dir + 3) % 3; return 0;
     case T_CRT: cfg.crt = (cfg.crt + dir + 3) % 3; return 0;
@@ -579,6 +588,7 @@ static const char *value_text(const item_t *it, char *buf, size_t n) {
     case T_STEREO: return tr(cfg.stereo == 0 ? TXT_STEREO_MONO : cfg.stereo == 1 ? TXT_STEREO_ON : TXT_STEREO_WIDE);
     case T_HQ: return tr(cfg.hq_sound ? TXT_HQ_HIGH : TXT_HQ_NORMAL);
     case T_FORMAT: return tr(cfg.wide ? TXT_FMT_WIDE : TXT_FMT_43);
+    case T_MARGINS: return tr(cfg.wide_original ? TXT_MARG_BOARD : cfg.wide_fix ? TXT_MARG_FIX : TXT_MARG_WIDE);
     case T_ASPECT: return tr(cfg.aspect43 ? TXT_ASPECT_43 : TXT_ASPECT_SQUARE);
     case T_SCAN: return cfg.scanlines == 0 ? tr(TXT_NO) : tr(cfg.scanlines == 1 ? TXT_SCAN_SOFT : TXT_SCAN_STRONG);
     case T_CRT: return cfg.crt == 0 ? tr(TXT_NO) : tr(cfg.crt == 1 ? TXT_CRT_SOFT : TXT_CRT_STRONG);
@@ -602,6 +612,7 @@ static const char *value_text(const item_t *it, char *buf, size_t n) {
         case DBG_LIVES: return yes_no(dbg.inf_lives);
         case DBG_TIME: return yes_no(dbg.freeze_time);
         case DBG_GOD: return yes_no(dbg.god);
+        case DBG_FREECAM: return yes_no(dbg.free_cam);
         case DBG_WEAPON:            /* la pedida, si aún no se ha puesto (juego parado) */
             if (board.ram[0x02] != 2) return "-";
             return debug_weapon_name(dbg.weapon_req >= 0 ? dbg.weapon_req : board.ram[RAM_WEAPON]);
@@ -642,6 +653,7 @@ static int help_id(const item_t *it) {
     case T_STEREO: return cfg.stereo == 0 ? TXT_H_STEREO_MONO : cfg.stereo == 1 ? TXT_H_STEREO_ON : TXT_H_STEREO_WIDE;
     case T_HQ: return cfg.hq_sound ? TXT_H_HQ_HIGH : TXT_H_HQ_NORMAL;
     case T_FORMAT: return cfg.wide ? TXT_H_FMT_WIDE : TXT_H_FMT_43;
+    case T_MARGINS: return cfg.wide_original ? TXT_H_MARG_BOARD : cfg.wide_fix ? TXT_H_MARG_FIX : TXT_H_MARG_WIDE;
     case T_ASPECT: return TXT_H_ASPECT;
     case T_SCAN: return TXT_H_SCAN;
     case T_CRT: return TXT_H_SCAN_CRT;
@@ -657,7 +669,8 @@ static int help_id(const item_t *it) {
     case T_PADDBG_DEFAULT: return TXT_H_PADDBG_DEFAULT;
     case T_DBG: {
         static const int h[] = { TXT_H_DBG_LIVES, TXT_H_DBG_TIME, TXT_H_DBG_GOD, TXT_H_DBG_WEAPON,
-                                 TXT_H_DBG_LEVEL, TXT_H_DBG_DIAMONDS, TXT_H_DBG_SAVE, TXT_H_DBG_LOAD, TXT_NONE };
+                                 TXT_H_DBG_LEVEL, TXT_H_DBG_DIAMONDS, TXT_H_DBG_SAVE, TXT_H_DBG_LOAD, TXT_NONE,
+                                 TXT_H_DBG_FREECAM };
         if (version_cur()->hw == HW_DIAMRUN && it->page == DBG_TIME) return TXT_H_DBG_ENERGY;
         return h[it->page];
     }
@@ -677,7 +690,7 @@ static const char *help_text(const item_t *it) {
     /* versión sin cambios: su descripción */
     if (id == TXT_NONE && it->type == T_VERSION) return tr_version_desc(pending);
     /* DEPURACIÓN: la tecla y el botón del mando que tenga asignado */
-    static const int pd[] = { PD_LIVES_, PD_TIME_, PD_GOD_, PD_WEAPON_, -1, PD_DIAMOND_, -1, -1, -1 };
+    static const int pd[] = { PD_LIVES_, PD_TIME_, PD_GOD_, PD_WEAPON_, -1, PD_DIAMOND_, -1, -1, -1, -1 };
     if (it->type == T_DBG && it->page == DBG_SLOT && menu_slot_text) return menu_slot_text(1);
     if (it->type == T_PLAY && rec_mode != REC_PLAYING) {
         static char s[96];

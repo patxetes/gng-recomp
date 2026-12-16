@@ -76,6 +76,7 @@ int config_load(void) {
         else if (!strcmp(key, "formato")) cfg.wide = v == 2;     /* clave antigua: 2 era el ampliado */
         else if (!strcmp(key, "formato_16_9")) cfg.wide = v != 0;
         else if (!strcmp(key, "ampliado_como_la_placa")) cfg.wide_original = v != 0;
+        else if (!strcmp(key, "margenes_corregidos")) cfg.wide_fix = v != 0;
         else if (!strcmp(key, "scanlines")) {
             if (v == 3) { cfg.scanlines = 2; cfg.crt = 2; old_crt = 1; }   /* «PANTALLA: CRT» de la 2026.12.02-2 */
             else cfg.scanlines = clamp((int)v, 0, 2);
@@ -147,6 +148,8 @@ int config_save(void) {
     fprintf(f, "formato_16_9 = %d\n", cfg.wide);
     fprintf(f, "# 1 = en 16:9, enemigos y objetos aparecen en el borde de siempre\n");
     fprintf(f, "ampliado_como_la_placa = %d\n", cfg.wide_original);
+    fprintf(f, "# 16:9 con enemigos en los márgenes: suelo y paredes al día (cambia algo la lógica)\n");
+    fprintf(f, "margenes_corregidos = %d\n", cfg.wide_fix);
     fprintf(f, "scanlines = %d   # 0 no, 1 suaves, 2 marcadas\n", cfg.scanlines);
     fprintf(f, "crt = %d         # 0 no, 1 suave, 2 fuerte\n", cfg.crt);
     fprintf(f, "curvatura = %d   # 0 no, 1 baja, 2 media, 3 alta\n", cfg.crt_curve);
