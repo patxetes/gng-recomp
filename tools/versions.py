@@ -36,14 +36,14 @@ HOOK_CAM_MIN = 8        # 16:9 A y B: la cámara puede volver 43 px más atrás 
 VERSIONS = OrderedDict()
 
 VERSIONS["gngb"] = dict(
-    name="MUNDIAL 3", desc="GNGB: MUNDIAL SET 3 (LA BASE)",
+    name="WORLD 3", desc="GNGB: WORLD SET 3 (THE BASE)",
     code="gngb", ram_code=0x55D1, cross=0,
     hooks={0xF0FB: (0xF157, HOOK_GOD_ENEMY), 0xF530: (0xF5A1, HOOK_GOD_SHOT), 0x8E54: (0x8E54, HOOK_WIDE_VISIBLE), 0x8430: (0x8430, HOOK_CAM_MIN), 0x844F: (0x844F, HOOK_CAM_MOVE)},
     chips={},
 )
 
 VERSIONS["gng"] = dict(
-    name="MUNDIAL 1", desc="GNG: MUNDIAL SET 1",
+    name="WORLD 1", desc="GNG: WORLD SET 1",
     code="gng", ram_code=0x55D1, cross=0,
     hooks={0xF108: (0xF164, HOOK_GOD_ENEMY), 0xF53D: (0xF5AE, HOOK_GOD_SHOT), 0x8E61: (0x8E61, HOOK_WIDE_VISIBLE), 0x843D: (0x843D, HOOK_CAM_MIN), 0x845C: (0x845C, HOOK_CAM_MOVE)},
     chips={
@@ -54,7 +54,7 @@ VERSIONS["gng"] = dict(
 )
 
 VERSIONS["gnga"] = dict(
-    name="MUNDIAL 2", desc="GNGA: MUNDIAL 2, GRÁFICOS JAPONESES",
+    name="WORLD 2", desc="GNGA: WORLD 2, JAPANESE GRAPHICS",
     code="gngb", ram_code=0x55D1, cross=1,         # el programa es el de gngb
     hooks={0xF0FB: (0xF157, HOOK_GOD_ENEMY), 0xF530: (0xF5A1, HOOK_GOD_SHOT), 0x8E54: (0x8E54, HOOK_WIDE_VISIBLE), 0x8430: (0x8430, HOOK_CAM_MIN), 0x844F: (0x844F, HOOK_CAM_MOVE)},
     chips={
@@ -67,7 +67,7 @@ VERSIONS["gnga"] = dict(
 )
 
 VERSIONS["gngc"] = dict(
-    name="MUNDIAL 4", desc="GNGC: MUNDIAL SET 4",
+    name="WORLD 4", desc="GNGC: WORLD SET 4",
     code="gngc", ram_code=0x55D1, cross=0,
     hooks={0xF028: (0xF084, HOOK_GOD_ENEMY), 0xF45D: (0xF4CE, HOOK_GOD_SHOT), 0x8CB7: (0x8CB7, HOOK_WIDE_VISIBLE), 0x8293: (0x8293, HOOK_CAM_MIN), 0x82B2: (0x82B2, HOOK_CAM_MOVE)},
     chips={
@@ -78,7 +78,7 @@ VERSIONS["gngc"] = dict(
 )
 
 VERSIONS["gngt"] = dict(
-    name="EE.UU.", desc="GNGT: ESTADOS UNIDOS (TAITO)",
+    name="USA", desc="GNGT: UNITED STATES (TAITO)",
     code="gngt", ram_code=0x55E7, cross=0,
     hooks={0xF11B: (0xF177, HOOK_GOD_ENEMY), 0xF550: (0xF5C1, HOOK_GOD_SHOT), 0x8E64: (0x8E64, HOOK_WIDE_VISIBLE), 0x8440: (0x8440, HOOK_CAM_MIN), 0x845F: (0x845F, HOOK_CAM_MOVE)},
     chips={
@@ -89,7 +89,7 @@ VERSIONS["gngt"] = dict(
 )
 
 VERSIONS["makaimur"] = dict(
-    name="JAPÓN A", desc="MAKAIMURA: JAPÓN REVISIÓN A",
+    name="JAPAN A", desc="MAKAIMURA: JAPAN REVISION A",
     code="makaimur", ram_code=0x560C, cross=1, invincible=1,
     hooks={0xF04B: (0xF0AD, HOOK_GOD_ENEMY), 0xF486: (0xF4FD, HOOK_GOD_SHOT), 0x8CAB: (0x8CAB, HOOK_WIDE_VISIBLE), 0x8287: (0x8287, HOOK_CAM_MIN), 0x82A6: (0x82A6, HOOK_CAM_MOVE)},
     chips={
@@ -102,7 +102,7 @@ VERSIONS["makaimur"] = dict(
 )
 
 VERSIONS["makaimurb"] = dict(
-    name="JAPÓN B", desc="MAKAIMURA: JAPÓN REVISIÓN B",
+    name="JAPAN B", desc="MAKAIMURA: JAPAN REVISION B",
     code="makaimurb", ram_code=0x560C, cross=1,
     hooks={0xF033: (0xF08F, HOOK_GOD_ENEMY), 0xF468: (0xF4D9, HOOK_GOD_SHOT), 0x8CA7: (0x8CA7, HOOK_WIDE_VISIBLE), 0x8283: (0x8283, HOOK_CAM_MIN), 0x82A2: (0x82A2, HOOK_CAM_MOVE)},
     chips={
@@ -116,7 +116,7 @@ VERSIONS["makaimurb"] = dict(
 )
 
 VERSIONS["makaimurc"] = dict(
-    name="JAPÓN C", desc="MAKAIMURA: JAPÓN REVISIÓN C",
+    name="JAPAN C", desc="MAKAIMURA: JAPAN REVISION C",
     code="makaimurc", ram_code=0x560C, cross=1,
     hooks={0xF040: (0xF09C, HOOK_GOD_ENEMY), 0xF475: (0xF4E6, HOOK_GOD_SHOT), 0x8CB4: (0x8CB4, HOOK_WIDE_VISIBLE), 0x8290: (0x8290, HOOK_CAM_MIN), 0x82AF: (0x82AF, HOOK_CAM_MOVE)},
     chips={
@@ -129,7 +129,7 @@ VERSIONS["makaimurc"] = dict(
 )
 
 VERSIONS["makaimurg"] = dict(
-    name="JAPÓN G", desc="MAKAIMURA: JAPÓN REVISIÓN G",
+    name="JAPAN G", desc="MAKAIMURA: JAPAN REVISION G",
     code="makaimurg", ram_code=0x560C, cross=1,
     hooks={0xF057: (0xF0B3, HOOK_GOD_ENEMY), 0xF48C: (0xF4FD, HOOK_GOD_SHOT), 0x8CB7: (0x8CB7, HOOK_WIDE_VISIBLE), 0x8293: (0x8293, HOOK_CAM_MIN), 0x82B2: (0x82B2, HOOK_CAM_MOVE)},
     chips={
@@ -142,7 +142,7 @@ VERSIONS["makaimurg"] = dict(
 )
 
 VERSIONS["gngprot"] = dict(
-    name="PROTOTIPO", desc="GNGPROT: PROTOTIPO (INCOMPLETO)",
+    name="PROTOTYPE", desc="GNGPROT: PROTOTYPE (UNFINISHED)",
     code="gngprot", ram_code="ninguno", cross=0,
     hooks={0xEE38: (0xEE93, HOOK_GOD_ENEMY), 0xF123: (0xF194, HOOK_GOD_SHOT), 0x8BD5: (0x8BD5, HOOK_WIDE_VISIBLE), 0x81C2: (0x81C2, HOOK_CAM_MIN), 0x81E1: (0x81E1, HOOK_CAM_MOVE)},
     chips={
@@ -165,7 +165,7 @@ VERSIONS["gngprot"] = dict(
 )
 
 VERSIONS["gngbl"] = dict(
-    name="PIRATA CRUZ", desc="GNGBL: PIRATA CON CRUCIFIJO",
+    name="BOOTLEG CROSS", desc="GNGBL: BOOTLEG WITH A CROSS",
     code="gngb", ram_code=0x55D1, cross=1,       # el programa es el de gngb
     hooks={0xF0FB: (0xF157, HOOK_GOD_ENEMY), 0xF530: (0xF5A1, HOOK_GOD_SHOT), 0x8E54: (0x8E54, HOOK_WIDE_VISIBLE), 0x8430: (0x8430, HOOK_CAM_MIN), 0x844F: (0x844F, HOOK_CAM_MOVE)},
     chips={
@@ -181,7 +181,7 @@ VERSIONS["gngbl"] = dict(
 )
 
 VERSIONS["gngbla"] = dict(
-    name="PIRATA (A)", desc="GNGBLA: COPIA DE GNG CON CRUZ",
+    name="BOOTLEG (A)", desc="GNGBLA: COPY OF GNG WITH CROSS",
     code="gng", ram_code=0x55D1, cross=1,          # el programa es el de gng
     hooks={0xF108: (0xF164, HOOK_GOD_ENEMY), 0xF53D: (0xF5AE, HOOK_GOD_SHOT), 0x8E61: (0x8E61, HOOK_WIDE_VISIBLE), 0x843D: (0x843D, HOOK_CAM_MIN), 0x845C: (0x845C, HOOK_CAM_MOVE)},
     chips={
@@ -195,7 +195,7 @@ VERSIONS["gngbla"] = dict(
 )
 
 VERSIONS["gngblita"] = dict(
-    name="PIRATA ITALIA", desc="GNGBLITA: GNG CON MÁS DIFICULTAD",
+    name="BOOTLEG ITALY", desc="GNGBLITA: GNG, HARDER",
     code="gngblita", ram_code=0x55D1, cross=0,
     hooks={0xF108: (0xF164, HOOK_GOD_ENEMY), 0xF53D: (0xF5AE, HOOK_GOD_SHOT), 0x8E61: (0x8E61, HOOK_WIDE_VISIBLE), 0x843D: (0x843D, HOOK_CAM_MIN), 0x845C: (0x845C, HOOK_CAM_MOVE)},
     chips={
@@ -206,7 +206,7 @@ VERSIONS["gngblita"] = dict(
 )
 
 VERSIONS["makaimurbbl"] = dict(
-    name="PIRATA JAPÓN", desc="MAKAIMURBBL: COPIA DE LA JAPÓN B",
+    name="BOOTLEG JAPAN", desc="MAKAIMURBBL: COPY OF JAPAN B",
     code="makaimurb", ram_code=0x560C, cross=0,     # copia exacta del programa de makaimurb
     hooks={0xF033: (0xF08F, HOOK_GOD_ENEMY), 0xF468: (0xF4D9, HOOK_GOD_SHOT), 0x8CA7: (0x8CA7, HOOK_WIDE_VISIBLE), 0x8283: (0x8283, HOOK_CAM_MIN), 0x82A2: (0x82A2, HOOK_CAM_MOVE)},
     chips={

@@ -367,7 +367,7 @@ class Emitter:
             # Espera a que llegue una interrupción (aunque esté enmascarada)
             body.append(f"if (!irq_line) {{ c.pc = 0x{addr:04x}; cycles = 0; cpu_stop = 1; return; }}")
         else:   # cwai, swi, swi2, swi3: este juego no los usa
-            body.append(f'fatal("instrucción no soportada ({m})", 0x{addr:04x});')
+            body.append(f'fatal("unsupported instruction ({m})", 0x{addr:04x});')
             flow_end = True
             self.stats["no soportadas"] += 1
 
@@ -539,7 +539,7 @@ void PREFIX_cpu_run(int32_t budget) {
         else if (c.pc >= 0x4000) n = own_bank[current_bank()][c.pc - 0x4000];
         else if (c.pc < 0x3000) n = own_ram[c.pc];
         else n = 255;
-        if (n == 255) fatal("salto a código no recompilado", c.pc);
+        if (n == 255) fatal("jump to code that was not recompiled", c.pc);
         chunks[n]();
     }
 }

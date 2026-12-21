@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-check_lang.py - Revisa un fichero de idioma (lang/xx.txt) contra el castellano
-(src/lang_es.def): claves que faltan o sobran, %d/%s que no coinciden,
-textos que no caben en pantalla y caracteres que la fuente de la ROM no tiene.
+check_lang.py - Checks a language file (lang/xx.txt) against English
+(src/lang_en.def): missing or extra keys, %d/%s that do not match, texts that
+do not fit on screen and characters that the ROM font does not have.
 
     python3 tools/check_lang.py lang/en.txt
-    python3 tools/check_lang.py            (el castellano y todos los de lang/)
+    python3 tools/check_lang.py            (English and all those in lang/)
+    python3 tools/check_lang.py --template > lang/fr.txt   (start a new language)
 """
 import glob
 import os
@@ -28,7 +29,7 @@ def limit(key):
         return 19                                    # etiquetas de la página DEPURACIÓN
     if key.startswith(("DIP_", "ITEM_")):
         return 13                                    # etiquetas de los submenús
-    if key.startswith(("H_", "LOADING_")) or key.endswith("_DESC"):
+    if key.startswith(("H_", "LOADING_", "ABOUT_")) or key.endswith("_DESC"):
         return 32                                    # línea de ayuda (centrada)
     if key.endswith("_NAME") and key.startswith("VERSION_"):
         return 14
@@ -47,8 +48,8 @@ def sig(s):
     return re.findall(r"%[-+ #0-9.]*([a-zA-Z*])", s.replace("%%", ""))
 
 
-def load_es():
-    text = open(os.path.join(ROOT, "src/lang_es.def"), encoding="utf-8").read()
+def load_en():
+    text = open(os.path.join(ROOT, "src/lang_en.def"), encoding="utf-8").read()
     return {k: v for k, v in re.findall(r'^X\((\w+),\s*"((?:[^"\\]|\\.)*)"\)', text, re.M)}
 
 
@@ -65,53 +66,68 @@ def load(path):
     return out
 
 
-def check(path, es):
+def check(path, en):
     problems = 0
     lang = load(path)
-    known = set(es) | {f"VERSION_{i}_{s}" for i in VERSION_IDS for s in ("NAME", "DESC")}
-    for k in es:
+    known = set(en) | {f"VERSION_{i}_{s}" for i in VERSION_IDS for s in ("NAME", "DESC")}
+    for k in en:
         if k not in lang:
-            print(f"{path}: falta {k} (sale en castellano)")
+            print(f"{path}: {k} is missing (shown in English)")
             problems += 1
     for k, (v, n) in lang.items():
         where = f"{path}:{n}: {k}"
         if k not in known:
-            print(f"{where}: clave desconocida")
+            print(f"{where}: unknown key")
             problems += 1
             continue
-        if k in es and sig(es[k]) != sig(v):
-            print(f"{where}: los % no coinciden con el castellano ({es[k]!r})")
+        if k in en and sig(en[k]) != sig(v):
+            print(f"{where}: the % do not match the English text ({en[k]!r})")
             problems += 1
         lim = limit(k)
         if lim is None:
             continue
         shown = re.sub(r"%[-+ #0-9.]*[a-zA-Z]", "0", v)
         if len(shown) > lim:
-            print(f"{where}: {len(shown)} caracteres, caben {lim}")
+            print(f"{where}: {len(shown)} characters, room for {lim}")
             problems += 1
         bad = {c for c in v.upper() if c not in FONT and c not in EXTRA}
         if k.endswith("_DR"):       # solo con Diamond Run: la fuente del port tiene '*'
             bad.discard("*")
         if bad and not k.startswith(("MSG_", "P_", "W_", "TAG_")):
-            print(f"{where}: la fuente no tiene {''.join(sorted(bad))!r}")
+            print(f"{where}: the font does not have {''.join(sorted(bad))!r}")
             problems += 1
     return problems
 
 
+def template(en):
+    """Every text in English, ready to translate the right-hand side."""
+    from versions import VERSIONS
+    print("# Copy of the English texts: translate the right-hand side of each line.")
+    print("# Then: python3 tools/check_lang.py lang/xx.txt\n")
+    for k, v in en.items():
+        print(f'{k} = "{v}"' if v != v.strip() else f"{k} = {v}")
+    for vid, v in VERSIONS.items():
+        if not v.get("hw"):             # its name is not translated
+            print(f"VERSION_{vid.upper()}_NAME = {v['name']}\nVERSION_{vid.upper()}_DESC = {v['desc']}")
+    return 0
+
+
 def main():
-    es = load_es()
+    en = load_en()
+    if sys.argv[1:] == ["--template"]:
+        return template(en)
     files = sys.argv[1:] or sorted(glob.glob(os.path.join(ROOT, "lang", "*.txt")))
-    # el castellano también tiene que caber
+    # English has to fit too
     total = 0
-    for k, v in es.items():
+    for k, v in en.items():
         lim = limit(k)
         shown = re.sub(r"%[-+ #0-9.]*[a-zA-Z]", "0", v)
         if lim and len(shown) > lim:
-            print(f"src/lang_es.def: {k}: {len(shown)} caracteres, caben {lim}")
+            print(f"src/lang_en.def: {k}: {len(shown)} characters, room for {lim}")
             total += 1
     for f in files:
-        total += check(f, es)
-    print("sin problemas" if not total else f"{total} problema(s)")
+        total += check(f, en)
+    print("no problems" if not total else f"{total} problem(s)")
     return 1 if total else 0
 
 
