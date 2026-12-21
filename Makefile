@@ -26,10 +26,12 @@ SDL_LIBS   := $(shell sdl2-config --libs 2>/dev/null)
 EXE     :=
 OBJ     := build
 THREADS := -lpthread
+ENG_LIBS := -ldl
 RES     :=
 ifeq ($(OS),Windows_NT)            # MSYS2 en Windows
 EXE     := .exe
 THREADS :=
+ENG_LIBS :=
 WINDRES := windres
 RES     := build/gng_res.o
 SDL_DLL := $(shell sdl2-config --prefix 2>/dev/null)/bin/SDL2.dll
@@ -41,6 +43,7 @@ RES     := build/win/gng_res.o
 EXE     := .exe
 OBJ     := build/win
 THREADS :=
+ENG_LIBS :=
 SDL2_MINGW ?= /usr/x86_64-w64-mingw32
 SDL_CFLAGS := -I$(SDL2_MINGW)/include/SDL2 -Dmain=SDL_main
 SDL_LIBS   := -L$(SDL2_MINGW)/lib -lmingw32 -lSDL2main -lSDL2 -mwindows
@@ -61,7 +64,10 @@ build/versions.mk: $(TOOLS) $(ROMS) $(TRACE)
 	python3 tools/build_versions.py roms $(TRACE)
 	@touch $@
 
+# The engine and the preparation step do not use the Python tools or need ROMs
+ifeq ($(filter engine build/engine/% build/gng_prepare%,$(MAKECMDGOALS)),)
 -include build/versions.mk
+endif
 
 $(GEN_O:.o=.c): build/versions.mk
 
@@ -99,6 +105,50 @@ build/win/gng.exe: $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) src/*.h src/*.def
 	@mkdir -p build/win
 	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm -static-libgcc
 
+# ---- Engine: the port with nothing of the game inside (src/engine/) ----
+# It compiles the game code on the player's computer, with TinyCC as a library.
+#   make engine                     build/engine/gng and build/engine/gng_headless
+#   make engine TINYCC=/some/path   use a copy of TinyCC you already have
+TCC_REV  := 3d75aa81765c1231b00a54249e3febb3619f0fb0
+TINYCC   ?= build/tinycc
+HOSTCC   ?= cc
+ENG      := $(OBJ)/engine
+ENG_SRC  := src/engine/engine.c $(filter-out src/prepare/main_prepare.c src/prepare/prepare.c,$(wildcard src/prepare/*.c))
+ENG_HDR  := $(wildcard src/*.h src/*.def src/engine/*.h src/prepare/*.h)
+# what decides the generated code: if it changes, players' saved code is made again
+ENG_SUM  := src/engine/engine.c src/engine/tcc/config.h src/prepare/recomp.c src/prepare/m6809.c src/prepare/m6809.h
+ENG_FLAGS := -Wno-format-truncation -DGNG_ENGINE -Isrc -I$(ENG) -I$(TINYCC)
+
+engine: $(ENG)/gng$(EXE) $(ENG)/gng_headless$(EXE)
+
+build/tinycc/libtcc.c:
+	rm -rf build/tinycc && mkdir -p build/tinycc
+	cd build/tinycc && git init -q && git fetch -q --depth 1 https://github.com/TinyCC/tinycc $(TCC_REV) && git -c advice.detachedHead=false checkout -q FETCH_HEAD
+
+$(ENG)/tcc/tccdefs_.h: $(TINYCC)/libtcc.c
+	@mkdir -p $(ENG)/tcc
+	$(HOSTCC) -DC2STR -o $(ENG)/tcc/c2str $(TINYCC)/conftest.c
+	$(ENG)/tcc/c2str $(TINYCC)/include/tccdefs.h $@
+
+$(ENG)/tcc/libtcc.o: $(TINYCC)/libtcc.c $(ENG)/tcc/tccdefs_.h src/engine/tcc/config.h
+	$(CC) -O2 -w -Isrc/engine/tcc -I$(ENG)/tcc -I$(TINYCC) -DONE_SOURCE=1 -c -o $@ $(TINYCC)/libtcc.c
+
+# cpu.h and runtime.h as text inside the engine, to compile the game code with them
+$(ENG)/engine_gen.h: src/cpu.h src/runtime.h $(ENG_SUM) Makefile
+	@mkdir -p $(ENG)
+	@{ echo '/* Made by the Makefile */'; \
+	   echo "#define ENGINE_TCC_REV \"$(TCC_REV)\""; \
+	   echo "#define ENGINE_SOURCES_SUM \"$$(cat $(ENG_SUM) | tr -d '\r' | cksum | tr ' ' '-')\""; \
+	   echo 'static const char engine_headers[] ='; \
+	   cat src/cpu.h src/runtime.h | tr -d '\r' | sed -e '/^#include/d' -e 's/[\\"]/\\&/g' -e 's/.*/"&\\n"/'; \
+	   echo ';'; } > $@
+
+$(ENG)/gng_headless$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(COMMON) src/main_headless.c $(ENG_HDR)
+	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) -o $@ $(ENG_SRC) $(COMMON) src/main_headless.c $(ENG)/tcc/libtcc.o -lm $(ENG_LIBS) $(THREADS)
+
+$(ENG)/gng$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(COMMON) $(FRONT) $(RES) $(ENG_HDR)
+	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) $(SDL_CFLAGS) -o $@ $(ENG_SRC) $(COMMON) $(FRONT) $(RES) $(ENG)/tcc/libtcc.o $(SDL_LIBS) -lm $(ENG_LIBS) $(THREADS)
+
 # Preparation step in C (src/prepare/): the same as tools/build_versions.py, with no
 # Python. 'make' does not need it yet; check-prepare compares both, byte for byte
 PREPARE := $(filter-out src/prepare/main_prepare.c,$(wildcard src/prepare/*.c))
@@ -127,4 +177,4 @@ uninstall:
 	elif [ -x /usr/local/share/gng-recomp/desinstalar.sh ]; then /usr/local/share/gng-recomp/desinstalar.sh; \
 	else echo "gng-recomp no está instalado"; fi
 
-.PHONY: all clean check-prepare install uninstall win
+.PHONY: all clean engine check-prepare install uninstall win

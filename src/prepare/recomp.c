@@ -513,17 +513,17 @@ static void put_dispatch(gen_t *g) {
                "}\n");
 }
 
-static int flush(gen_t *g, const char *outdir, const char *name) {
-    strbuf_t path = {0};
-    sb_printf(&path, "%s/%s_%s.c", outdir, g->prefix, name);
-    int r = g->out.failed || path.failed ? -1 : write_if_changed(path.p, g->out.p, g->out.len);
-    sb_free(&path);
+static int flush(gen_t *g, recomp_sink_t sink, void *ctx, const char *name) {
+    char full[64];
+    snprintf(full, sizeof full, "%s_%s", g->prefix, name);
+    int r = g->out.failed ? -1 : sink(ctx, full, g->out.p, g->out.len);
     sb_clear(&g->out);
-    return r < 0 ? -1 : 0;
+    return r;
 }
 
-int recomp_generate(const uint8_t *rom, const char *outdir, const char *prefix, int ram_code,
-                    const recomp_hook_t hooks[RECOMP_MAX_HOOKS], recomp_stats_t *stats) {
+int recomp_generate(const uint8_t *rom, const char *prefix, int ram_code,
+                    const recomp_hook_t hooks[RECOMP_MAX_HOOKS],
+                    recomp_sink_t sink, void *ctx, recomp_stats_t *stats) {
     int r = -1;
     gen_t *g = calloc(1, sizeof *g);
     if (!g) return -1;
@@ -547,10 +547,10 @@ int recomp_generate(const uint8_t *rom, const char *outdir, const char *prefix, 
         put_chunk(g, g->code + from, n > 0 ? n : 0);
         char name[16];
         snprintf(name, sizeof name, "code_%02d", g->chunk);
-        if (flush(g, outdir, name)) goto end;
+        if (flush(g, sink, ctx, name)) goto end;
     }
     put_dispatch(g);
-    if (flush(g, outdir, "dispatch")) goto end;
+    if (flush(g, sink, ctx, "dispatch")) goto end;
     if (stats) *stats = g->st;
     r = 0;
 end:

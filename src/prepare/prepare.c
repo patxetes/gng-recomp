@@ -17,6 +17,13 @@ static int put_file(const char *dir, const char *name, const uint8_t *data, size
     return write_if_changed(path, data, n) < 0 ? -1 : 0;
 }
 
+/* recomp_sink_t: 'ctx' is the folder */
+static int put_code(void *ctx, const char *name, const char *text, size_t len) {
+    char file[80];
+    snprintf(file, sizeof file, "%s.c", name);
+    return put_file(ctx, file, (const uint8_t *)text, len);
+}
+
 /* 1 if an earlier complete version already uses the same code */
 static int code_done(const uint8_t *found, int vi) {
     for (int i = 0; i < vi; i++)
@@ -58,7 +65,7 @@ prep_result_t prepare_all(const rom_index_t *ix, const char *outdir, prep_progre
         if (progress) progress(done, total, v, ctx);
         if (snprintf(dir, sizeof dir, "%s/code_%s", outdir, v->code) >= (int)sizeof dir) goto end;
         plat_mkdir(dir);
-        if (recomp_generate(r->maincpu, dir, v->code, v->ram_code, v->hooks, NULL)) goto end;
+        if (recomp_generate(r->maincpu, v->code, v->ram_code, v->hooks, put_code, dir, NULL)) goto end;
         done++;
     }
     res = PREP_OK;

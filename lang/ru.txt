@@ -289,6 +289,7 @@ P_DIAMONDS = ВЗЯТЬ / ВЕРНУТЬ АЛМАЗ
 WINDOW_TITLE = Ghosts'n Goblins (рекомпиляция)
 C_CONFIG = Настройки: %s
 C_VERSION = Версия: %s (%s)
+C_COMPILING = Подготовка кода игры (%s)...
 C_PAD = Геймпад: %s
 C_NO_AUDIO = Нет звука: %s
 C_LANGUAGE = Язык: %s (%s)

@@ -46,6 +46,7 @@
 | `tools/` | Python: identificación de ROMs, recompilador, gráficos, comparaciones |
 | `mame/` | Scripts Lua que sacan trazas, RAM y audio de MAME |
 | `src/` | El port en C |
+| `src/engine/` | El [motor sin el juego](#motor) |
 | `src/prepare/` | Identificación de ROMs, recompilador y gráficos, en C (ver [Proceso de compilación](#proceso-de-compilacion)) |
 | `lang/` | Traducciones (`en.txt`, `ru.txt`); el castellano va dentro (`src/lang_es.def`) |
 | `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) |
@@ -100,6 +101,39 @@ flowchart TD
 > [!IMPORTANT]
 > El recompilador y la tabla de versiones están dos veces, en Python y en C. Si cambias uno, cambia el
 > otro y ejecuta `make check-prepare`: compara byte a byte todos los ficheros generados.
+
+<a id="motor"></a>
+### ⚙️ El motor sin el juego
+
+El ejecutable normal lleva dentro el juego traducido, así que no se puede compartir. `make engine`
+crea el mismo port **sin nada del juego dentro**: usa [TinyCC](https://github.com/TinyCC/tinycc) como
+biblioteca para compilar el código del juego en el equipo de quien juega. Está en desarrollo: todavía
+no hay descargas.
+
+```bash
+make engine                          # la primera vez descarga TinyCC (necesita git)
+make build/gng_prepare               # prepara los datos a partir de tus ROMs...
+./build/gng_prepare build roms       # ...solo si no has ejecutado 'make' antes
+./build/engine/gng
+```
+
+```mermaid
+flowchart TD
+    S["Versión elegida"] --> K{"¿Código guardado<br/>y al día?"}
+    K -->|sí| L["Cargarlo"]
+    K -->|no| R["Traducir maincpu.bin a C,<br/>en memoria"]
+    R --> T["Compilar con TinyCC"]
+    T --> F["Guardar en data/code/"]
+    F --> L
+    L --> P["Jugar"]
+```
+
+- El código de cada versión se compila **una sola vez**, la primera vez que se usa. Solo se vuelve a
+  compilar si una actualización cambia el recompilador, `cpu.h`, `runtime.h` o la revisión de TinyCC.
+- Las ROMs solo hacen falta para preparar los datos; después se pueden borrar.
+- Cada programa ocupa unos 46 MB en disco (68 MB en arm64).
+- `src/engine/engine.c` lleva la tabla de versiones y el código guardado. Todo lo demás es común con la
+  compilación normal.
 
 <a id="el-recompilador"></a>
 ## 🔁 El recompilador

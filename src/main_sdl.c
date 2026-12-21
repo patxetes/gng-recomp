@@ -1004,6 +1004,7 @@ int main(int argc, char **argv) {
         printf("  %.*s\n", len, n);
         n += len + (e ? 1 : 0);
     }
+    versions_init();
     int have_cfg = config_load() == 0;
     /* Idioma: el de la configuración o, la primera vez, el del sistema */
     if (!cfg.language[0] || lang_select(cfg.language) < 0) {

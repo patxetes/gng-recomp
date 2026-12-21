@@ -315,6 +315,7 @@ int main(int argc, char **argv) {
     if (getenv("GNG_VRAMWR")) wr_log = vram_wr;
     if (getenv("GNG_FILLCHK")) { fill_log = fill_rec; wr_log = fill_chk; atexit(fill_report); }
 #endif
+    versions_init();
     /* --version ID en cualquier posición (por defecto la primera: gngb) */
     const char *version = NULL;
     for (int i = 1; i + 1 < argc; i++)

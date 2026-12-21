@@ -3,13 +3,14 @@
 
 #include <stdint.h>
 
-/* Versiones del juego compiladas en este ejecutable (tabla generada en
-   build/versions.c por tools/build_versions.py según las ROMs de roms/) */
+/* Versions of the game that can be played. In the normal build the table is
+   build/versions.c, made by tools/build_versions.py from the ROMs in roms/; the
+   engine without the game fills it at startup (src/engine/engine.c) */
 typedef struct {
     const char *id;         /* nombre del set de MAME: "gngb", "makaimurg"... */
     const char *name;       /* corto, para el menú */
     const char *desc;       /* línea de ayuda del menú */
-    void (*cpu_run)(int32_t budget);    /* código recompilado de su programa */
+    void (*cpu_run)(int32_t budget);    /* recompiled code of its program (NULL in the engine: it is loaded on demand) */
     int cross;              /* 1: el arma 3 es el crucifijo */
     int invincible;         /* 1: tiene el interruptor de invencibilidad (DSW2 bit 7) */
     int hw;                 /* placa: HW_GNG, o HW_DIAMRUN (otro juego en la misma placa) */
@@ -19,8 +20,11 @@ typedef struct {
 #define HW_GNG      0
 #define HW_DIAMRUN  1
 
-extern const gng_version_t gng_versions[];
-extern const int gng_nversions;
+extern const gng_version_t *gng_versions;
+extern int gng_nversions;
+
+/* Call it before anything else that uses the table */
+void versions_init(void);
 
 /* Carpeta con los datos de las versiones (ver version.c) */
 const char *version_data_dir(void);

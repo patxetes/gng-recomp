@@ -293,6 +293,7 @@ P_DIAMONDS = TAKE / GIVE BACK A DIAMOND
 WINDOW_TITLE = Ghosts'n Goblins (recompiled)
 C_CONFIG = Settings: %s
 C_VERSION = Version: %s (%s)
+C_COMPILING = Preparing the game code (%s)...
 C_PAD = Controller: %s
 C_NO_AUDIO = No audio: %s
 C_LANGUAGE = Language: %s (%s)

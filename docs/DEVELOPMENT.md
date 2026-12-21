@@ -46,6 +46,7 @@
 | `tools/` | Python: ROM identification, recompiler, graphics, comparisons |
 | `mame/` | Lua scripts that extract traces, RAM and audio from MAME |
 | `src/` | The port in C |
+| `src/engine/` | The [engine without the game](#engine) |
 | `src/prepare/` | ROM identification, recompiler and graphics, in C (see [Build pipeline](#build-pipeline)) |
 | `lang/` | Translations (`en.txt`, `ru.txt`); Spanish is built in (`src/lang_es.def`) |
 | `tests/` | Recorded input scripts (a test game, sound commands) |
@@ -99,6 +100,39 @@ flowchart TD
 > [!IMPORTANT]
 > The recompiler and the version table exist twice, in Python and in C. If you change one, change the
 > other and run `make check-prepare`: it compares every generated file byte by byte.
+
+<a id="engine"></a>
+### ⚙️ The engine without the game
+
+The normal executable has the translated game inside, so it cannot be shared. `make engine` builds
+the same port with **nothing of the game in it**, using [TinyCC](https://github.com/TinyCC/tinycc) as
+a library to compile the game code on the player's computer. It is work in progress: there are no
+downloads yet.
+
+```bash
+make engine                          # downloads TinyCC the first time (needs git)
+make build/gng_prepare               # prepares the data from your ROMs...
+./build/gng_prepare build roms       # ...only if you have not run 'make' before
+./build/engine/gng
+```
+
+```mermaid
+flowchart TD
+    S["Version selected"] --> K{"Saved code<br/>up to date?"}
+    K -->|yes| L["Load it"]
+    K -->|no| R["Recompile maincpu.bin to C,<br/>in memory"]
+    R --> T["Compile with TinyCC"]
+    T --> F["Save in data/code/"]
+    F --> L
+    L --> P["Play"]
+```
+
+- The code of each version is compiled **once**, the first time it is used. It is compiled again only
+  if an update changes the recompiler, `cpu.h`, `runtime.h` or the TinyCC revision.
+- The ROMs are only needed to prepare the data; after that they can be deleted.
+- Each program takes about 46 MB on disk (68 MB on arm64).
+- `src/engine/engine.c` has the version table and the saved code. Everything else is shared with the
+  normal build.
 
 <a id="the-recompiler"></a>
 ## 🔁 The recompiler
