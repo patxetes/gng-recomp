@@ -35,6 +35,7 @@
 | 🚫 **Nada de las ROMs en el repositorio** | Todo lo generado (código C, gráficos, datos) va a `build/` u `out/`, que git ignora. Cada cual lo genera con sus propias ROMs |
 | 🎯 **La lógica es el programa original** | El port reimplementa el hardware (vídeo, sonido, entradas) y recompila el código del 6809; nunca reimplementa el juego. Los extras se enganchan desde fuera |
 | ✅ **Todo se comprueba contra MAME** | La referencia es el set `gngb` de MAME 0.289; la versión sin ventana tiene que dar la misma RAM, frame a frame |
+| 💬 **Comentarios del código en inglés** | El código nuevo se comenta en inglés. En los ficheros antiguos aún hay comentarios en castellano |
 
 <a id="organizacion-del-codigo"></a>
 ## 🗂️ Organización del código
@@ -45,6 +46,7 @@
 | `tools/` | Python: identificación de ROMs, recompilador, gráficos, comparaciones |
 | `mame/` | Scripts Lua que sacan trazas, RAM y audio de MAME |
 | `src/` | El port en C |
+| `src/prepare/` | Identificación de ROMs, recompilador y gráficos, en C (ver [Proceso de compilación](#proceso-de-compilacion)) |
 | `lang/` | Traducciones (`en.txt`, `ru.txt`); el castellano va dentro (`src/lang_es.def`) |
 | `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) |
 | `docs/` | Documentación |
@@ -56,6 +58,7 @@
 | `tools/build_versions.py` | La llama `make`: busca las versiones que hay en `roms/`, extrae sus datos y lanza el recompilador |
 | `tools/versions.py` | Las 14 versiones: chips (por CRC), dirección del código en RAM, ganchos del recompilador, indicadores |
 | `tools/recomp.py` | Recompilador estático 6809 → C |
+| `tools/check_prepare.py` | Comprueba que `src/prepare/` y las herramientas en Python dan lo mismo (`make check-prepare`) |
 | `tools/m6809.py`, `tools/dis_main.py` | Decodificador y desensamblador del 6809 |
 | `tools/gng_rom.py` | Identificación y carga de ROMs (por CRC, sets split) |
 | `tools/extract_gfx.py` | Decodifica letras, tiles y sprites |
@@ -88,6 +91,15 @@ flowchart TD
   veces más rápido de lo necesario.
 - La traza de ejecución de MAME (`out/trace_unique.log`) es opcional. El recompilador cubre toda la
   ROM sin ella; un clon recién descargado genera un código idéntico.
+- El C generado también compila con [TinyCC](https://github.com/TinyCC/tinycc) (probado en Linux
+  x86-64, y en arm64 con QEMU) y da la misma RAM. `make` sigue usando el compilador del sistema.
+- `src/prepare/` hace lo mismo que `build_versions.py` en C, sin Python ni otras bibliotecas:
+  `make build/gng_prepare` y `./build/gng_prepare CARPETA roms`. `make` sigue usando las
+  herramientas en Python.
+
+> [!IMPORTANT]
+> El recompilador y la tabla de versiones están dos veces, en Python y en C. Si cambias uno, cambia el
+> otro y ejecuta `make check-prepare`: compara byte a byte todos los ficheros generados.
 
 <a id="el-recompilador"></a>
 ## 🔁 El recompilador

@@ -99,6 +99,17 @@ build/win/gng.exe: $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) src/*.h src/*.def
 	@mkdir -p build/win
 	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm -static-libgcc
 
+# Preparation step in C (src/prepare/): the same as tools/build_versions.py, with no
+# Python. 'make' does not need it yet; check-prepare compares both, byte for byte
+PREPARE := $(filter-out src/prepare/main_prepare.c,$(wildcard src/prepare/*.c))
+
+build/gng_prepare$(EXE): $(PREPARE) src/prepare/main_prepare.c $(wildcard src/prepare/*.h) src/platform.c src/platform.h src/version.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -O1 -Isrc -o $@ $(PREPARE) src/prepare/main_prepare.c src/platform.c $(THREADS)
+
+check-prepare: build/gng_prepare$(EXE)
+	python3 tools/check_prepare.py build/gng_prepare$(EXE) roms
+
 clean:
 	rm -rf build
 
@@ -116,4 +127,4 @@ uninstall:
 	elif [ -x /usr/local/share/gng-recomp/desinstalar.sh ]; then /usr/local/share/gng-recomp/desinstalar.sh; \
 	else echo "gng-recomp no está instalado"; fi
 
-.PHONY: all clean install uninstall win
+.PHONY: all clean check-prepare install uninstall win

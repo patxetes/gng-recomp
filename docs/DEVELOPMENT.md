@@ -35,6 +35,7 @@
 | 🚫 **Nothing from the ROMs in the repository** | Every generated file (C code, graphics, data) goes to `build/` or `out/`, both ignored by git. Everyone generates them from their own ROMs |
 | 🎯 **The game logic is the original program** | The port re-implements the hardware (video, sound, inputs) and recompiles the 6809 code; it never re-implements the game. Extras hook in from the outside |
 | ✅ **Everything is checked against MAME** | The reference is the `gngb` set in MAME 0.289; the headless build must produce the same RAM, frame by frame |
+| 💬 **Code comments in English** | New code is commented in English. Older files still have comments in Spanish |
 
 <a id="source-layout"></a>
 ## 🗂️ Source layout
@@ -45,6 +46,7 @@
 | `tools/` | Python: ROM identification, recompiler, graphics, comparisons |
 | `mame/` | Lua scripts that extract traces, RAM and audio from MAME |
 | `src/` | The port in C |
+| `src/prepare/` | ROM identification, recompiler and graphics, in C (see [Build pipeline](#build-pipeline)) |
 | `lang/` | Translations (`en.txt`, `ru.txt`); Spanish is built in (`src/lang_es.def`) |
 | `tests/` | Recorded input scripts (a test game, sound commands) |
 | `docs/` | Documentation |
@@ -56,6 +58,7 @@
 | `tools/build_versions.py` | Called by `make`: finds the versions present in `roms/`, extracts their data and runs the recompiler |
 | `tools/versions.py` | The 14 versions: chips (by CRC), RAM code address, recompiler hooks, flags |
 | `tools/recomp.py` | 6809 → C static recompiler |
+| `tools/check_prepare.py` | Checks that `src/prepare/` and the Python tools give the same result (`make check-prepare`) |
 | `tools/m6809.py`, `tools/dis_main.py` | 6809 decoder and disassembler |
 | `tools/gng_rom.py` | ROM identification and loading (by CRC, split sets) |
 | `tools/extract_gfx.py` | Decodes characters, tiles and sprites |
@@ -87,6 +90,15 @@ flowchart TD
   times faster than needed.
 - A MAME execution trace (`out/trace_unique.log`) is optional. The recompiler covers the whole ROM
   without it; a fresh clone builds identical code.
+- The generated C also builds with [TinyCC](https://github.com/TinyCC/tinycc) (tested on Linux x86-64,
+  and on arm64 under QEMU) and gives the same RAM. `make` still uses your system compiler.
+- `src/prepare/` does the same job as `build_versions.py` in plain C, with no Python or other
+  libraries: `make build/gng_prepare` and `./build/gng_prepare OUTDIR roms`. `make` still runs the
+  Python tools.
+
+> [!IMPORTANT]
+> The recompiler and the version table exist twice, in Python and in C. If you change one, change the
+> other and run `make check-prepare`: it compares every generated file byte by byte.
 
 <a id="the-recompiler"></a>
 ## 🔁 The recompiler

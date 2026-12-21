@@ -478,7 +478,7 @@ def generate(rom, outdir, prefix, trace=None, ram_src=None, hooks=None):
             total[st] += v
         import io
         with io.StringIO() as f:
-            f.write("/* GENERADO por tools/recomp.py a partir de la ROM. No editar ni subir a git. */\n")
+            f.write("/* GENERATED from the ROM. Do not edit it or commit it to git. */\n")
             f.write('#include "cpu.h"\n#include "runtime.h"\n\n')
             f.write("#define STEP(addr) do { \\\n"
                     "    if (cycles <= 0) { c.pc = (addr); cpu_stop = 1; return; } \\\n"
@@ -502,7 +502,7 @@ def generate(rom, outdir, prefix, trace=None, ram_src=None, hooks=None):
                     "        else if (c.pc >= 0x4000) t = tab_bank[current_bank()][c.pc - 0x4000];\n"
                     "        else if (c.pc < 0x3000) t = tab_ram[c.pc];\n"
                     "        else t = 0;\n"
-                    "        if (!t) return;      /* la dirección es de otro trozo */\n"
+                    "        if (!t) return;      /* the address belongs to another chunk */\n"
                     "        goto *t;\n    }\n")
             for line in em.out:
                 f.write(line + "\n")
@@ -517,7 +517,7 @@ def generate(rom, outdir, prefix, trace=None, ram_src=None, hooks=None):
 
     import io
     with io.StringIO() as f:
-        f.write("/* GENERADO por tools/recomp.py. No editar. */\n")
+        f.write("/* GENERATED from the ROM. Do not edit it or commit it to git. */\n")
         f.write('#include "cpu.h"\n#include "runtime.h"\n\n')
         for n in range(NCHUNKS):
             f.write(f"void {prefix}_chunk_{n:02d}(void);\n")
