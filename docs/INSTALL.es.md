@@ -9,8 +9,11 @@
 </div>
 
 No hace falta saber programar: son unos pocos comandos que se copian y se pegan en una terminal. El
-juego no se descarga ya hecho; se **compila en tu equipo a partir de tus ROMs**, porque el programa
-resultante lleva dentro el juego y no se puede distribuir.
+juego **se compila en tu equipo a partir de tus ROMs**, porque el programa resultante lleva dentro el
+juego y no se puede distribuir.
+
+También hay un [paquete del motor](#paquete-del-motor), en pruebas, que no necesita instalar nada: no
+lleva nada del juego y lo construye él solo con tus ROMs. De momento solo hay uno, para Linux ARM64.
 
 ```mermaid
 flowchart LR
@@ -24,6 +27,7 @@ flowchart LR
 - [🐧 Linux](#linux)
 - [🪟 Windows](#windows)
 - [🍎 macOS](#macos)
+- [⚙️ Paquete del motor (en pruebas)](#paquete-del-motor)
 - [📁 Dónde se guarda cada cosa](#donde-se-guarda)
 - [🆘 Si algo no funciona](#problemas)
 
@@ -202,6 +206,45 @@ pantalla de carga personalizada se guardan en `%APPDATA%\gng-recomp`.
 En macOS no hay instalador: se juega desde la carpeta del proyecto con `./build/gng`. La
 configuración y lo demás van a `~/.config/gng-recomp`, como en Linux.
 
+<a id="paquete-del-motor"></a>
+## ⚙️ Paquete del motor (en pruebas)
+
+Es el port sin el juego. Lleva dentro un pequeño compilador de C, así que construye el juego con tus
+ROMs la primera vez que lo abres, sin instalar nada.
+
+> [!NOTE]
+> Es una versión de prueba. El paquete para **Linux ARM64** solo se ha probado con el procesador
+> emulado, no en un dispositivo de verdad. Si lo pruebas, abre una issue y cuenta cómo ha ido.
+
+1. **Descarga** `gng-recomp-<versión>-Linux-arm64.tar.gz` de la
+   [página de releases](https://github.com/patxetes/gng-recomp/releases) (está marcado como
+   «pre-release») y descomprímelo:
+   ```bash
+   tar xf gng-recomp-*-Linux-arm64.tar.gz
+   cd gng-recomp-*-Linux-arm64
+   ```
+2. **Copia tus ROMs en zip** en su carpeta **`roms`**, sin descomprimirlas. Vale cualquier set
+   completo; los parciales («split») necesitan también el zip de su padre.
+3. **Juega:**
+   ```bash
+   ./gng
+   ```
+   El primer arranque tarda un poco más, porque compila el juego.
+
+| Conviene saber | |
+|---|---|
+| 💿 **Más versiones** | Deja más zip en `roms` y vuelve a abrirlo: aparecen en el menú. Cada versión se compila la primera vez que la eliges |
+| 🗑️ **Las ROMs** | Solo hacen falta una vez. Después del primer arranque con ellas, puedes borrarlas |
+| 📁 **Todo en una carpeta** | El paquete trae `portable.txt`, así que la configuración, las puntuaciones y el juego compilado se quedan en esa carpeta. Borra ese fichero antes del primer arranque para usar las [carpetas habituales](#donde-se-guarda) |
+| 📋 **Requisitos** | Un sistema de 64 bits con glibc 2.34 o posterior (Ubuntu 22.04, Fedora 35 o más nuevos). SDL2 va incluido |
+| 💾 **Espacio** | Unos 70 MB por cada programa distinto al que juegues |
+
+> [!CAUTION]
+> El motor se puede compartir, pero **cuando ha preparado tus ROMs, su carpeta `data` lleva dentro el
+> juego**. No compartas una carpeta que ya hayas usado.
+
+Para compilar tú el motor, mira la [documentación de desarrollo](DEVELOPMENT.es.md#motor).
+
 <a id="donde-se-guarda"></a>
 ## 📁 Dónde se guarda cada cosa
 
@@ -218,7 +261,10 @@ En Linux y macOS, todo lo tuyo va en `~/.config/gng-recomp`; en Windows, en `%AP
 | ⏳ Pantalla de carga personalizada | `pantalla_carga.png` |
 
 Los datos del juego instalado van aparte: `~/.local/share/gng-recomp/` (o
-`/usr/local/share/gng-recomp/` si lo instalaste para todos).
+`/usr/local/share/gng-recomp/` si lo instalaste para todos). El motor sin `portable.txt` también usa
+`~/.local/share/gng-recomp/` (`%LOCALAPPDATA%\gng-recomp` en Windows): `data/` para los datos del juego
+y `data/code/` para el código compilado. Puedes borrar `data/code/` cuando quieras; se vuelve a hacer
+cuando haga falta.
 
 <a id="modo-portable"></a>
 ### 🎒 Modo portable
@@ -239,6 +285,8 @@ carpeta en vez de en las de arriba. Al arrancar, la terminal dice qué fichero d
 | Síntoma | Qué pasa y qué hacer |
 |---|---|
 | **«.../maincpu.bin is missing»** | No se han preparado los datos de las ROMs. Comprueba que `gngb.zip` está en `roms/` y vuelve a ejecutar `make -j$(nproc)` |
+| **«Falta el juego»** (motor) | Todavía no hay ROMs preparadas. Copia tu zip en la carpeta que dice el aviso y vuelve a abrir el programa |
+| **A un set «le faltan N chips»** (motor) | Es un set parcial: añade también el zip de su padre (`gngb.zip` o `gng.zip`) |
 | **`make` no encuentra `SDL.h` o `sdl2-config`** | Falta SDL2 del paso 1 |
 | **Error de Python con `numpy` o `PIL`** | Faltan esos paquetes del paso 1 |
 | **Una versión no aparece en el menú** | Su zip no está en `roms/` o le faltan chips. Algunos sets de MAME (los «split») necesitan también el zip de la versión de la que dependen; ver la [guía de ROMs](../roms/README.es.md) |

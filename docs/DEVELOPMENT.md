@@ -87,8 +87,8 @@ flowchart TD
 
 - Versions that share a program share the generated code (14 versions, 10 programs).
 - The script only rewrites files whose content changes, so `make` recompiles only what is needed.
-- Generated C is compiled with `-O0`: it compiles much faster and the game still runs hundreds of
-  times faster than needed.
+- Generated C is compiled with `-O0`: it compiles much faster and the game still runs dozens of times
+  faster than needed (about 50 in a virtual machine with two cores).
 - A MAME execution trace (`out/trace_unique.log`) is optional. The recompiler covers the whole ROM
   without it; a fresh clone builds identical code.
 - The generated C also builds with [TinyCC](https://github.com/TinyCC/tinycc) (tested on Linux x86-64,
@@ -106,8 +106,9 @@ flowchart TD
 
 The normal executable has the translated game inside, so it cannot be shared. `make engine` builds
 the same port with **nothing of the game in it**, using [TinyCC](https://github.com/TinyCC/tinycc) as
-a library to compile the game code on the player's computer. It is work in progress: there are no
-downloads yet.
+a library to compile the game code on the player's computer. It is in testing: for now there is only
+a hand-made [package for Linux ARM64](INSTALL.md#engine-package). The plan is for GitHub Actions to
+build the packages of each release.
 
 ```bash
 make engine                          # downloads TinyCC the first time (needs git)
@@ -148,13 +149,44 @@ flowchart TD
   if an update changes the recompiler, `cpu.h`, `runtime.h` or the TinyCC revision.
 - The ROMs are only needed to prepare the data; after that they can be deleted.
 - Each program takes about 46 MB on disk (68 MB on arm64).
+- A saved file is used only if it is whole and its name has the right key (a checksum of all of the
+  above and of the program itself). If it is not, it is made again.
+- If the data folder cannot be written, the code is saved in the user's folder; if that cannot be
+  written either, it is compiled just for that session.
 - `src/engine/engine.c` has the version table and the saved code, and `src/engine/setup.c` the
   preparation. Everything else is shared with the normal build.
+
+**Checked against the standard build:** the same RAM in all versions (12,000 frames of random play),
+and the same RAM, picture and sound after 24 version switches in a row. Against MAME, the
+[RAM test](#verification-against-mame) also passes on arm64 (QEMU) and Windows (Wine).
+
+**Things to know when porting it:**
+
+| System | Detail |
+|---|---|
+| 🐧 **Linux with SELinux** | Code cannot run from the heap, and TinyCC gets its memory with `malloc`. `engine_scan()` sets a fixed `M_MMAP_THRESHOLD` so that big blocks are always mapped apart |
+| 🪟 **Windows** | The generated code can only reach the engine's variables if they are declared `__declspec(dllimport)`; `engine.c` adds it |
+| 🍎 **macOS** | TinyCC supports it (Intel and Apple Silicon), but the engine has not been tried there |
+
+**Cross-compiling, for example for arm64.** TinyCC is built as a single file with the settings in
+`src/engine/tcc/config.h`, so its `configure` is not needed. `HOSTCC` is the compiler of your own
+computer and `OBJ` a separate folder:
+
+```bash
+make OBJ=build/arm64 CC=aarch64-linux-gnu-gcc HOSTCC=gcc \
+     SDL_CFLAGS="-I<SDL2 for arm64>/include/SDL2" SDL_LIBS="-L<SDL2 for arm64>/lib -lSDL2" \
+     build/arm64/engine/gng
+```
+
+To make it run on older systems, compile against the libraries of an old distribution (the package
+uses those of Ubuntu 22.04). In a package, SDL2 goes in `lib/`, with
+`-Wl,-rpath,'$$ORIGIN/lib'` in `SDL_LIBS`.
 
 <a id="the-recompiler"></a>
 ## 🔁 The recompiler
 
-`tools/recomp.py` translates the main 6809 program into C.
+`tools/recomp.py` translates the main 6809 program into C (`src/prepare/recomp.c` is the same in C, for
+the engine).
 
 | Aspect | How it is handled |
 |---|---|
@@ -388,8 +420,9 @@ python3 tools/compare_audio.py out/mame_partida.wav out/partida.wav out/comparac
 1. **Check which chips differ** from gngb (CRC, similarity).
 2. **Find its data** with `python3 tools/find_version_data.py gg4 gg3 gg5`: it finds `ram_code` and
    the hook addresses. Without code in RAM: `ram_code="ninguno"`.
-3. **Add the entry** to `tools/versions.py` and its names to `lang/*.txt`. `make` only compiles
-   what is new.
+3. **Add the entry** to `tools/versions.py` and to `src/prepare/versions.c`, with the name in English,
+   and its translations to `lang/*.txt`. `make` only compiles what is new.
+4. **Check** with `make check-prepare` that both tables match.
 
 <a id="languages"></a>
 ## 🌍 Languages
@@ -463,6 +496,7 @@ that a fresh clone builds on your computer.
 | 13-16 | Controls, high scores, installer, CRT effects |
 | 17-25 | Other distributions, Windows, macOS, Cyrillic and Russian, full gamepad support, VSync |
 | Later | Save state slots, game recording and player, video export, long test against MAME |
+| Engine | Tools in C, engine without the game with TinyCC inside, `roms` folder and `gng --prepare`, English as the base language |
 
 ---
 

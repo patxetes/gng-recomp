@@ -65,7 +65,7 @@ build/versions.mk: $(TOOLS) $(ROMS) $(TRACE)
 	@touch $@
 
 # The engine and the preparation step do not use the Python tools or need ROMs
-NO_GAME := engine build/engine/% build/win/engine/% build/gng_prepare%
+NO_GAME := engine $(OBJ)/engine/% build/gng_prepare%
 ifneq ($(if $(MAKECMDGOALS),$(filter-out $(NO_GAME),$(MAKECMDGOALS)),all),)
 -include build/versions.mk
 endif

@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![SDL2](https://img.shields.io/badge/SDL-2-1F4F8F)
 ![Plataformas](https://img.shields.io/badge/plataformas-Linux%20%7C%20Windows%20%7C%20macOS-555)
-![Versión](https://img.shields.io/badge/versión-2026.12.16--11-blue)
+![Versión](https://img.shields.io/badge/versión-2026.12.21--4-blue)
 ![Verificado](https://img.shields.io/badge/RAM-idéntica%20a%20MAME-success)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 
@@ -77,6 +77,16 @@ flowchart LR
 
 Los detalles están en la [documentación de desarrollo](docs/DEVELOPMENT.es.md).
 
+### Dos formas de compilarlo
+
+| | Qué sale | ¿Se puede compartir? |
+|---|---|---|
+| 🧱 **Normal** (`make`) | Un ejecutable con el juego dentro, hecho a partir de tus ROMs | ❌ Lleva el juego dentro |
+| ⚙️ **Motor** (`make engine`) | El mismo port sin nada del juego. Lleva dentro un pequeño compilador de C y construye el juego con tus ROMs la primera vez que lo abres | ✅ No lleva código ni datos del juego |
+
+Los dos se juegan exactamente igual. En el menú, **ACERCA DE** dice cuál tienes. El motor todavía está
+en pruebas; es lo que permitirá ofrecer descargas listas para usar.
+
 <a id="funciones"></a>
 ## ✨ Funciones
 
@@ -94,8 +104,9 @@ Los detalles están en la [documentación de desarrollo](docs/DEVELOPMENT.es.md)
 | 🎬 | **Exportar a vídeo** | Cualquier grabación a MP4 1080p con sonido, con o sin filtros (necesita ffmpeg) |
 | 📸 | **Capturas** | F12 guarda un PNG a la resolución de la placa |
 | ⏳ | **Pantalla de carga** | Durante el test de memoria de la placa, con una imagen tuya de fondo si quieres |
+| ⚙️ | **Motor sin el juego** | Dejas tus ROMs en una carpeta y lo abres: sin instalar compiladores ni herramientas (en pruebas) |
 | 📦 | **Instalador** | Pone el juego en el menú de aplicaciones (Linux) o en el menú Inicio (Windows), con su icono |
-| 🌍 | **Idiomas** | Castellano, inglés y ruso; se añaden más con un fichero de texto |
+| 🌍 | **Idiomas** | Inglés, castellano y ruso; se añaden más con un fichero de texto |
 
 <a id="puesta-en-marcha"></a>
 ## 🚀 Puesta en marcha
@@ -110,6 +121,11 @@ Hace falta un ordenador con **Linux** (probado en Arch/EndeavourOS, Debian, Ubun
 4. **Juega** con `./build/gng`, o instálalo con `./instalar.sh` para tenerlo en el menú de
    aplicaciones. Una vez instalado ya no hacen falta ni las ROMs ni la carpeta del proyecto.
 
+> [!TIP]
+> **En un dispositivo Linux ARM64** (una consola portátil, por ejemplo) puedes probar el
+> [paquete del motor](docs/INSTALL.es.md#paquete-del-motor) sin compilar nada. Es una versión de
+> prueba.
+
 Los comandos exactos de cada sistema están en la [guía de instalación](docs/INSTALL.es.md), y las
 ROMs de cada versión en la [guía de ROMs](roms/README.es.md).
 
@@ -123,8 +139,8 @@ ROMs de cada versión en la [guía de ROMs](roms/README.es.md).
    cual. Las únicas excepciones también son opcionales: los márgenes A y B del 16:9 retocan un poco
    el juego para que se vean llegar los enemigos, y el manual lo avisa.
 3. **Nada del juego en el repositorio.** Solo se publican las herramientas y el código del port.
-   Cada cual compila el juego con sus ROMs; no se distribuyen programas compilados, porque llevarían
-   el juego dentro.
+   Cada cual construye el juego con sus ROMs. El único programa compilado que se distribuye es el
+   motor, porque no lleva nada del juego dentro.
 4. **Fácil para cualquiera.** Cuatro paquetes, unos pocos comandos para copiar y pegar, y un
    instalador.
 

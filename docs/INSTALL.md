@@ -9,8 +9,12 @@
 </div>
 
 No programming knowledge is needed: it is a handful of commands to copy and paste into a terminal.
-The game is not downloaded ready-made; it is **built on your computer from your ROMs**, because the
-resulting program contains the game and cannot be distributed.
+The game is **built on your computer from your ROMs**, because the resulting program contains the game
+and cannot be distributed.
+
+There is also an [engine package](#engine-package), in testing, which needs nothing installed: it
+has nothing of the game inside and builds it by itself from your ROMs. For now there is only one, for
+Linux ARM64.
 
 ```mermaid
 flowchart LR
@@ -24,6 +28,7 @@ flowchart LR
 - [🐧 Linux](#linux)
 - [🪟 Windows](#windows)
 - [🍎 macOS](#macos)
+- [⚙️ Engine package (in testing)](#engine-package)
 - [📁 Where things are stored](#where-things-are-stored)
 - [🆘 Troubleshooting](#troubleshooting)
 
@@ -200,6 +205,45 @@ in `%APPDATA%\gng-recomp`.
 There is no installer for macOS: play from the project folder with `./build/gng`. Settings and the
 rest go to `~/.config/gng-recomp`, as on Linux.
 
+<a id="engine-package"></a>
+## ⚙️ Engine package (in testing)
+
+This is the port without the game. It has a small C compiler inside, so it builds the game from your
+ROMs the first time you open it, with nothing to install.
+
+> [!NOTE]
+> It is a test version. The package for **Linux ARM64** has only been tried on an emulated
+> processor, not on a real device. If you try it, please open an issue and say how it went.
+
+1. **Download** `gng-recomp-<version>-Linux-arm64.tar.gz` from the
+   [releases page](https://github.com/patxetes/gng-recomp/releases) (it is marked as a pre-release)
+   and unpack it:
+   ```bash
+   tar xf gng-recomp-*-Linux-arm64.tar.gz
+   cd gng-recomp-*-Linux-arm64
+   ```
+2. **Copy your zipped ROMs** into its **`roms`** folder, without unpacking them. Any complete set
+   works; partial ("split") sets also need the zip of their parent.
+3. **Play:**
+   ```bash
+   ./gng
+   ```
+   The first start takes a little longer, because it compiles the game.
+
+| Good to know | |
+|---|---|
+| 💿 **More versions** | Leave more zips in `roms` and open it again: they appear in the menu. Each version is compiled the first time you choose it |
+| 🗑️ **The ROMs** | They are only needed once. After the first start with them, you can delete them |
+| 📁 **Everything in one folder** | The package brings `portable.txt`, so settings, scores and the compiled game stay in that folder. Delete that file before the first start to use the [usual folders](#where-things-are-stored) |
+| 📋 **Requirements** | A 64-bit system with glibc 2.34 or later (Ubuntu 22.04, Fedora 35 or newer). SDL2 is included |
+| 💾 **Space** | About 70 MB for each different program you play |
+
+> [!CAUTION]
+> The engine can be shared, but **once it has prepared your ROMs, its `data` folder contains the
+> game**. Do not share a folder you have already used.
+
+To build the engine yourself, see the [development documentation](DEVELOPMENT.md#engine).
+
 <a id="where-things-are-stored"></a>
 ## 📁 Where things are stored
 
@@ -217,7 +261,10 @@ On Linux and macOS everything of yours goes in `~/.config/gng-recomp`; on Window
 | ⏳ Custom loading screen | `pantalla_carga.png` |
 
 The installed game data goes elsewhere: `~/.local/share/gng-recomp/` (or
-`/usr/local/share/gng-recomp/` if you installed it for everyone).
+`/usr/local/share/gng-recomp/` if you installed it for everyone). The engine without `portable.txt`
+also uses `~/.local/share/gng-recomp/` (`%LOCALAPPDATA%\gng-recomp` on Windows): `data/` for the game
+data and `data/code/` for the compiled code. You can delete `data/code/` at any time; it is made
+again when needed.
 
 <a id="portable-mode"></a>
 ### 🎒 Portable mode
@@ -238,6 +285,8 @@ of the ones above. At start-up the terminal shows which settings file is in use.
 | Symptom | What is wrong and what to do |
 |---|---|
 | **".../maincpu.bin is missing"** | The ROM data has not been prepared. Check that `gngb.zip` is in `roms/` and run `make -j$(nproc)` again |
+| **"The game is missing"** (engine) | There are no prepared ROMs yet. Copy your zip to the folder shown in the message and open the program again |
+| **A set "has N chips missing"** (engine) | It is a partial set: add the zip of its parent (`gngb.zip` or `gng.zip`) too |
 | **`make` cannot find `SDL.h` or `sdl2-config`** | SDL2 from step 1 is missing |
 | **Python error about `numpy` or `PIL`** | Those packages from step 1 are missing |
 | **A version does not appear in the menu** | Its zip is not in `roms/` or some of its chips are missing. Some MAME sets ("split" sets) also need the zip of their parent version; see the [ROMs guide](../roms/README.md) |

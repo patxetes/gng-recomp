@@ -9,7 +9,8 @@
 </div>
 
 Put the zip files of the versions you own in this folder. `make` builds every version whose chips it
-finds.
+finds. If you use the [engine package](../docs/INSTALL.md#engine-package), leave them in the `roms`
+folder next to the program instead; the rest of this guide applies just the same.
 
 > [!IMPORTANT]
 > **`gngb.zip` is required**; every other version is optional. Git ignores this folder: nothing you

@@ -12,8 +12,8 @@ El juego es la recreativa tal cual; el port solo añade cosas alrededor. Este ma
 juega y qué hace cada opción del menú.
 
 El menú sale en inglés, castellano o ruso (Tab > SISTEMA > IDIOMA); la primera vez se usa el
-idioma del sistema, o el inglés si no es ninguno de ellos. Los textos del propio juego (marcador, GAME OVER...) son los de la placa
-original.
+idioma del sistema, o el inglés si no es ninguno de ellos. Los textos del propio juego (marcador,
+GAME OVER...) son los de la placa original.
 
 - [🕹️ Controles](#controles)
 - [☰ El menú de configuración](#el-menu)
@@ -88,12 +88,12 @@ Tab, Start o el botón central para cerrar.
 
 | Entrada | Qué contiene |
 |---|---|
-| **VERSIÓN** | Elegir entre las versiones que hayas compilado. Ver [Cambiar de versión](#cambiar-de-version) |
+| **VERSIÓN** | Elegir entre las versiones que tengas. Ver [Cambiar de versión](#cambiar-de-version) |
 | **PARTIDA** | Los DIP switches de la placa (vidas, dificultad, vida extra, tarifa, sonido en la demo, mueble, imagen girada, modo test) y la **DEPURACIÓN**. **R** (o el botón Y del mando) los deja como de fábrica |
 | **SISTEMA** | Lo que añade el port: **SONIDO**, **VÍDEO**, **CONTROLES**, **PROCESADOR**, **IDIOMA** e **INICIO RÁPIDO** |
 | **ESTADOS Y GRABACIONES** | Ranura de los estados guardados, GUARDAR y CARGAR; GRABAR, VER, EXPORTAR y CON FILTROS para las grabaciones, y cuántas hay |
 | **PUNTUACIONES** | Las 10 mejores de cada versión |
-| **ACERCA DE** | Versión, tipo de compilación y web del proyecto (Intro la abre en el navegador) |
+| **ACERCA DE** | Versión del port y web del proyecto (Intro la abre en el navegador). También dice qué tipo tienes: **NORMAL**, con el juego dentro, o **MOTOR**, que lo construye con tus ROMs |
 | **REINICIAR LA PLACA** | Como apagar y encender la máquina |
 | **SALIR DEL JUEGO** | |
 
@@ -116,8 +116,9 @@ Todo se guarda solo. Vidas, vida extra y dificultad se notan en la siguiente par
 <a id="cambiar-de-version"></a>
 ## 🔀 Cambiar de versión
 
-En **VERSIÓN** puedes elegir cualquiera de las versiones que hayas compilado (ver la
-[guía de ROMs](../roms/README.es.md)).
+En **VERSIÓN** puedes elegir cualquiera de las versiones que tengas (ver la
+[guía de ROMs](../roms/README.es.md)). Con el motor, la primera vez que eliges una versión hay una
+pausa corta mientras se compila.
 
 ```mermaid
 flowchart TD

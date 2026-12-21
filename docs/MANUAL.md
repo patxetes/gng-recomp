@@ -12,8 +12,8 @@ The game is the arcade machine as it was; the port only adds things around it. T
 how to play and what each menu option does.
 
 The menu is shown in English, Spanish or Russian (Tab > SYSTEM > LANGUAGE); the first time, the
-system language is used, or English if it is not one of them. The texts of the game itself (score display, GAME OVER...) are those of the
-original board.
+system language is used, or English if it is not one of them. The texts of the game itself (score
+display, GAME OVER...) are those of the original board.
 
 - [🕹️ Controls](#controls)
 - [☰ The configuration menu](#the-configuration-menu)
@@ -89,12 +89,12 @@ and Tab, Start or the central button to close it.
 
 | Entry | Contents |
 |---|---|
-| **VERSION** | Choose among the versions you built. See [Changing version](#changing-version) |
+| **VERSION** | Choose among the versions you have. See [Changing version](#changing-version) |
 | **GAME** | The board's DIP switches (lives, difficulty, extra life, coinage, demo sound, cabinet, flip screen, test mode) and **DEBUG MODE**. **R** (or the gamepad's Y button) restores the factory settings |
 | **SYSTEM** | What the port adds: **SOUND**, **VIDEO**, **CONTROLS**, **PROCESSOR**, **LANGUAGE** and **QUICK START** |
 | **STATES AND RECORDINGS** | Save state slot, SAVE and LOAD; RECORD, WATCH, EXPORT and WITH FILTERS for recordings, and how many you have |
 | **HIGH SCORES** | The top 10 of each version |
-| **ABOUT** | Version, kind of build and project website (Enter opens it in the browser) |
+| **ABOUT** | Version of the port and project website (Enter opens it in the browser). It also says which kind you have: **STANDARD**, with the game built in, or **ENGINE**, which builds it from your ROMs |
 | **RESET THE BOARD** | Like switching the machine off and on |
 | **QUIT THE GAME** | |
 
@@ -117,8 +117,9 @@ Everything is saved automatically. Lives, extra life and difficulty take effect 
 <a id="changing-version"></a>
 ## 🔀 Changing version
 
-In **VERSION** you can choose any of the versions you built (see the
-[ROMs guide](../roms/README.md)).
+In **VERSION** you can choose any of the versions you have (see the
+[ROMs guide](../roms/README.md)). With the engine, the first time you choose a version there is a
+short pause while it is compiled.
 
 ```mermaid
 flowchart TD

@@ -9,7 +9,8 @@
 </div>
 
 Copia en esta carpeta los zip de las versiones que tengas. `make` compila todas las versiones cuyos
-chips encuentre.
+chips encuentre. Si usas el [paquete del motor](../docs/INSTALL.es.md#paquete-del-motor), déjalos en la
+carpeta `roms` que está junto al programa; el resto de esta guía vale igual.
 
 > [!IMPORTANT]
 > **`gngb.zip` es imprescindible**; las demás versiones son opcionales. Git ignora esta carpeta:

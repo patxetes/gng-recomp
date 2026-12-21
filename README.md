@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![SDL2](https://img.shields.io/badge/SDL-2-1F4F8F)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-555)
-![Version](https://img.shields.io/badge/version-2026.12.16--11-blue)
+![Version](https://img.shields.io/badge/version-2026.12.21--4-blue)
 ![Verified](https://img.shields.io/badge/RAM-identical%20to%20MAME-success)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 
@@ -76,6 +76,16 @@ flowchart LR
 
 The details are in the [development documentation](docs/DEVELOPMENT.md).
 
+### Two ways to build it
+
+| | What you get | Can it be shared? |
+|---|---|---|
+| 🧱 **Standard** (`make`) | An executable with the game inside, built from your ROMs | ❌ It contains the game |
+| ⚙️ **Engine** (`make engine`) | The same port with nothing of the game. It has a small C compiler inside and builds the game from your ROMs the first time you open it | ✅ It contains no game code or data |
+
+Both play exactly the same. The menu says which one you have in **ABOUT**. The engine is still being
+tested; it is what will make ready-to-use downloads possible.
+
 <a id="features"></a>
 ## ✨ Features
 
@@ -93,6 +103,7 @@ The details are in the [development documentation](docs/DEVELOPMENT.md).
 | 🎬 | **Export to video** | Any recording to a 1080p MP4 with sound, with or without filters (needs ffmpeg) |
 | 📸 | **Screenshots** | F12 saves a PNG at the board's own resolution |
 | ⏳ | **Loading screen** | During the board's memory test, with your own background image if you like |
+| ⚙️ | **Engine without the game** | Leave your ROMs in a folder and open it: no compiler or tools to install (in testing) |
 | 📦 | **Installer** | Puts the game in the applications menu (Linux) or the Start menu (Windows), with its own icon |
 | 🌍 | **Languages** | English, Spanish and Russian; more can be added with a text file |
 
@@ -109,6 +120,10 @@ You need a computer with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu a
 4. **Play** with `./build/gng`, or install it with `./instalar.sh` to have it in your applications
    menu. Once installed, neither the ROMs nor the project folder are needed.
 
+> [!TIP]
+> **On a Linux ARM64 device** (a handheld console, for example) you can try the
+> [engine package](docs/INSTALL.md#engine-package) without building anything. It is a test version.
+
 The exact commands for each system are in the [installation guide](docs/INSTALL.md), and the ROMs
 for each version in the [ROMs guide](roms/README.md).
 
@@ -122,8 +137,8 @@ for each version in the [ROMs guide](roms/README.md).
    The only exceptions are optional too: the A and B margins of 16:9 nudge the game a little so
    enemies can be seen coming, and the manual says so.
 3. **Nothing from the game in the repository.** Only the tools and the port's own code are
-   published. Everyone builds the game from their own ROMs; no compiled programs are distributed,
-   because they would contain the game.
+   published. Everyone builds the game from their own ROMs. The only compiled program that is
+   distributed is the engine, because it has nothing of the game inside.
 4. **Easy for everyone.** Four packages, a few commands to copy and paste, and an installer.
 
 <a id="documentation"></a>

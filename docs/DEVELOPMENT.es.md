@@ -88,8 +88,8 @@ flowchart TD
 - Las versiones que comparten programa comparten el código generado (14 versiones, 10 programas).
 - El script solo reescribe los ficheros cuyo contenido cambia, así que `make` recompila solo lo
   necesario.
-- El C generado se compila con `-O0`: compila mucho más rápido y el juego sigue yendo cientos de
-  veces más rápido de lo necesario.
+- El C generado se compila con `-O0`: compila mucho más rápido y el juego sigue yendo decenas de veces
+  más rápido de lo necesario (unas 50 en una máquina virtual con dos núcleos).
 - La traza de ejecución de MAME (`out/trace_unique.log`) es opcional. El recompilador cubre toda la
   ROM sin ella; un clon recién descargado genera un código idéntico.
 - El C generado también compila con [TinyCC](https://github.com/TinyCC/tinycc) (probado en Linux
@@ -107,8 +107,9 @@ flowchart TD
 
 El ejecutable normal lleva dentro el juego traducido, así que no se puede compartir. `make engine`
 crea el mismo port **sin nada del juego dentro**: usa [TinyCC](https://github.com/TinyCC/tinycc) como
-biblioteca para compilar el código del juego en el equipo de quien juega. Está en desarrollo: todavía
-no hay descargas.
+biblioteca para compilar el código del juego en el equipo de quien juega. Está en pruebas: de momento
+solo hay un [paquete para Linux ARM64](INSTALL.es.md#paquete-del-motor) hecho a mano. La idea es que
+GitHub Actions compile los paquetes de cada release.
 
 ```bash
 make engine                          # la primera vez descarga TinyCC (necesita git)
@@ -148,13 +149,44 @@ flowchart TD
   compilar si una actualización cambia el recompilador, `cpu.h`, `runtime.h` o la revisión de TinyCC.
 - Las ROMs solo hacen falta para preparar los datos; después se pueden borrar.
 - Cada programa ocupa unos 46 MB en disco (68 MB en arm64).
+- Un fichero guardado solo se usa si está entero y su nombre lleva la clave correcta (una suma de todo
+  lo anterior y del propio programa). Si no, se vuelve a hacer.
+- Si la carpeta de datos no se puede escribir, el código se guarda en la del usuario; si tampoco, se
+  compila solo para esa sesión.
 - `src/engine/engine.c` lleva la tabla de versiones y el código guardado, y `src/engine/setup.c`, la
   preparación. Todo lo demás es común con la compilación normal.
+
+**Comprobado contra la compilación normal:** la misma RAM en todas las versiones (12.000 frames de
+juego al azar), y la misma RAM, imagen y sonido tras 24 cambios de versión seguidos. Contra MAME, la
+[prueba de RAM](#verificacion-contra-mame) pasa también en arm64 (QEMU) y Windows (Wine).
+
+**Detalles que conviene saber al portarlo:**
+
+| Sistema | Detalle |
+|---|---|
+| 🐧 **Linux con SELinux** | No se puede ejecutar código desde el heap, y TinyCC pide su memoria con `malloc`. `engine_scan()` fija `M_MMAP_THRESHOLD` para que los bloques grandes vayan siempre aparte |
+| 🪟 **Windows** | El código generado solo llega a las variables del motor si se declaran `__declspec(dllimport)`; lo añade `engine.c` |
+| 🍎 **macOS** | TinyCC lo admite (Intel y Apple Silicon), pero el motor no se ha probado ahí |
+
+**Compilación cruzada, por ejemplo para arm64.** TinyCC se compila como un solo fichero con los ajustes
+de `src/engine/tcc/config.h`, así que no hace falta su `configure`. `HOSTCC` es el compilador de tu
+equipo y `OBJ`, una carpeta aparte:
+
+```bash
+make OBJ=build/arm64 CC=aarch64-linux-gnu-gcc HOSTCC=gcc \
+     SDL_CFLAGS="-I<SDL2 para arm64>/include/SDL2" SDL_LIBS="-L<SDL2 para arm64>/lib -lSDL2" \
+     build/arm64/engine/gng
+```
+
+Para que funcione en sistemas más antiguos, compila con las bibliotecas de una distribución antigua (el
+paquete usa las de Ubuntu 22.04). En un paquete, SDL2 va en `lib/`, con `-Wl,-rpath,'$$ORIGIN/lib'` en
+`SDL_LIBS`.
 
 <a id="el-recompilador"></a>
 ## 🔁 El recompilador
 
-`tools/recomp.py` traduce a C el programa principal del 6809.
+`tools/recomp.py` traduce a C el programa principal del 6809 (`src/prepare/recomp.c` es lo mismo en C,
+para el motor).
 
 | Aspecto | Cómo lo resuelve |
 |---|---|
@@ -389,8 +421,9 @@ puede dar un guion (como `tests/partida.txt`) para reproducir pulsaciones grabad
 1. **Mira qué chips cambian** respecto a gngb (CRC, parecido).
 2. **Localiza sus datos** con `python3 tools/find_version_data.py gg4 gg3 gg5`: encuentra
    `ram_code` y las direcciones de los ganchos. Si no tiene código en RAM: `ram_code="ninguno"`.
-3. **Añade la entrada** en `tools/versions.py` y sus nombres en `lang/*.txt`. `make` solo compila
-   lo nuevo.
+3. **Añade la entrada** en `tools/versions.py` y en `src/prepare/versions.c`, con el nombre en inglés, y
+   sus traducciones en `lang/*.txt`. `make` solo compila lo nuevo.
+4. **Comprueba** con `make check-prepare` que las dos tablas coinciden.
 
 <a id="idiomas"></a>
 ## 🌍 Idiomas
@@ -466,6 +499,7 @@ para comprobar que un clon recién descargado compila en tu equipo.
 | 13-16 | Controles, puntuaciones, instalador, efectos CRT |
 | 17-25 | Otras distribuciones, Windows, macOS, cirílico y ruso, mando completo, VSync |
 | Después | Estados en ranuras, grabación y reproductor de partidas, exportación a vídeo, prueba larga contra MAME |
+| Motor | Herramientas en C, motor sin el juego con TinyCC dentro, carpeta `roms` y `gng --prepare`, inglés como idioma base |
 
 ---
 
