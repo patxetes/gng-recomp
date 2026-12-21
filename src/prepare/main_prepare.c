@@ -12,30 +12,6 @@
 #include "../platform.h"
 #include "../version.h"
 
-typedef struct { rom_index_t ix; const char *dir; int errors; } scan_t;
-
-static void add_zip(scan_t *s, const char *path) {
-    int bad = 0;
-    if (rom_index_add_zip(&s->ix, path, &bad)) {
-        fprintf(stderr, "  aviso: %s no es un zip válido\n", path);
-        s->errors++;
-    } else if (bad) {
-        fprintf(stderr, "  aviso: %s tiene %d ficheros dañados\n", path, bad);
-    }
-}
-
-static int ends_zip(const char *s) {
-    size_t n = strlen(s);
-    return n >= 4 && s[n - 4] == '.' && (s[n - 3] | 32) == 'z' && (s[n - 2] | 32) == 'i' && (s[n - 1] | 32) == 'p';
-}
-
-static void on_file(const char *name, void *ctx) {
-    scan_t *s = ctx;
-    char path[600];
-    if (!ends_zip(name)) return;
-    if (snprintf(path, sizeof path, "%s/%s", s->dir, name) < (int)sizeof path) add_zip(s, path);
-}
-
 static void on_progress(int done, int total, const rom_version_t *v, void *ctx) {
     (void)ctx;
     /* the hidden game is prepared like the rest, but nothing is said about it */
@@ -62,27 +38,29 @@ static void print_table(void) {
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--table")) { print_table(); return 0; }
     if (argc < 3) {
-        fprintf(stderr, "Uso: %s CARPETA_DE_SALIDA ZIP_O_CARPETA...\n", argv[0]);
+        fprintf(stderr, "Usage: %s OUTPUT_FOLDER ZIP_OR_FOLDER...\n", argv[0]);
         return 2;
     }
-    scan_t s = {0};
+    rom_index_t ix = {0};
+    char data[600];
     for (int i = 2; i < argc; i++) {
-        s.dir = argv[i];
-        if (plat_is_dir(argv[i])) plat_list_dir(argv[i], on_file, &s);
-        else add_zip(&s, argv[i]);
+        int bad = 0;
+        rom_index_add_path(&ix, argv[i], &bad);
+        if (bad) fprintf(stderr, "  warning: damaged files or not a zip in %s: %d\n", argv[i], bad);
     }
-    prep_result_t r = prepare_all(&s.ix, argv[1], on_progress, NULL);
+    snprintf(data, sizeof data, "%s/data", argv[1]);
+    prep_result_t r = prepare_all(&ix, data, argv[1], 0, on_progress, NULL);
     if (r == PREP_NO_ROMS) {
-        fprintf(stderr, "No hay ninguna versión completa del juego. Chips que faltan:\n");
+        fprintf(stderr, "No complete version of the game. Missing chips:\n");
         for (int i = 0; i < rom_nversions; i++) {
             char missing[1024];
             if (rom_versions[i].hw != HW_GNG) continue;
-            int n = rom_load(&s.ix, &rom_versions[i], NULL, missing, sizeof missing);
+            int n = rom_load(&ix, &rom_versions[i], NULL, missing, sizeof missing);
             fprintf(stderr, "  %-12s %d: %.60s%s\n", rom_versions[i].id, n, missing, strlen(missing) > 60 ? "..." : "");
         }
     } else if (r != PREP_OK) {
-        fprintf(stderr, "No se puede escribir en %s (o falta memoria)\n", argv[1]);
+        fprintf(stderr, "Cannot write to %s (or out of memory)\n", argv[1]);
     }
-    rom_index_free(&s.ix);
+    rom_index_free(&ix);
     return r == PREP_OK ? 0 : 1;
 }

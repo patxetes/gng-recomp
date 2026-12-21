@@ -100,10 +100,15 @@ static int mk1(const char *d) {
 }
 
 void plat_mkdir(const char *dir) {
-    char p[512];
+    char p[700];
     snprintf(p, sizeof p, "%s", dir);
-    char *s = strrchr(p, PLAT_SEP);
-    if (s && s != p) { *s = 0; if (!plat_is_dir(p)) mk1(p); *s = PLAT_SEP; }
+    for (char *s = p + 1; *s; s++) {
+        if (*s != '/' && *s != PLAT_SEP) continue;
+        char sep = *s;
+        *s = 0;
+        if (!plat_is_dir(p)) mk1(p);
+        *s = sep;
+    }
     mk1(p);
 }
 
@@ -146,6 +151,14 @@ void plat_list_dir(const char *dir, void (*fn)(const char *name, void *ctx), voi
         if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) fn(e->d_name, ctx);
     closedir(d);
 #endif
+}
+
+const char *plat_language(void) {
+#ifdef _WIN32
+    static char l[9];
+    if (GetLocaleInfoA(LOCALE_USER_DEFAULT, LOCALE_SISO639LANGNAME, l, sizeof l)) return l;
+#endif
+    return "";
 }
 
 int plat_cpu_count(void) {

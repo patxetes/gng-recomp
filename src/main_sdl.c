@@ -46,6 +46,9 @@
 #include "config.h"
 #include "menu.h"
 #include "version.h"
+#ifdef GNG_ENGINE
+#include "engine/setup.h"
+#endif
 #include "transfer.h"
 #include "gamevars.h"
 #include "lang.h"
@@ -633,6 +636,16 @@ static void queue_audio(void) {
         SDL_QueueAudio(audio, snd, (Uint32)(n * 2 * sizeof(int16_t)));
 }
 
+/* Menu > ABOUT. With no browser (consoles) at least the address can be read */
+static void open_website(void) {
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    if (!SDL_OpenURL(PORT_URL)) return;
+#endif
+    char m[96];
+    snprintf(m, sizeof m, tr(TXT_MSG_ABOUT_LINK), PORT_URL_TEXT);
+    debug_message(m);
+}
+
 /* Lo que hay que hacer tras una tecla del menú */
 static void menu_result(int r) {
     apply_dips();       /* los DIP valen al momento */
@@ -661,6 +674,7 @@ static void menu_result(int r) {
     if (r & MENU_VIDEO)
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
     if (r & MENU_VSYNC) apply_vsync();
+    if (r & MENU_LINK) open_website();
     if (r & MENU_REC) rec_toggle();
     if (r & MENU_EXPORT) export_index(menu_rec_selected());
     if (r & MENU_PLAY) {                /* la elegida en SISTEMA > VER GRABACIÓN (o parar) */
@@ -993,11 +1007,18 @@ static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int 
 }
 
 int main(int argc, char **argv) {
+#ifdef GNG_ENGINE
+    if (argc > 1 && !strcmp(argv[1], "--prepare")) return setup_cli(argc, argv);
+#endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
+#ifdef GNG_ENGINE
+    printf("gng-recomp %s (engine)\n", PORT_VERSION);
+#else
     printf("gng-recomp %s\n", PORT_VERSION);
+#endif
     for (const char *n = PORT_NOTES; *n; ) {        /* cada línea de las notas, con sangría */
         const char *e = strchr(n, '\n');
         int len = e ? (int)(e - n) : (int)strlen(n);
@@ -1011,6 +1032,18 @@ int main(int argc, char **argv) {
         snprintf(cfg.language, sizeof cfg.language, "%s", lang_default());
         lang_select(cfg.language);
     }
+#ifdef GNG_ENGINE
+    /* New ROMs in the 'roms' folder? The language file has the names of the versions: read it again */
+    if (setup_roms_folder()) { versions_init(); lang_select(cfg.language); }
+    if (!gng_nversions) {
+        char m[900];
+        snprintf(m, sizeof m, "%s\n\n%s", tr(TXT_C_NO_GAME), setup_roms_dir());
+        fprintf(stderr, "%s\n", m);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, tr(TXT_WINDOW_TITLE), m, NULL);
+        SDL_Quit();
+        return 1;
+    }
+#endif
     if (have_cfg) { printf(tr(TXT_C_CONFIG), config_path()); putchar('\n'); }
     printf(tr(TXT_C_LANGUAGE), lang_name(lang_current()), lang_dir() ? lang_dir() : "-");
     putchar('\n');

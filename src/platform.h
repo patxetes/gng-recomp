@@ -21,7 +21,7 @@ const char *plat_config_dir(void);
    Linux $XDG_DATA_HOME/gng-recomp o ~/.local/share/gng-recomp;
    Windows %LOCALAPPDATA%\gng-recomp */
 const char *plat_user_data_dir(void);
-/* Crear una carpeta (y la de encima si hace falta) */
+/* Create a folder, and the ones above it if needed */
 void plat_mkdir(const char *dir);
 int plat_file_exists(const char *path);
 int plat_is_dir(const char *path);
@@ -29,6 +29,8 @@ int plat_is_dir(const char *path);
 int plat_rename(const char *from, const char *to);
 /* Llamar a fn(nombre, ctx) por cada fichero de la carpeta (sin . ni ..) */
 void plat_list_dir(const char *dir, void (*fn)(const char *name, void *ctx), void *ctx);
+/* Language of the system as two letters ("es"), or "" where the environment variables say it (all but Windows) */
+const char *plat_language(void);
 /* Núcleos del procesador */
 int plat_cpu_count(void);
 

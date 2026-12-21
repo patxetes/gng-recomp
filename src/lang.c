@@ -1,12 +1,12 @@
 /*
  * lang.c - Textos del port en varios idiomas.
  *
- * Castellano: src/lang_es.def, compilado dentro.
+ * Castellano: src/lang_en.def, compilado dentro.
  * Otros: lang/<código>.txt, en UTF-8, con líneas
  *     # comentario
  *     CLAVE = TEXTO
  *     CLAVE = "  TEXTO CON ESPACIOS AL PRINCIPIO"
- * Las claves son las de lang_es.def, más VERSION_<ID>_NAME y VERSION_<ID>_DESC
+ * Las claves son las de lang_en.def, más VERSION_<ID>_NAME y VERSION_<ID>_DESC
  * para las versiones del juego (ID en mayúsculas: VERSION_GNGB_NAME).
  * Si un texto lleva %d, %s... la traducción debe llevar los mismos en el mismo
  * orden; si no, se ignora (y se avisa) para no romper nada.
@@ -23,16 +23,16 @@
 #include "platform.h"
 #include "version.h"
 
-static const char *const es_text[TXT_COUNT] = {
+static const char *const en_text[TXT_COUNT] = {
     "",
 #define X(id, es) es,
-#include "lang_es.def"
+#include "lang_en.def"
 #undef X
 };
 static const char *const key_name[TXT_COUNT] = {
     "",
 #define X(id, es) #id,
-#include "lang_es.def"
+#include "lang_en.def"
 #undef X
 };
 
@@ -42,7 +42,7 @@ static char names[MAX_LANGS][32];
 static int nlangs = -1, cur;
 static char dir[600];
 
-static char *text[TXT_COUNT];           /* traducción actual (NULL = castellano) */
+static char *text[TXT_COUNT];           /* current translation (NULL = English) */
 static char *vname[64], *vdesc[64];
 
 /* ---- utilidades ---- */
@@ -119,10 +119,10 @@ static int read_file(const char *code, int apply, char *name_out, size_t name_n)
             if (!strcmp(key, key_name[i])) { id = i; break; }
         if (id >= 0) {
             char a[16], b[16];
-            format_sig(es_text[id], a, sizeof a);
+            format_sig(en_text[id], a, sizeof a);
             format_sig(val, b, sizeof b);
             if (strcmp(a, b)) {
-                fprintf(stderr, "%s:%d: %s: los %% no coinciden con el castellano, se ignora\n", p, lineno, key);
+                fprintf(stderr, "%s:%d: %s: the %% do not match the English text, ignored\n", p, lineno, key);
                 bad++;
                 continue;
             }
@@ -142,7 +142,8 @@ static int read_file(const char *code, int apply, char *name_out, size_t name_n)
             if (!strcmp(key, kn)) { free(vname[v]); vname[v] = strdup(val); found = 1; }
             if (!strcmp(key, kd)) { free(vdesc[v]); vdesc[v] = strdup(val); found = 1; }
         }
-        if (!found) fprintf(stderr, "%s:%d: clave desconocida %s\n", p, lineno, key);
+        /* names of versions that are not here are fine */
+        if (!found && strncmp(key, "VERSION_", 8)) fprintf(stderr, "%s:%d: unknown key %s\n", p, lineno, key);
     }
     fclose(f);
     return bad;
@@ -157,15 +158,15 @@ static void add_found(const char *name, void *ctx) {
     if (f->nf >= MAX_LANGS - 1 || L < 5 || L > 10 || strcmp(name + L - 4, ".txt")) return;
     char code[8];
     snprintf(code, sizeof code, "%.*s", (int)(L - 4), name);
-    if (!strcmp(code, "es")) return;
+    if (!strcmp(code, "en")) return;            /* built in */
     snprintf(f->found[f->nf++], 8, "%s", code);
 }
 
 static void scan(void) {
     if (nlangs >= 0) return;
     nlangs = 1;
-    snprintf(codes[0], sizeof codes[0], "es");
-    snprintf(names[0], sizeof names[0], "%s", es_text[TXT_LANGUAGE_NAME]);
+    snprintf(codes[0], sizeof codes[0], "en");
+    snprintf(names[0], sizeof names[0], "%s", en_text[TXT_LANGUAGE_NAME]);
     if (!lang_dir()) return;
     struct found_t f = { .nf = 0 };
     plat_list_dir(lang_dir(), add_found, &f);
@@ -184,7 +185,7 @@ static void scan(void) {
 }
 
 int lang_count(void) { scan(); return nlangs; }
-const char *lang_code(int i) { scan(); return i >= 0 && i < nlangs ? codes[i] : "es"; }
+const char *lang_code(int i) { scan(); return i >= 0 && i < nlangs ? codes[i] : "en"; }
 const char *lang_name(int i) { scan(); return i >= 0 && i < nlangs ? names[i] : names[0]; }
 int lang_current(void) { return cur; }
 
@@ -193,7 +194,7 @@ int lang_select(const char *code) {
     for (int i = 0; i < TXT_COUNT; i++) { free(text[i]); text[i] = NULL; }
     for (int v = 0; v < 64; v++) { free(vname[v]); free(vdesc[v]); vname[v] = vdesc[v] = NULL; }
     cur = 0;
-    if (!code || !strcmp(code, "es")) return 0;
+    if (!code || !strcmp(code, "en")) return 0;
     for (int i = 1; i < nlangs; i++)
         if (!strcmp(codes[i], code)) {
             if (read_file(code, 1, NULL, 0) < 0) return -1;
@@ -211,14 +212,17 @@ const char *lang_default(void) {
         if (!v || !*v || !strcmp(v, "C") || !strcmp(v, "POSIX")) continue;
         for (int i = 0; i < nlangs; i++)
             if (!strncmp(v, codes[i], strlen(codes[i]))) return codes[i];
-        return nlangs > 1 ? "en" : "es";        /* otro idioma: inglés si lo hay */
+        return "en";
     }
-    return "es";
+    /* Windows does not set those variables: ask the system */
+    const char *sys = plat_language();
+    for (int i = 0; i < nlangs; i++) if (!strcmp(sys, codes[i])) return codes[i];
+    return "en";
 }
 
 const char *tr(int id) {
     if (id < 0 || id >= TXT_COUNT) return "";
-    return text[id] ? text[id] : es_text[id];
+    return text[id] ? text[id] : en_text[id];
 }
 
 const char *tr_version_name(int idx) {

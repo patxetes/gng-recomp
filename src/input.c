@@ -173,7 +173,7 @@ void input_load(void) {
         if (same) for (int a = 0; a < 4; a++) binds[1][a].keys[0] = now[a];
     }
     int fixed = dedupe();
-    if (fixed) fprintf(stderr, "controles: había teclas o botones repetidos; se quedan donde salen primero (%d)\n", fixed);
+    if (fixed) fprintf(stderr, "controls: there were repeated keys or buttons; each stays where it appears first (%d)\n", fixed);
 }
 
 /* ---- mandos: el primero que se conecta es el del jugador 1 ---- */

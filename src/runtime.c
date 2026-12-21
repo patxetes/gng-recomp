@@ -31,7 +31,7 @@ static int log_sound;           /* GNG_LOG_SOUND: anotar los comandos de sonido 
 int current_bank(void) { return board.bank; }
 
 void fatal(const char *msg, uint16_t pc) {
-    fprintf(stderr, "\n*** %s en %04x (banco %d, última instrucción %04x, frame %u)\n",
+    fprintf(stderr, "\n*** %s at %04x (bank %d, last instruction %04x, frame %u)\n",
             msg, pc, board.bank, dbg_pc, board.frame);
     fprintf(stderr, "    A=%02x B=%02x X=%04x Y=%04x U=%04x S=%04x DP=%02x CC=%02x\n",
             c.a, c.b, c.x, c.y, c.u, c.s, c.dp, c.cc);
@@ -93,7 +93,7 @@ void WR8(uint16_t a, uint8_t v) {
     case 0x3A00:
         board.sound_latch = v;
         board.sound_writes++;
-        if (log_sound) fprintf(stderr, "frame %5u: comando de sonido %02x\n", board.frame, v);
+        if (log_sound) fprintf(stderr, "frame %5u: sound command %02x\n", board.frame, v);
         return;
     case 0x3B08: board.scroll[0] = v; return;
     case 0x3B09: board.scroll[1] = v; return;

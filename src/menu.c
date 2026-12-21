@@ -22,6 +22,7 @@
 #include "scores.h"
 #include "debug.h"
 #include "replay.h"
+#include "port_version.h"
 
 int menu_visible;
 
@@ -110,7 +111,7 @@ static void dip_set(const dip_t *d, int i) {
 /* ---- Elementos del menú ---------------------------------------------- */
 
 enum { T_VERSION, T_CPU, T_LANG, T_CTRL_PLAYER, T_CTRL, T_CTRL_DEFAULT, T_SUB, T_DIP, T_DEBUG, T_VOLUME, T_MUTE, T_STEREO, T_HQ, T_FORMAT, T_MARGINS, T_ASPECT, T_SCAN, T_CRT, T_CURVE, T_FULL,
-       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC, T_PADDBG, T_PADDBG_DEFAULT, T_DIRECT, T_REC, T_PLAY, T_HEADER, T_RECCOUNT, T_EXPORT, T_EXPFILT };
+       T_FACTORY, T_RESET, T_QUIT, T_BLANK, T_DBG, T_VSYNC, T_PADDBG, T_PADDBG_DEFAULT, T_DIRECT, T_REC, T_PLAY, T_HEADER, T_RECCOUNT, T_EXPORT, T_EXPFILT, T_LINK };
 /* T_HEADER: título de una sección dentro de una página; T_BLANK con page = 1:
    hueco que solo sale con la depuración (separa la sección de estados) */
 /* T_PADDBG: botón del mando de una acción de depuración; 'page' = PD_* de input.h */
@@ -141,6 +142,8 @@ static const item_t main_items[] = {
     { T_SUB, TXT_MENU_SCORES, NULL, 5 },
     { T_SUB, TXT_MENU_STATES, NULL, 10 },   /* estados guardados y grabaciones */
     { T_SUB, TXT_ITEM_DEBUG, NULL, 8 },     /* solo con el modo depuración */
+    { T_SUB, TXT_MENU_ABOUT, NULL, 11 },
+    { T_BLANK, 0, NULL, 0 },                /* sets the two below apart */
     { T_RESET, TXT_MENU_RESET, NULL, 0 },
     { T_QUIT, TXT_MENU_QUIT, NULL, 0 },
 };
@@ -242,6 +245,10 @@ static const item_t control_items[] = {
 static const item_t score_items[] = {
     { T_BLANK, 0, NULL, 0 },
 };
+/* About: the texts are drawn apart; the only entry is the link */
+static const item_t about_items[] = {
+    { T_LINK, 0, NULL, 0 },
+};
 #define N(a) ((int)(sizeof a / sizeof a[0]))
 static const page_t pages[] = {
     { TXT_TITLE_MAIN, main_items, N(main_items) },
@@ -255,19 +262,21 @@ static const page_t pages[] = {
     { TXT_ITEM_DEBUG, debug_items, N(debug_items) },
     { TXT_DBG_PAD_BUTTONS, paddbg_items, N(paddbg_items) },
     { TXT_MENU_STATES, states_items, N(states_items) },
+    { TXT_MENU_ABOUT, about_items, N(about_items) },
 };
 #define PAGE_GAME   1
 #define PAGE_SCORES 5
 #define PAGE_DR_GAME 7
 #define PAGE_DEBUG 8
 #define PAGE_PADDBG 9
+#define PAGE_ABOUT 11
 #define IS_GAME_PAGE(p) ((p) == PAGE_GAME || (p) == PAGE_DR_GAME)
 #define NPAGES N(pages)
 /* A dónde vuelve Esc desde cada página */
-static const int parent[] = { 0, 0, 6, 6, 6, 0, 0, 0, 0, PAGE_DEBUG, 0 };
+static const int parent[] = { 0, 0, 6, 6, 6, 0, 0, 0, 0, PAGE_DEBUG, 0, 0 };
 
 static int page;                    /* 0 = menú principal */
-static int sel_of[11] = { 1 };       /* elemento elegido en cada página */
+static int sel_of[N(pages)] = { 1 };       /* elemento elegido en cada página */
 static int ctrl_player;             /* página de controles: jugador 0/1 */
 static int capturing;               /* esperando una tecla o botón */
 static int score_filter = -2;       /* -1 todas; si no, índice de versión (-2: la actual) */
@@ -345,7 +354,7 @@ void menu_open(void) {
 
 static int is_action(int t) {
     return t == T_SUB || t == T_FACTORY || t == T_RESET || t == T_QUIT || t == T_CTRL || t == T_CTRL_DEFAULT ||
-           t == T_PADDBG || t == T_PADDBG_DEFAULT || t == T_REC || t == T_PLAY || t == T_EXPORT;
+           t == T_PADDBG || t == T_PADDBG_DEFAULT || t == T_REC || t == T_PLAY || t == T_EXPORT || t == T_LINK;
 }
 
 void (*menu_debug_action)(int);
@@ -499,6 +508,7 @@ int menu_key(int key) {
             return MENU_CLOSED;
         }
         if (t == T_QUIT) return MENU_QUIT | MENU_CLOSED;
+        if (t == T_LINK) return MENU_LINK;
         return change(+1);
     case MK_FACTORY:            /* página PARTIDA: interruptores de fábrica */
         if (page == PAGE_DR_GAME) {
@@ -577,6 +587,25 @@ static void draw_scores(uint32_t *fb) {
     center(fb, 27, tr(TXT_FOOT_SCORES), C_DIM);
 }
 
+/* About page: what this is, which version and which kind of build */
+static void draw_about(uint32_t *fb) {
+    char s[64];
+    center(fb, 4, "GNG-RECOMP", C_LABEL);
+    snprintf(s, sizeof s, tr(TXT_ABOUT_VERSION), PORT_VERSION);
+    center(fb, 6, s, C_VALUE);
+#ifdef GNG_ENGINE
+    center(fb, 8, tr(TXT_ABOUT_ENGINE), C_VALUE);
+#else
+    center(fb, 8, tr(TXT_ABOUT_NORMAL), C_VALUE);
+#endif
+    center(fb, 11, tr(TXT_ABOUT_TEXT_1), C_DIM);
+    center(fb, 13, tr(TXT_ABOUT_TEXT_2), C_DIM);
+    center(fb, 15, tr(TXT_ABOUT_TEXT_3), C_DIM);
+    center(fb, 18, tr(TXT_ABOUT_LICENSE), C_DIM);
+    row_fill(fb, 21, C_BAR);
+    center(fb, 21, PORT_URL_TEXT, C_VALUE);
+}
+
 static const char *yes_no(int v) { return tr(v ? TXT_YES : TXT_NO); }
 
 static const char *value_text(const item_t *it, char *buf, size_t n) {
@@ -647,7 +676,8 @@ static int help_id(const item_t *it) {
                        it->page == 3 ? TXT_H_SUB_VIDEO : it->page == 4 ? TXT_H_SUB_CONTROLS :
                        it->page == 6 ? TXT_H_SUB_SYSTEM : it->page == 8 ? TXT_H_SUB_DEBUG :
                        it->page == PAGE_PADDBG ? TXT_H_SUB_PADDBG :
-                       it->page == 10 ? TXT_H_SUB_STATES : TXT_H_SUB_SCORES;
+                       it->page == 10 ? TXT_H_SUB_STATES :
+                       it->page == PAGE_ABOUT ? TXT_H_SUB_ABOUT : TXT_H_SUB_SCORES;
     case T_VOLUME: return TXT_H_VOLUME;
     case T_MUTE: return TXT_H_MUTE;
     case T_STEREO: return cfg.stereo == 0 ? TXT_H_STEREO_MONO : cfg.stereo == 1 ? TXT_H_STEREO_ON : TXT_H_STEREO_WIDE;
@@ -681,6 +711,7 @@ static int help_id(const item_t *it) {
     case T_CTRL_DEFAULT: return TXT_H_CTRL_DEFAULT;
     case T_RESET: return transfer_pending() >= 0 ? TXT_H_RESET_PENDING : TXT_H_RESET;
     case T_QUIT: return TXT_H_QUIT;
+    case T_LINK: return TXT_H_ABOUT_LINK;
     }
     return TXT_NONE;
 }
@@ -728,7 +759,7 @@ void menu_draw(uint32_t *fb) {
         const item_t *it = &pg->items[i];
         int on = i == SEL;
         adv = available(it) ? 2 : 0;
-        if (it->type == T_BLANK || !available(it)) continue;
+        if (it->type == T_BLANK || it->type == T_LINK || !available(it)) continue;
         if (it->type == T_HEADER) { center(fb, row, tr(it->label), C_TITLE); continue; }
         if (on) row_fill(fb, row, C_BAR);
         int lab = it->label;
@@ -775,6 +806,7 @@ void menu_draw(uint32_t *fb) {
             }
         }
     }
+    if (page == PAGE_ABOUT) draw_about(fb);
     center(fb, 25, help_text(CUR), C_HEADER);
-    center(fb, 27, tr(IS_GAME_PAGE(page) ? TXT_FOOT_GAME : page ? TXT_FOOT_SUB : TXT_FOOT_MAIN), C_DIM);
+    center(fb, 27, tr(IS_GAME_PAGE(page) ? TXT_FOOT_GAME : page == PAGE_ABOUT ? TXT_FOOT_BACK : page ? TXT_FOOT_SUB : TXT_FOOT_MAIN), C_DIM);
 }

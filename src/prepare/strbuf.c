@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "strbuf.h"
+#include "../platform.h"
 
 static int reserve(strbuf_t *b, size_t extra) {
     if (b->failed) return -1;
@@ -69,10 +70,13 @@ static int same_contents(const char *path, const void *data, size_t len) {
 
 int write_if_changed(const char *path, const void *data, size_t len) {
     if (same_contents(path, data, len)) return 0;
-    FILE *f = fopen(path, "wb");
+    /* into another file first: if it is interrupted, half a file is never taken for good */
+    char tmp[1024];
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return -1;
+    FILE *f = fopen(tmp, "wb");
     if (!f) return -1;
     int ok = fwrite(data, 1, len, f) == len;
     if (fclose(f)) ok = 0;
-    if (!ok) { remove(path); return -1; }   /* never leave half a file behind */
+    if (!ok || plat_rename(tmp, path)) { remove(tmp); return -1; }
     return 1;
 }

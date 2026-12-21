@@ -31,39 +31,50 @@ static int code_done(const uint8_t *found, int vi) {
     return 0;
 }
 
-prep_result_t prepare_all(const rom_index_t *ix, const char *outdir, prep_progress_t progress, void *ctx) {
+int prep_version_ready(const char *data_dir, const rom_version_t *v) {
+    static const char *const files[] = { "maincpu.bin", "audiocpu.bin", "gfx.bin" };
+    for (int i = 0; i < 3; i++) {
+        char p[700];
+        snprintf(p, sizeof p, "%s/%s/%s", data_dir, v->id, files[i]);
+        if (!plat_file_exists(p)) return 0;
+    }
+    return 1;
+}
+
+prep_result_t prepare_all(const rom_index_t *ix, const char *data_dir, const char *code_dir, int only_missing,
+                          prep_progress_t progress, void *ctx) {
     prep_result_t res = PREP_WRITE_ERROR;
-    char dir[512];
-    int total = 0, done = 0;
+    char dir[600];
+    int total = 0, done = 0, complete = 0;
     uint8_t *found = calloc((size_t)rom_nversions, 1);
     rom_regions_t *r = malloc(sizeof *r);
     uint8_t *gfx = malloc(GFX_SIZE);
     if (!found || !r || !gfx) goto end;
 
     for (int i = 0; i < rom_nversions; i++) {
-        found[i] = rom_load(ix, &rom_versions[i], NULL, NULL, 0) == 0;
-        if (found[i]) total += code_done(found, i) ? 1 : 2;
+        const rom_version_t *v = &rom_versions[i];
+        if (rom_load(ix, v, NULL, NULL, 0)) continue;
+        complete++;
+        found[i] = !(only_missing && prep_version_ready(data_dir, v));
+        if (found[i]) total += code_dir && !code_done(found, i) ? 2 : 1;
     }
-    if (!total) { res = PREP_NO_ROMS; goto end; }
+    if (!complete) { res = PREP_NO_ROMS; goto end; }
 
-    plat_mkdir(outdir);
-    if (snprintf(dir, sizeof dir, "%s/data", outdir) >= (int)sizeof dir) goto end;
-    plat_mkdir(dir);
     for (int i = 0; i < rom_nversions; i++) {
         const rom_version_t *v = &rom_versions[i];
         if (!found[i]) continue;
         if (progress) progress(done, total, v, ctx);
         rom_load(ix, v, r, NULL, 0);
         rom_decode_gfx(r, gfx);
-        if (snprintf(dir, sizeof dir, "%s/data/%s", outdir, v->id) >= (int)sizeof dir) goto end;
+        if (snprintf(dir, sizeof dir, "%s/%s", data_dir, v->id) >= (int)sizeof dir) goto end;
         plat_mkdir(dir);
         if (put_file(dir, "maincpu.bin", r->maincpu, sizeof r->maincpu)
             || put_file(dir, "audiocpu.bin", r->audiocpu, sizeof r->audiocpu)
             || put_file(dir, "gfx.bin", gfx, GFX_SIZE)) goto end;
         done++;
-        if (code_done(found, i)) continue;
+        if (!code_dir || code_done(found, i)) continue;
         if (progress) progress(done, total, v, ctx);
-        if (snprintf(dir, sizeof dir, "%s/code_%s", outdir, v->code) >= (int)sizeof dir) goto end;
+        if (snprintf(dir, sizeof dir, "%s/code_%s", code_dir, v->code) >= (int)sizeof dir) goto end;
         plat_mkdir(dir);
         if (recomp_generate(r->maincpu, v->code, v->ram_code, v->hooks, put_code, dir, NULL)) goto end;
         done++;
@@ -74,4 +85,32 @@ end:
     free(r);
     free(found);
     return res;
+}
+
+/* ---- zips and folders ---- */
+
+typedef struct { rom_index_t *ix; const char *dir; int good, bad; } scan_t;
+
+static void add_zip(scan_t *s, const char *path) {
+    int damaged = 0;
+    if (rom_index_add_zip(s->ix, path, &damaged)) damaged++;
+    else s->good++;
+    s->bad += damaged;
+}
+
+static void on_file(const char *name, void *ctx) {
+    scan_t *s = ctx;
+    char path[800];
+    size_t n = strlen(name);
+    if (n < 4 || name[n - 4] != '.' || (name[n - 3] | 32) != 'z' || (name[n - 2] | 32) != 'i'
+        || (name[n - 1] | 32) != 'p') return;
+    if (snprintf(path, sizeof path, "%s/%s", s->dir, name) < (int)sizeof path) add_zip(s, path);
+}
+
+int rom_index_add_path(rom_index_t *ix, const char *path, int *bad) {
+    scan_t s = { ix, path, 0, 0 };
+    if (plat_is_dir(path)) plat_list_dir(path, on_file, &s);
+    else add_zip(&s, path);
+    if (bad) *bad = s.bad;
+    return s.good;
 }

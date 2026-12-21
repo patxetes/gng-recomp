@@ -229,7 +229,7 @@ of the ones above. At start-up the terminal shows which settings file is in use.
 
 > [!TIP]
 > To take the built game with you, copy the whole `build/` folder (the executable and its `data`
-> folder), copy the project's `lang/` folder into it (otherwise the menu is shown in Spanish) and
+> folder), copy the project's `lang/` folder into it (otherwise the menu is only available in English) and
 > create `portable.txt`. Remember that it contains the game: it is for you only.
 
 <a id="troubleshooting"></a>

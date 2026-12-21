@@ -39,23 +39,68 @@ static int has_data(const char *dir) {
 #endif
 }
 
-const char *version_data_dir(void) {
-    static char dir[512];
-    if (dir[0]) return dir;
-    const char *env = getenv("GNG_DATA");
-    const char *exe = plat_exe_dir();
-    if (env && *env && (snprintf(dir, sizeof dir, "%s", env), has_data(dir))) return dir;
-    if ((snprintf(dir, sizeof dir, "%s/data", plat_user_data_dir()), has_data(dir))) return dir;
-    if (*exe) {
-        snprintf(dir, sizeof dir, "%s/../share/gng-recomp/data", exe);
-        if (has_data(dir)) return dir;
-        snprintf(dir, sizeof dir, "%s/data", exe);          /* build/gng -> build/data; Windows instalado */
-        if (has_data(dir)) return dir;
-        snprintf(dir, sizeof dir, "%s/../data", exe);       /* build/win/gng.exe -> build/data */
-        if (has_data(dir)) return dir;
+static char data_dir[512];
+
+void version_set_data_dir(const char *dir) { snprintf(data_dir, sizeof data_dir, "%s", dir); }
+
+/* The player's own folders, best first. Returns NULL when there are no more */
+static const char *own_dir(int i) {
+    static char d[512];
+    const char *env;
+    switch (i) {
+    case 0:
+        env = getenv("GNG_DATA");
+        snprintf(d, sizeof d, "%s", env ? env : "");
+        return d;
+    case 1:
+        env = getenv("RECOMPLAUNCHER_DATA");
+        if (env && *env) snprintf(d, sizeof d, "%s/data", env); else d[0] = 0;
+        return d;
+    case 2:
+        if (plat_portable()) snprintf(d, sizeof d, "%s/data", plat_exe_dir()); else d[0] = 0;
+        return d;
+    case 3:
+        snprintf(d, sizeof d, "%s/data", plat_user_data_dir());
+        return d;
     }
-    snprintf(dir, sizeof dir, "build/data");
-    return dir;
+    return NULL;
+}
+
+/* 1 if some version was found in 'data_dir' */
+static int find_data(void) {
+    if (data_dir[0]) return 1;
+    const char *d, *exe = plat_exe_dir();
+    for (int i = 0; (d = own_dir(i)); i++)
+        if (*d && has_data(d)) { version_set_data_dir(d); return 1; }
+    /* installed for everyone; next to the program (build/gng, Windows); build/win and build/engine */
+    static const char *const rel[] = { "../share/gng-recomp/data", "data", "../data" };
+    for (int i = 0; *exe && i < 3; i++) {
+        char p[600];
+        snprintf(p, sizeof p, "%s/%s", exe, rel[i]);
+        if (has_data(p)) { version_set_data_dir(p); return 1; }
+    }
+    return 0;
+}
+
+const char *version_data_dir(void) {
+#ifdef GNG_ENGINE
+    return version_target_dir();
+#else
+    if (!find_data()) version_set_data_dir("build/data");
+    return data_dir;
+#endif
+}
+
+const char *version_target_dir(void) {
+    static char target[512];
+    const char *d;
+    if (data_dir[0]) return data_dir;
+    /* a folder asked for on purpose is always the one, even if there is data elsewhere */
+    for (int i = 0; i < 3; i++)
+        if (*(d = own_dir(i))) { snprintf(target, sizeof target, "%s", d); return target; }
+    if (find_data()) return data_dir;
+    snprintf(target, sizeof target, "%s", own_dir(3));
+    return target;
 }
 
 void versions_init(void) {
@@ -66,7 +111,7 @@ void versions_init(void) {
 
 int version_select(const char *id) {
     if (!gng_nversions) {
-        fprintf(stderr, "No hay ninguna versión del juego preparada en %s\n", version_data_dir());
+        fprintf(stderr, "No version of the game prepared in %s\n", version_data_dir());
         return -1;
     }
     int i = 0;
@@ -83,7 +128,7 @@ int version_select(const char *id) {
 #ifdef GNG_ENGINE
     void (*run)(int32_t) = engine_load(i);
     if (!run) {
-        fprintf(stderr, "No se ha podido compilar el código de %s\n", vid);
+        fprintf(stderr, "The code of %s could not be compiled\n", vid);
         return -1;
     }
     cpu_run = run;
@@ -98,7 +143,7 @@ int version_select(const char *id) {
     board_init(maincpu, audiocpu);
     return i;
 missing:
-    fprintf(stderr, "Falta %s: compila con 'make' (y, si quieres, instala con ./instalar.sh).\n", path);
+    fprintf(stderr, "%s is missing: build with 'make' (and, if you like, install with ./instalar.sh).\n", path);
     return -1;
 }
 

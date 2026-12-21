@@ -230,7 +230,7 @@ carpeta en vez de en las de arriba. Al arrancar, la terminal dice qué fichero d
 
 > [!TIP]
 > Para llevarte el juego compilado, copia la carpeta `build/` entera (el ejecutable y su carpeta
-> `data`), copia dentro la carpeta `lang/` del proyecto (si no, el menú sale en castellano) y crea
+> `data`), copia dentro la carpeta `lang/` del proyecto (si no, el menú solo sale en inglés) y crea
 > el `portable.txt`. Recuerda que lleva dentro el juego: es solo para ti.
 
 <a id="problemas"></a>

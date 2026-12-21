@@ -48,7 +48,7 @@
 | `src/` | El port en C |
 | `src/engine/` | El [motor sin el juego](#motor) |
 | `src/prepare/` | Identificación de ROMs, recompilador y gráficos, en C (ver [Proceso de compilación](#proceso-de-compilacion)) |
-| `lang/` | Traducciones (`en.txt`, `ru.txt`); el castellano va dentro (`src/lang_es.def`) |
+| `lang/` | Traducciones (`es.txt`, `ru.txt`); el inglés va dentro (`src/lang_en.def`) |
 | `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) |
 | `docs/` | Documentación |
 | `build/` | Código, datos y ejecutables generados (ignorado por git) |
@@ -112,10 +112,26 @@ no hay descargas.
 
 ```bash
 make engine                          # la primera vez descarga TinyCC (necesita git)
-make build/gng_prepare               # prepara los datos a partir de tus ROMs...
-./build/gng_prepare build roms       # ...solo si no has ejecutado 'make' antes
+./build/engine/gng --prepare roms    # solo la primera vez: prepara tus ROMs
 ./build/engine/gng
 ```
+
+Hay dos formas de darle las ROMs:
+
+- **La carpeta `roms` junto al programa.** Deja ahí tus zip y abre el juego: prepara lo que sea nuevo.
+  Si todavía no hay juego, crea la carpeta y lo avisa en pantalla.
+- **`gng --prepare`**, sin ventana y sin preguntar nada. Es la que sirve para lanzadores y scripts.
+
+| `gng --prepare` | |
+|---|---|
+| `RUTA...` | Zip o carpetas con zip. Sin ninguna, solo compila lo que ya esté preparado |
+| `--input=ID:RUTA` | Lo mismo, con un nombre para decir qué fichero no vale |
+| `--data=CARPETA` | Dónde dejar el resultado. Si no se indica: `$GNG_DATA`, `$RECOMPLAUNCHER_DATA/data`, la carpeta del programa con `portable.txt`, o la que ya tenga datos |
+| `--version=SET` | Versión que se compila (`gngb`, `makaimurg`...). Si no se indica, la de la configuración |
+
+Termina con 0 solo si el juego está listo, y entonces deja `prepared.txt` en la carpeta de datos. Con
+[Recomp Launcher](https://recomplauncher.com/sdk) (variable `RECOMPLAUNCHER`) escribe
+`progress 0.5 texto` y `wrong-input ID motivo`.
 
 ```mermaid
 flowchart TD
@@ -132,8 +148,8 @@ flowchart TD
   compilar si una actualización cambia el recompilador, `cpu.h`, `runtime.h` o la revisión de TinyCC.
 - Las ROMs solo hacen falta para preparar los datos; después se pueden borrar.
 - Cada programa ocupa unos 46 MB en disco (68 MB en arm64).
-- `src/engine/engine.c` lleva la tabla de versiones y el código guardado. Todo lo demás es común con la
-  compilación normal.
+- `src/engine/engine.c` lleva la tabla de versiones y el código guardado, y `src/engine/setup.c`, la
+  preparación. Todo lo demás es común con la compilación normal.
 
 <a id="el-recompilador"></a>
 ## 🔁 El recompilador
@@ -379,10 +395,12 @@ puede dar un guion (como `tests/partida.txt`) para reproducir pulsaciones grabad
 <a id="idiomas"></a>
 ## 🌍 Idiomas
 
-- El castellano va dentro del programa (`src/lang_es.def`) y es la base: lo que le falte a una
-  traducción sale en castellano.
-- Los demás idiomas son ficheros de texto en `lang/` con líneas `CLAVE = TEXTO`. Copiar `en.txt`
-  como, por ejemplo, `fr.txt` y traducirlo añade un idioma sin recompilar.
+- El inglés va dentro del programa (`src/lang_en.def`) y es la base: lo que le falte a una
+  traducción sale en inglés.
+- Los demás idiomas son ficheros de texto en `lang/` con líneas `CLAVE = TEXTO`, y no hace falta
+  recompilar. Para añadir uno, saca los textos en inglés con
+  `python3 tools/check_lang.py --template > lang/fr.txt` (francés, en este ejemplo) y traduce la
+  parte derecha.
 - `python3 tools/check_lang.py lang/xx.txt` avisa de claves que faltan o sobran, `%d`/`%s` que no
   coinciden y textos que no caben en pantalla.
 

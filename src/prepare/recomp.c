@@ -422,7 +422,7 @@ static void put_ins(gen_t *g, const entry_t *e, const entry_t *next) {
         /* wait for an interrupt, even a masked one */
         sb_printf(o, LINE "if (!irq_line) { c.pc = 0x%04x; cycles = 0; cpu_stop = 1; return; }\n", addr);
     } else {                            /* cwai, swi, swi2, swi3: the game never uses them */
-        sb_printf(o, LINE "fatal(\"instrucción no soportada (%s)\", 0x%04x);\n", m, addr);
+        sb_printf(o, LINE "fatal(\"unsupported instruction (%s)\", 0x%04x);\n", m, addr);
         flow_end = 1;
         g->st.unsupported++;
     }
@@ -507,7 +507,7 @@ static void put_dispatch(gen_t *g) {
                "        else if (c.pc >= 0x4000) n = own_bank[current_bank()][c.pc - 0x4000];\n"
                "        else if (c.pc < 0x3000) n = own_ram[c.pc];\n"
                "        else n = 255;\n"
-               "        if (n == 255) fatal(\"salto a código no recompilado\", c.pc);\n"
+               "        if (n == 255) fatal(\"jump to code that was not recompiled\", c.pc);\n"
                "        chunks[n]();\n"
                "    }\n"
                "}\n");

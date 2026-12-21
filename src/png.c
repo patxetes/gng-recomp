@@ -207,7 +207,7 @@ uint32_t *png_load(const char *path, int *w, int *h) {
         p += 12 + len;
     }
     if (width <= 0 || height <= 0 || width > 8192 || height > 8192 || !idat || idat_len < 2) goto done;
-    if (interlace) { fprintf(stderr, "%s: PNG entrelazado, no se puede leer\n", path); goto done; }
+    if (interlace) { fprintf(stderr, "%s: interlaced PNG, cannot be read\n", path); goto done; }
     int channels = ctype == 0 ? 1 : ctype == 2 ? 3 : ctype == 3 ? 1 : ctype == 4 ? 2 : ctype == 6 ? 4 : 0;
     if (!channels || (depth != 1 && depth != 2 && depth != 4 && depth != 8 && depth != 16)) goto done;
 

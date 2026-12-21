@@ -28,6 +28,7 @@ enum {
     MENU_REC       = 8192,  /* empezar o parar la grabación de la partida */
     MENU_PLAY      = 16384, /* ver la última grabación (o pararla) */
     MENU_EXPORT    = 32768, /* exportar a vídeo la grabación elegida en VER */
+    MENU_LINK      = 65536, /* open the project website */
 };
 
 extern int menu_visible;

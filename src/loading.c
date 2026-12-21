@@ -59,7 +59,7 @@ static const uint32_t *loading_bg(int wide) {
         char p[600];
         snprintf(p, sizeof p, "%s/pantalla_carga.png", config_dir());
         load_img = png_load(p, &load_w, &load_h);
-        if (load_img) printf("Pantalla de carga: %s (%dx%d)\n", p, load_w, load_h);
+        if (load_img) printf("Loading screen: %s (%dx%d)\n", p, load_w, load_h);
     }
     if (!load_img) return NULL;
     int tw = wide ? WIDE_W : SCREEN_W;

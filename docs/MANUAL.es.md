@@ -11,8 +11,8 @@
 El juego es la recreativa tal cual; el port solo añade cosas alrededor. Este manual explica cómo se
 juega y qué hace cada opción del menú.
 
-El menú sale en castellano, inglés o ruso (Tab > SISTEMA > IDIOMA); la primera vez se usa el
-idioma del sistema. Los textos del propio juego (marcador, GAME OVER...) son los de la placa
+El menú sale en inglés, castellano o ruso (Tab > SISTEMA > IDIOMA); la primera vez se usa el
+idioma del sistema, o el inglés si no es ninguno de ellos. Los textos del propio juego (marcador, GAME OVER...) son los de la placa
 original.
 
 - [🕹️ Controles](#controles)
@@ -93,6 +93,7 @@ Tab, Start o el botón central para cerrar.
 | **SISTEMA** | Lo que añade el port: **SONIDO**, **VÍDEO**, **CONTROLES**, **PROCESADOR**, **IDIOMA** e **INICIO RÁPIDO** |
 | **ESTADOS Y GRABACIONES** | Ranura de los estados guardados, GUARDAR y CARGAR; GRABAR, VER, EXPORTAR y CON FILTROS para las grabaciones, y cuántas hay |
 | **PUNTUACIONES** | Las 10 mejores de cada versión |
+| **ACERCA DE** | Versión, tipo de compilación y web del proyecto (Intro la abre en el navegador) |
 | **REINICIAR LA PLACA** | Como apagar y encender la máquina |
 | **SALIR DEL JUEGO** | |
 

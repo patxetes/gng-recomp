@@ -48,7 +48,7 @@
 | `src/` | The port in C |
 | `src/engine/` | The [engine without the game](#engine) |
 | `src/prepare/` | ROM identification, recompiler and graphics, in C (see [Build pipeline](#build-pipeline)) |
-| `lang/` | Translations (`en.txt`, `ru.txt`); Spanish is built in (`src/lang_es.def`) |
+| `lang/` | Translations (`es.txt`, `ru.txt`); English is built in (`src/lang_en.def`) |
 | `tests/` | Recorded input scripts (a test game, sound commands) |
 | `docs/` | Documentation |
 | `build/` | Generated code, data and executables (ignored by git) |
@@ -111,10 +111,27 @@ downloads yet.
 
 ```bash
 make engine                          # downloads TinyCC the first time (needs git)
-make build/gng_prepare               # prepares the data from your ROMs...
-./build/gng_prepare build roms       # ...only if you have not run 'make' before
+./build/engine/gng --prepare roms    # only the first time: prepares your ROMs
 ./build/engine/gng
 ```
+
+There are two ways to give it the ROMs:
+
+- **The `roms` folder next to the program.** Leave your zips there and open the game: it prepares
+  whatever is new. If there is no game yet, it creates the folder and says so on the screen.
+- **`gng --prepare`**, without a window and without asking anything. It is the one for launchers and
+  scripts.
+
+| `gng --prepare` | |
+|---|---|
+| `PATH...` | Zips or folders with zips. With none, it only compiles what is already prepared |
+| `--input=ID:PATH` | The same, with a name to say which file is wrong |
+| `--data=DIR` | Where to leave the result. If not given: `$GNG_DATA`, `$RECOMPLAUNCHER_DATA/data`, the program's folder with `portable.txt`, or the folder that already has data |
+| `--version=SET` | Version to compile (`gngb`, `makaimurg`...). If not given, the one in the settings |
+
+It exits with 0 only if the game is ready, and then leaves `prepared.txt` in the data folder. Under
+[Recomp Launcher](https://recomplauncher.com/sdk) (`RECOMPLAUNCHER` set) it writes `progress 0.5 text`
+and `wrong-input ID reason`.
 
 ```mermaid
 flowchart TD
@@ -131,8 +148,8 @@ flowchart TD
   if an update changes the recompiler, `cpu.h`, `runtime.h` or the TinyCC revision.
 - The ROMs are only needed to prepare the data; after that they can be deleted.
 - Each program takes about 46 MB on disk (68 MB on arm64).
-- `src/engine/engine.c` has the version table and the saved code. Everything else is shared with the
-  normal build.
+- `src/engine/engine.c` has the version table and the saved code, and `src/engine/setup.c` the
+  preparation. Everything else is shared with the normal build.
 
 <a id="the-recompiler"></a>
 ## 🔁 The recompiler
@@ -377,10 +394,11 @@ python3 tools/compare_audio.py out/mame_partida.wav out/partida.wav out/comparac
 <a id="languages"></a>
 ## 🌍 Languages
 
-- Spanish is built into the program (`src/lang_es.def`) and is the fallback: anything missing in a
-  translation is shown in Spanish.
-- Other languages are text files in `lang/` with `KEY = TEXT` lines. Copying `en.txt` as, say,
-  `fr.txt` and translating it adds a language without recompiling.
+- English is built into the program (`src/lang_en.def`) and is the fallback: anything missing in a
+  translation is shown in English.
+- Other languages are text files in `lang/` with `KEY = TEXT` lines, and need no recompiling. To add
+  one, get the English texts with `python3 tools/check_lang.py --template > lang/fr.txt` (French in
+  this example) and translate the right-hand side.
 - `python3 tools/check_lang.py lang/xx.txt` reports missing or extra keys, mismatched `%d`/`%s` and
   texts that do not fit on screen.
 

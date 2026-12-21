@@ -65,7 +65,8 @@ build/versions.mk: $(TOOLS) $(ROMS) $(TRACE)
 	@touch $@
 
 # The engine and the preparation step do not use the Python tools or need ROMs
-ifeq ($(filter engine build/engine/% build/gng_prepare%,$(MAKECMDGOALS)),)
+NO_GAME := engine build/engine/% build/win/engine/% build/gng_prepare%
+ifneq ($(if $(MAKECMDGOALS),$(filter-out $(NO_GAME),$(MAKECMDGOALS)),all),)
 -include build/versions.mk
 endif
 
@@ -113,7 +114,7 @@ TCC_REV  := 3d75aa81765c1231b00a54249e3febb3619f0fb0
 TINYCC   ?= build/tinycc
 HOSTCC   ?= cc
 ENG      := $(OBJ)/engine
-ENG_SRC  := src/engine/engine.c $(filter-out src/prepare/main_prepare.c src/prepare/prepare.c,$(wildcard src/prepare/*.c))
+ENG_SRC  := src/engine/engine.c $(filter-out src/prepare/main_prepare.c,$(wildcard src/prepare/*.c))
 ENG_HDR  := $(wildcard src/*.h src/*.def src/engine/*.h src/prepare/*.h)
 # what decides the generated code: if it changes, players' saved code is made again
 ENG_SUM  := src/engine/engine.c src/engine/tcc/config.h src/prepare/recomp.c src/prepare/m6809.c src/prepare/m6809.h
@@ -146,8 +147,8 @@ $(ENG)/engine_gen.h: src/cpu.h src/runtime.h $(ENG_SUM) Makefile
 $(ENG)/gng_headless$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(COMMON) src/main_headless.c $(ENG_HDR)
 	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) -o $@ $(ENG_SRC) $(COMMON) src/main_headless.c $(ENG)/tcc/libtcc.o -lm $(ENG_LIBS) $(THREADS)
 
-$(ENG)/gng$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(COMMON) $(FRONT) $(RES) $(ENG_HDR)
-	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) $(SDL_CFLAGS) -o $@ $(ENG_SRC) $(COMMON) $(FRONT) $(RES) $(ENG)/tcc/libtcc.o $(SDL_LIBS) -lm $(ENG_LIBS) $(THREADS)
+$(ENG)/gng$(EXE): $(ENG_SRC) src/engine/setup.c $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(COMMON) $(FRONT) $(RES) $(ENG_HDR)
+	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) $(SDL_CFLAGS) -o $@ $(ENG_SRC) src/engine/setup.c $(COMMON) $(FRONT) $(RES) $(ENG)/tcc/libtcc.o $(SDL_LIBS) -lm $(ENG_LIBS) $(THREADS)
 
 # Preparation step in C (src/prepare/): the same as tools/build_versions.py, with no
 # Python. 'make' does not need it yet; check-prepare compares both, byte for byte

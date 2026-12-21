@@ -28,6 +28,12 @@ void versions_init(void);
 
 /* Carpeta con los datos de las versiones (ver version.c) */
 const char *version_data_dir(void);
+/* Use this one instead of looking for it */
+void version_set_data_dir(const char *dir);
+/* Where to put the data of new versions (engine only): the folder asked for
+   ($GNG_DATA, Recomp Launcher's, or next to the program in portable mode); if
+   none, the one that already has data; if none, the user's data folder */
+const char *version_target_dir(void);
 
 /* Carga <datos>/<id>/ (ROMs y gráficos) y deja la placa recién encendida.
    Si id no existe usa la primera versión (gngb). Devuelve su índice o -1. */

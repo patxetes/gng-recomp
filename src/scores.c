@@ -50,7 +50,7 @@ static uint32_t bcd_score(const uint8_t *p) {
    ignoran (y se quedan en el fichero, por si acaso). */
 
 static const uint64_t SIG_K0 = 0x476e47724d61636bULL, SIG_K1 = 0x417274687572b0b7ULL;
-#define HEADER "# gng-recomp: puntuaciones v2 (cada linea va firmada; si se toca, deja de valer)"
+#define HEADER "# gng-recomp: high scores v2 (each line is signed; if changed, it no longer counts)"
 
 #define ROTL(x, b) (uint64_t)(((x) << (b)) | ((x) >> (64 - (b))))
 #define SIPROUND do { \
@@ -135,7 +135,7 @@ static void load(void) {
         else bad++;
     }
     fclose(f);
-    if (bad) fprintf(stderr, "puntuaciones: %d línea(s) con la firma mal, no se tienen en cuenta\n", bad);
+    if (bad) fprintf(stderr, "high scores: %d line(s) with a wrong signature, ignored\n", bad);
     if (!signed_file && n) rewrite();         /* fichero de antes de las firmas: se firma una vez */
 }
 

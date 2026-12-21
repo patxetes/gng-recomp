@@ -22,13 +22,13 @@ enum {
 
 const rom_version_t rom_versions[] = {
     /* The base of the port */
-    { .id = "gngb", .name = "MUNDIAL 3", .desc = "GNGB: MUNDIAL SET 3 (LA BASE)",
+    { .id = "gngb", .name = "WORLD 3", .desc = "GNGB: WORLD SET 3 (THE BASE)",
       .code = "gngb", .ram_code = 0x55D1,
       .hooks = { { 0xF0FB, 0xF157, HOOK_GOD_ENEMY }, { 0xF530, 0xF5A1, HOOK_GOD_SHOT },
                  { 0x8E54, 0x8E54, HOOK_WIDE_VISIBLE }, { 0x8430, 0x8430, HOOK_CAM_MIN },
                  { 0x844F, 0x844F, HOOK_CAM_MOVE } } },
 
-    { .id = "gng", .name = "MUNDIAL 1", .desc = "GNG: MUNDIAL SET 1",
+    { .id = "gng", .name = "WORLD 1", .desc = "GNG: WORLD SET 1",
       .code = "gng", .ram_code = 0x55D1,
       .hooks = { { 0xF108, 0xF164, HOOK_GOD_ENEMY }, { 0xF53D, 0xF5AE, HOOK_GOD_SHOT },
                  { 0x8E61, 0x8E61, HOOK_WIDE_VISIBLE }, { 0x843D, 0x843D, HOOK_CAM_MIN },
@@ -39,7 +39,7 @@ const rom_version_t rom_versions[] = {
           { GG5, 1, { { 0xed28e86e, 0x8000 } } } } },
 
     /* Same program as gngb, on a board with 32 KB graphics chips (two 16 KB ones inside) */
-    { .id = "gnga", .name = "MUNDIAL 2", .desc = "GNGA: MUNDIAL 2, GRÁFICOS JAPONESES",
+    { .id = "gnga", .name = "WORLD 2", .desc = "GNGA: WORLD 2, JAPANESE GRAPHICS",
       .code = "gngb", .ram_code = 0x55D1, .cross = 1,
       .hooks = { { 0xF0FB, 0xF157, HOOK_GOD_ENEMY }, { 0xF530, 0xF5A1, HOOK_GOD_SHOT },
                  { 0x8E54, 0x8E54, HOOK_WIDE_VISIBLE }, { 0x8430, 0x8430, HOOK_CAM_MIN },
@@ -49,7 +49,7 @@ const rom_version_t rom_versions[] = {
           { GG17, 1, { { 0x4613afdc, 0x4000 } } },
           { GG14, 1, { { 0x608d68d5, 0x4000 } } } } },
 
-    { .id = "gngc", .name = "MUNDIAL 4", .desc = "GNGC: MUNDIAL SET 4",
+    { .id = "gngc", .name = "WORLD 4", .desc = "GNGC: WORLD SET 4",
       .code = "gngc", .ram_code = 0x55D1,
       .hooks = { { 0xF028, 0xF084, HOOK_GOD_ENEMY }, { 0xF45D, 0xF4CE, HOOK_GOD_SHOT },
                  { 0x8CB7, 0x8CB7, HOOK_WIDE_VISIBLE }, { 0x8293, 0x8293, HOOK_CAM_MIN },
@@ -59,7 +59,7 @@ const rom_version_t rom_versions[] = {
           { GG3, 2, { { 0xb6b91cfb, 0x4000 }, { 0xa5cfa928, 0x4000 } } },
           { GG5, 2, { { 0xfd9a8dda, 0x4000 }, { 0x13cf6238, 0x4000 } } } } },
 
-    { .id = "gngt", .name = "EE.UU.", .desc = "GNGT: ESTADOS UNIDOS (TAITO)",
+    { .id = "gngt", .name = "USA", .desc = "GNGT: UNITED STATES (TAITO)",
       .code = "gngt", .ram_code = 0x55E7,
       .hooks = { { 0xF11B, 0xF177, HOOK_GOD_ENEMY }, { 0xF550, 0xF5C1, HOOK_GOD_SHOT },
                  { 0x8E64, 0x8E64, HOOK_WIDE_VISIBLE }, { 0x8440, 0x8440, HOOK_CAM_MIN },
@@ -70,7 +70,7 @@ const rom_version_t rom_versions[] = {
           { GG5, 1, { { 0x8f7cff61, 0x8000 } } } } },
 
     /* The only one with the invincibility switch */
-    { .id = "makaimur", .name = "JAPÓN A", .desc = "MAKAIMURA: JAPÓN REVISIÓN A",
+    { .id = "makaimur", .name = "JAPAN A", .desc = "MAKAIMURA: JAPAN REVISION A",
       .code = "makaimur", .ram_code = 0x560C, .cross = 1, .invincible = 1,
       .hooks = { { 0xF04B, 0xF0AD, HOOK_GOD_ENEMY }, { 0xF486, 0xF4FD, HOOK_GOD_SHOT },
                  { 0x8CAB, 0x8CAB, HOOK_WIDE_VISIBLE }, { 0x8287, 0x8287, HOOK_CAM_MIN },
@@ -82,7 +82,7 @@ const rom_version_t rom_versions[] = {
           { GG17, 1, { { 0x4613afdc, 0x4000 } } },
           { GG14, 1, { { 0x608d68d5, 0x4000 } } } } },
 
-    { .id = "makaimurb", .name = "JAPÓN B", .desc = "MAKAIMURA: JAPÓN REVISIÓN B",
+    { .id = "makaimurb", .name = "JAPAN B", .desc = "MAKAIMURA: JAPAN REVISION B",
       .code = "makaimurb", .ram_code = 0x560C, .cross = 1,
       .hooks = { { 0xF033, 0xF08F, HOOK_GOD_ENEMY }, { 0xF468, 0xF4D9, HOOK_GOD_SHOT },
                  { 0x8CA7, 0x8CA7, HOOK_WIDE_VISIBLE }, { 0x8283, 0x8283, HOOK_CAM_MIN },
@@ -95,7 +95,7 @@ const rom_version_t rom_versions[] = {
           { GG17, 1, { { 0x4613afdc, 0x4000 } } },
           { GG14, 1, { { 0x608d68d5, 0x4000 } } } } },
 
-    { .id = "makaimurc", .name = "JAPÓN C", .desc = "MAKAIMURA: JAPÓN REVISIÓN C",
+    { .id = "makaimurc", .name = "JAPAN C", .desc = "MAKAIMURA: JAPAN REVISION C",
       .code = "makaimurc", .ram_code = 0x560C, .cross = 1,
       .hooks = { { 0xF040, 0xF09C, HOOK_GOD_ENEMY }, { 0xF475, 0xF4E6, HOOK_GOD_SHOT },
                  { 0x8CB4, 0x8CB4, HOOK_WIDE_VISIBLE }, { 0x8290, 0x8290, HOOK_CAM_MIN },
@@ -107,7 +107,7 @@ const rom_version_t rom_versions[] = {
           { GG17, 1, { { 0x4613afdc, 0x4000 } } },
           { GG14, 1, { { 0x608d68d5, 0x4000 } } } } },
 
-    { .id = "makaimurg", .name = "JAPÓN G", .desc = "MAKAIMURA: JAPÓN REVISIÓN G",
+    { .id = "makaimurg", .name = "JAPAN G", .desc = "MAKAIMURA: JAPAN REVISION G",
       .code = "makaimurg", .ram_code = 0x560C, .cross = 1,
       .hooks = { { 0xF057, 0xF0B3, HOOK_GOD_ENEMY }, { 0xF48C, 0xF4FD, HOOK_GOD_SHOT },
                  { 0x8CB7, 0x8CB7, HOOK_WIDE_VISIBLE }, { 0x8293, 0x8293, HOOK_CAM_MIN },
@@ -120,7 +120,7 @@ const rom_version_t rom_versions[] = {
           { GG14, 1, { { 0x608d68d5, 0x4000 } } } } },
 
     /* Does not copy code to RAM; different backgrounds and some sprites */
-    { .id = "gngprot", .name = "PROTOTIPO", .desc = "GNGPROT: PROTOTIPO (INCOMPLETO)",
+    { .id = "gngprot", .name = "PROTOTYPE", .desc = "GNGPROT: PROTOTYPE (UNFINISHED)",
       .code = "gngprot", .ram_code = NO_RAM_CODE,
       .hooks = { { 0xEE38, 0xEE93, HOOK_GOD_ENEMY }, { 0xF123, 0xF194, HOOK_GOD_SHOT },
                  { 0x8BD5, 0x8BD5, HOOK_WIDE_VISIBLE }, { 0x81C2, 0x81C2, HOOK_CAM_MIN },
@@ -144,7 +144,7 @@ const rom_version_t rom_versions[] = {
           { PROM_PRIO, 0, { { 0, 0 } } } } },
 
     /* Same program as gngb, split into 16 KB chips; different sound */
-    { .id = "gngbl", .name = "PIRATA CRUZ", .desc = "GNGBL: PIRATA CON CRUCIFIJO",
+    { .id = "gngbl", .name = "BOOTLEG CROSS", .desc = "GNGBL: BOOTLEG WITH A CROSS",
       .code = "gngb", .ram_code = 0x55D1, .cross = 1,
       .hooks = { { 0xF0FB, 0xF157, HOOK_GOD_ENEMY }, { 0xF530, 0xF5A1, HOOK_GOD_SHOT },
                  { 0x8E54, 0x8E54, HOOK_WIDE_VISIBLE }, { 0x8430, 0x8430, HOOK_CAM_MIN },
@@ -160,7 +160,7 @@ const rom_version_t rom_versions[] = {
           { PROM_PRIO, 0, { { 0, 0 } } } } },
 
     /* Exact copy of gng; its zip lacks the 4000-7fff chip, which comes from gng.zip */
-    { .id = "gngbla", .name = "PIRATA (A)", .desc = "GNGBLA: COPIA DE GNG CON CRUZ",
+    { .id = "gngbla", .name = "BOOTLEG (A)", .desc = "GNGBLA: COPY OF GNG WITH CROSS",
       .code = "gng", .ram_code = 0x55D1, .cross = 1,
       .hooks = { { 0xF108, 0xF164, HOOK_GOD_ENEMY }, { 0xF53D, 0xF5AE, HOOK_GOD_SHOT },
                  { 0x8E61, 0x8E61, HOOK_WIDE_VISIBLE }, { 0x843D, 0x843D, HOOK_CAM_MIN },
@@ -173,7 +173,7 @@ const rom_version_t rom_versions[] = {
           { GG14, 1, { { 0x608d68d5, 0x4000 } } } } },
 
     /* gng with 12 bytes changed */
-    { .id = "gngblita", .name = "PIRATA ITALIA", .desc = "GNGBLITA: GNG CON MÁS DIFICULTAD",
+    { .id = "gngblita", .name = "BOOTLEG ITALY", .desc = "GNGBLITA: GNG, HARDER",
       .code = "gngblita", .ram_code = 0x55D1,
       .hooks = { { 0xF108, 0xF164, HOOK_GOD_ENEMY }, { 0xF53D, 0xF5AE, HOOK_GOD_SHOT },
                  { 0x8E61, 0x8E61, HOOK_WIDE_VISIBLE }, { 0x843D, 0x843D, HOOK_CAM_MIN },
@@ -184,7 +184,7 @@ const rom_version_t rom_versions[] = {
           { GG5, 1, { { 0xed28e86e, 0x8000 } } } } },
 
     /* Exact copy of makaimurb, with the sprites and letters of gngb */
-    { .id = "makaimurbbl", .name = "PIRATA JAPÓN", .desc = "MAKAIMURBBL: COPIA DE LA JAPÓN B",
+    { .id = "makaimurbbl", .name = "BOOTLEG JAPAN", .desc = "MAKAIMURBBL: COPY OF JAPAN B",
       .code = "makaimurb", .ram_code = 0x560C,
       .hooks = { { 0xF033, 0xF08F, HOOK_GOD_ENEMY }, { 0xF468, 0xF4D9, HOOK_GOD_SHOT },
                  { 0x8CA7, 0x8CA7, HOOK_WIDE_VISIBLE }, { 0x8283, 0x8283, HOOK_CAM_MIN },

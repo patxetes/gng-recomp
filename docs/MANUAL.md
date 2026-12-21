@@ -12,7 +12,7 @@ The game is the arcade machine as it was; the port only adds things around it. T
 how to play and what each menu option does.
 
 The menu is shown in English, Spanish or Russian (Tab > SYSTEM > LANGUAGE); the first time, the
-system language is used. The texts of the game itself (score display, GAME OVER...) are those of the
+system language is used, or English if it is not one of them. The texts of the game itself (score display, GAME OVER...) are those of the
 original board.
 
 - [🕹️ Controls](#controls)
@@ -94,6 +94,7 @@ and Tab, Start or the central button to close it.
 | **SYSTEM** | What the port adds: **SOUND**, **VIDEO**, **CONTROLS**, **PROCESSOR**, **LANGUAGE** and **QUICK START** |
 | **STATES AND RECORDINGS** | Save state slot, SAVE and LOAD; RECORD, WATCH, EXPORT and WITH FILTERS for recordings, and how many you have |
 | **HIGH SCORES** | The top 10 of each version |
+| **ABOUT** | Version, kind of build and project website (Enter opens it in the browser) |
 | **RESET THE BOARD** | Like switching the machine off and on |
 | **QUIT THE GAME** | |
 

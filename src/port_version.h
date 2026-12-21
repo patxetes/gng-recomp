@@ -1,11 +1,15 @@
 #ifndef GNG_PORT_VERSION_H
 #define GNG_PORT_VERSION_H
 
-/* Versión del port y novedades de esta entrega (se ven al arrancar) */
-#define PORT_VERSION "2026.12.21-1"
-/* Solo las novedades de ESTA versión (las anteriores, en las releases de GitHub) */
+/* Version of the port and what is new in it (shown at startup) */
+#define PORT_VERSION "2026.12.21-3"
+/* Only what is new in THIS version (older ones are in the GitHub releases) */
 #define PORT_NOTES \
-    "Cambio interno, se juega igual: 'make engine' crea un motor sin nada del juego\n" \
-    "  dentro, que compila el código en tu equipo a partir de tus ROMs"
+    "Menu > ABOUT: version, kind of build and project website.\n" \
+    "English is now the default language; other languages follow the system's."
+
+/* Project website; the ROM font only has capitals, and GitHub does not mind */
+#define PORT_URL "https://github.com/patxetes/gng-recomp"
+#define PORT_URL_TEXT "GITHUB.COM/PATXETES/GNG-RECOMP"
 
 #endif

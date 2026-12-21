@@ -24,8 +24,7 @@
 #include "../platform.h"
 #include "../runtime.h"
 #include "../version.h"
-#include "../prepare/recomp.h"
-#include "../prepare/roms.h"
+#include "../prepare/prepare.h"
 #include "../prepare/zip.h"
 
 /* Made by the Makefile: engine_headers[] (cpu.h and runtime.h as text),
@@ -66,18 +65,8 @@ const gng_version_t *gng_versions;
 int gng_nversions;
 static char data_dir[512];
 
-static int complete(const char *dir, const rom_version_t *v) {
-    static const char *const files[] = { "maincpu.bin", "audiocpu.bin", "gfx.bin" };
-    for (int i = 0; i < 3; i++) {
-        char p[700];
-        snprintf(p, sizeof p, "%s/%s/%s", dir, v->id, files[i]);
-        if (!plat_file_exists(p)) return 0;
-    }
-    return 1;
-}
-
 int engine_has_data(const char *dir) {
-    for (int i = 0; i < rom_nversions; i++) if (complete(dir, &rom_versions[i])) return 1;
+    for (int i = 0; i < rom_nversions; i++) if (prep_version_ready(dir, &rom_versions[i])) return 1;
     return 0;
 }
 
@@ -85,12 +74,12 @@ void engine_scan(const char *dir) {
     /* one spare, empty entry: version_cur() always has something to return */
     if (!table) table = calloc((size_t)rom_nversions + 1, sizeof *table);
     if (!source) source = calloc((size_t)rom_nversions + 1, sizeof *source);
-    if (!table || !source) { fprintf(stderr, "Sin memoria\n"); exit(1); }
+    if (!table || !source) { fprintf(stderr, "Out of memory\n"); exit(1); }
     snprintf(data_dir, sizeof data_dir, "%s", dir);
     int n = 0;
     for (int i = 0; i < rom_nversions; i++) {
         const rom_version_t *v = &rom_versions[i];
-        if (!complete(dir, v)) continue;
+        if (!prep_version_ready(dir, v)) continue;
         source[n] = v;
         table[n++] = (gng_version_t){ v->id, v->name, v->desc, NULL, v->cross, v->invincible, v->hw, v->hidden };
     }
