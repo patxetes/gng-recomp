@@ -238,7 +238,7 @@ carpeta en vez de en las de arriba. Al arrancar, la terminal dice qué fichero d
 
 | Síntoma | Qué pasa y qué hacer |
 |---|---|
-| **«Falta .../maincpu.bin»** | No se han preparado los datos de las ROMs. Comprueba que `gngb.zip` está en `roms/` y vuelve a ejecutar `make -j$(nproc)` |
+| **«.../maincpu.bin is missing»** | No se han preparado los datos de las ROMs. Comprueba que `gngb.zip` está en `roms/` y vuelve a ejecutar `make -j$(nproc)` |
 | **`make` no encuentra `SDL.h` o `sdl2-config`** | Falta SDL2 del paso 1 |
 | **Error de Python con `numpy` o `PIL`** | Faltan esos paquetes del paso 1 |
 | **Una versión no aparece en el menú** | Su zip no está en `roms/` o le faltan chips. Algunos sets de MAME (los «split») necesitan también el zip de la versión de la que dependen; ver la [guía de ROMs](../roms/README.es.md) |

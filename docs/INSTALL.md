@@ -237,7 +237,7 @@ of the ones above. At start-up the terminal shows which settings file is in use.
 
 | Symptom | What is wrong and what to do |
 |---|---|
-| **"Falta .../maincpu.bin"** (missing data file) | The ROM data has not been prepared. Check that `gngb.zip` is in `roms/` and run `make -j$(nproc)` again |
+| **".../maincpu.bin is missing"** | The ROM data has not been prepared. Check that `gngb.zip` is in `roms/` and run `make -j$(nproc)` again |
 | **`make` cannot find `SDL.h` or `sdl2-config`** | SDL2 from step 1 is missing |
 | **Python error about `numpy` or `PIL`** | Those packages from step 1 are missing |
 | **A version does not appear in the menu** | Its zip is not in `roms/` or some of its chips are missing. Some MAME sets ("split" sets) also need the zip of their parent version; see the [ROMs guide](../roms/README.md) |

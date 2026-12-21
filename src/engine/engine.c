@@ -17,6 +17,10 @@
 #include <unistd.h>
 #endif
 
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
 #include "engine.h"
 #include "libtcc.h"
 #include "../cpu.h"
@@ -76,6 +80,12 @@ void engine_scan(const char *dir) {
     if (!source) source = calloc((size_t)rom_nversions + 1, sizeof *source);
     if (!table || !source) { fprintf(stderr, "Out of memory\n"); exit(1); }
     snprintf(data_dir, sizeof data_dir, "%s", dir);
+#ifdef __GLIBC__
+    /* TinyCC runs the code from malloc'd memory. SELinux (Fedora and others) does not
+       allow that in the heap, where glibc may put big blocks after freeing one;
+       with a fixed threshold they are always mapped apart, which is allowed */
+    mallopt(M_MMAP_THRESHOLD, 1 << 20);
+#endif
     int n = 0;
     for (int i = 0; i < rom_nversions; i++) {
         const rom_version_t *v = &rom_versions[i];
