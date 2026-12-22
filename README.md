@@ -83,8 +83,8 @@ The details are in the [development documentation](docs/DEVELOPMENT.md).
 | 🧱 **Standard** (`make`) | An executable with the game inside, built from your ROMs | ❌ It contains the game |
 | ⚙️ **Engine** (`make engine`) | The same port with nothing of the game. It has a small C compiler inside and builds the game from your ROMs the first time you open it | ✅ It contains no game code or data |
 
-Both play exactly the same. The menu says which one you have in **ABOUT**. The engine is still being
-tested; it is what will make ready-to-use downloads possible.
+Both play exactly the same. The menu says which one you have in **ABOUT**. The engine is what
+the [ready-to-use downloads](docs/INSTALL.md#engine-package) are.
 
 <a id="features"></a>
 ## ✨ Features
@@ -103,7 +103,7 @@ tested; it is what will make ready-to-use downloads possible.
 | 🎬 | **Export to video** | Any recording to a 1080p MP4 with sound, with or without filters (needs ffmpeg) |
 | 📸 | **Screenshots** | Shift+F12 saves a PNG at the board's own resolution |
 | ⏳ | **Loading screen** | During the board's memory test, with your own background image if you like |
-| ⚙️ | **Engine without the game** | Leave your ROMs (zip or 7z) in a folder and open it: no compiler or tools to install (in testing) |
+| ⚙️ | **Engine without the game** | Leave your ROMs (zip or 7z) in a folder and open it: no compiler or tools to install |
 | 📦 | **Installer** | Puts the game in the applications menu (Linux) or the Start menu (Windows), with its own icon |
 | 🌍 | **Languages** | English, Spanish and Russian; more can be added with a text file |
 
@@ -121,9 +121,9 @@ You need a computer with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu a
    menu. Once installed, neither the ROMs nor the project folder are needed.
 
 > [!TIP]
-> **On Windows, or on Linux x64 or ARM64** (a handheld console, for example), you can try the
-> [engine package](docs/INSTALL.md#engine-package) without building anything, on its own or with
-> [Recomp Launcher](docs/INSTALL.md#recomp-launcher). It is a test version.
+> **The easy way, without building anything:** on Windows, or on Linux x64 or ARM64 (a handheld console,
+> for example), download the [engine package](docs/INSTALL.md#engine-package), leave your ROM in its
+> `roms` folder and open it. It also works with [Recomp Launcher](docs/INSTALL.md#recomp-launcher).
 
 The exact commands for each system are in the [installation guide](docs/INSTALL.md), and the ROMs
 for each version in the [ROMs guide](roms/README.md).

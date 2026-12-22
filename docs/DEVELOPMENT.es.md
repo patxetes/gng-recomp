@@ -113,7 +113,7 @@ flowchart TD
 
 El ejecutable normal lleva dentro el juego traducido, así que no se puede compartir. `make engine`
 crea el mismo port **sin nada del juego dentro**: usa [TinyCC](https://github.com/TinyCC/tinycc) como
-biblioteca para compilar el código del juego en el equipo de quien juega. Está en pruebas. GitHub Actions
+biblioteca para compilar el código del juego en el equipo de quien juega. GitHub Actions
 [hace sus paquetes](#paquetes-automaticos) para Linux y Windows.
 
 ```bash
@@ -205,7 +205,7 @@ packaging/build-windows.sh    # desde Linux, con mingw-w64
 
 ```mermaid
 flowchart TD
-    P["Push a main o embedded-compiler"] --> C["Comprobaciones"]
+    P["Push a main"] --> C["Comprobaciones"]
     T["Push de una etiqueta, v2026.12.22-3"] --> C
     C --> L["Linux x64 y ARM64"]
     C --> W["Windows x64"]

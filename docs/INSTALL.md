@@ -12,9 +12,9 @@ No programming knowledge is needed: it is a handful of commands to copy and past
 The game is **built on your computer from your ROMs**, because the resulting program contains the game
 and cannot be distributed.
 
-There is also an [engine package](#engine-package), in testing, which needs nothing installed: it
-has nothing of the game inside and builds it by itself from your ROMs. For now there are
-packages for Linux (x64 and ARM64) and Windows (x64).
+**The easy way is the [engine package](#engine-package)**, which needs nothing installed: it has nothing
+of the game inside and builds it by itself from your ROMs. There are packages for Linux (x64 and ARM64)
+and Windows (x64). The rest of this guide is for building the port yourself.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
 - [🐧 Linux](#linux)
 - [🪟 Windows](#windows)
 - [🍎 macOS](#macos)
-- [⚙️ Engine package (in testing)](#engine-package), also [with Recomp Launcher](#recomp-launcher)
+- [⚙️ Engine package](#engine-package), also [with Recomp Launcher](#recomp-launcher)
 - [📁 Where things are stored](#where-things-are-stored)
 - [🆘 Troubleshooting](#troubleshooting)
 
@@ -207,18 +207,17 @@ There is no installer for macOS: play from the project folder with `./build/gng`
 rest go to `~/.config/gng-recomp`, as on Linux.
 
 <a id="engine-package"></a>
-## ⚙️ Engine package (in testing)
+## ⚙️ Engine package
 
 This is the port without the game. It has a small C compiler inside, so it builds the game from your
 ROMs the first time you open it, with nothing to install.
 
 > [!NOTE]
-> It is a test version, for **Linux x64** (ordinary PCs), **Linux ARM64** and **Windows x64**. The ARM64
-> one works on a real handheld console (ArmadaOS); the Windows one has only been tried with Wine. If you try it, please open an issue and say how it went.
+> There are packages for **Linux x64** (ordinary PCs), **Linux ARM64** (tried on a handheld console with
+> ArmadaOS) and **Windows x64**. If something fails on your system, please open an issue.
 
 1. **Download** `gng-recomp-<version>-Linux-x64.tar.gz` (or `-Linux-arm64`) from the
-   [releases page](https://github.com/patxetes/gng-recomp/releases) (it is marked as a pre-release)
-   and unpack it:
+   [releases page](https://github.com/patxetes/gng-recomp/releases) and unpack it:
    ```bash
    tar xf gng-recomp-*-Linux-x64.tar.gz
    cd gng-recomp-*-Linux-x64

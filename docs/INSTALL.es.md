@@ -12,9 +12,9 @@ No hace falta saber programar: son unos pocos comandos que se copian y se pegan 
 juego **se compila en tu equipo a partir de tus ROMs**, porque el programa resultante lleva dentro el
 juego y no se puede distribuir.
 
-También hay un [paquete del motor](#paquete-del-motor), en pruebas, que no necesita instalar nada: no
-lleva nada del juego y lo construye él solo con tus ROMs. De momento los
-hay para Linux (x64 y ARM64) y Windows (x64).
+**Lo más fácil es el [paquete del motor](#paquete-del-motor)**, que no necesita instalar nada: no lleva
+nada del juego y lo construye él solo con tus ROMs. Lo hay para Linux (x64 y ARM64) y Windows (x64). El
+resto de esta guía es para compilar tú el port.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
 - [🐧 Linux](#linux)
 - [🪟 Windows](#windows)
 - [🍎 macOS](#macos)
-- [⚙️ Paquete del motor (en pruebas)](#paquete-del-motor), también [con Recomp Launcher](#recomp-launcher)
+- [⚙️ Paquete del motor](#paquete-del-motor), también [con Recomp Launcher](#recomp-launcher)
 - [📁 Dónde se guarda cada cosa](#donde-se-guarda)
 - [🆘 Si algo no funciona](#problemas)
 
@@ -209,19 +209,17 @@ En macOS no hay instalador: se juega desde la carpeta del proyecto con `./build/
 configuración y lo demás van a `~/.config/gng-recomp`, como en Linux.
 
 <a id="paquete-del-motor"></a>
-## ⚙️ Paquete del motor (en pruebas)
+## ⚙️ Paquete del motor
 
 Es el port sin el juego. Lleva dentro un pequeño compilador de C, así que construye el juego con tus
 ROMs la primera vez que lo abres, sin instalar nada.
 
 > [!NOTE]
-> Es una versión de prueba, para **Linux x64** (los PC normales), **Linux ARM64** y **Windows x64**. La de
-> ARM64 funciona en una consola portátil de verdad (ArmadaOS); la de Windows solo se ha probado con Wine. Si lo pruebas, abre una issue y cuenta
-> cómo ha ido.
+> Hay paquetes para **Linux x64** (los PC normales), **Linux ARM64** (probado en una consola portátil con
+> ArmadaOS) y **Windows x64**. Si algo falla en tu sistema, abre una issue.
 
 1. **Descarga** `gng-recomp-<versión>-Linux-x64.tar.gz` (o `-Linux-arm64`) de la
-   [página de releases](https://github.com/patxetes/gng-recomp/releases) (está marcado como
-   «pre-release») y descomprímelo:
+   [página de releases](https://github.com/patxetes/gng-recomp/releases) y descomprímelo:
    ```bash
    tar xf gng-recomp-*-Linux-x64.tar.gz
    cd gng-recomp-*-Linux-x64

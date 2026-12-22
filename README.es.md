@@ -84,8 +84,8 @@ Los detalles están en la [documentación de desarrollo](docs/DEVELOPMENT.es.md)
 | 🧱 **Normal** (`make`) | Un ejecutable con el juego dentro, hecho a partir de tus ROMs | ❌ Lleva el juego dentro |
 | ⚙️ **Motor** (`make engine`) | El mismo port sin nada del juego. Lleva dentro un pequeño compilador de C y construye el juego con tus ROMs la primera vez que lo abres | ✅ No lleva código ni datos del juego |
 
-Los dos se juegan exactamente igual. En el menú, **ACERCA DE** dice cuál tienes. El motor todavía está
-en pruebas; es lo que permitirá ofrecer descargas listas para usar.
+Los dos se juegan exactamente igual. En el menú, **ACERCA DE** dice cuál tienes. El motor es lo
+que llevan las [descargas listas para usar](docs/INSTALL.es.md#paquete-del-motor).
 
 <a id="funciones"></a>
 ## ✨ Funciones
@@ -104,7 +104,7 @@ en pruebas; es lo que permitirá ofrecer descargas listas para usar.
 | 🎬 | **Exportar a vídeo** | Cualquier grabación a MP4 1080p con sonido, con o sin filtros (necesita ffmpeg) |
 | 📸 | **Capturas** | Mayús+F12 guarda un PNG a la resolución de la placa |
 | ⏳ | **Pantalla de carga** | Durante el test de memoria de la placa, con una imagen tuya de fondo si quieres |
-| ⚙️ | **Motor sin el juego** | Dejas tus ROMs (zip o 7z) en una carpeta y lo abres: sin instalar compiladores ni herramientas (en pruebas) |
+| ⚙️ | **Motor sin el juego** | Dejas tus ROMs (zip o 7z) en una carpeta y lo abres: sin instalar compiladores ni herramientas |
 | 📦 | **Instalador** | Pone el juego en el menú de aplicaciones (Linux) o en el menú Inicio (Windows), con su icono |
 | 🌍 | **Idiomas** | Inglés, castellano y ruso; se añaden más con un fichero de texto |
 
@@ -122,9 +122,9 @@ Hace falta un ordenador con **Linux** (probado en Arch/EndeavourOS, Debian, Ubun
    aplicaciones. Una vez instalado ya no hacen falta ni las ROMs ni la carpeta del proyecto.
 
 > [!TIP]
-> **En Windows, o en Linux x64 o ARM64** (una consola portátil, por ejemplo), puedes probar el
-> [paquete del motor](docs/INSTALL.es.md#paquete-del-motor) sin compilar nada, solo o con
-> [Recomp Launcher](docs/INSTALL.es.md#recomp-launcher). Es una versión de prueba.
+> **Lo más fácil, sin compilar nada:** en Windows, o en Linux x64 o ARM64 (una consola portátil, por
+> ejemplo), descarga el [paquete del motor](docs/INSTALL.es.md#paquete-del-motor), deja tu ROM en su
+> carpeta `roms` y ábrelo. También funciona con [Recomp Launcher](docs/INSTALL.es.md#recomp-launcher).
 
 Los comandos exactos de cada sistema están en la [guía de instalación](docs/INSTALL.es.md), y las
 ROMs de cada versión en la [guía de ROMs](roms/README.es.md).

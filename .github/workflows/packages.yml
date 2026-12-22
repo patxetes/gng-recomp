@@ -1,6 +1,6 @@
 # Builds the engine packages (they have nothing of the game inside).
 #
-# - Every push to main or embedded-compiler, and every pull request: builds and tests
+# - Every push to main, and every pull request: builds and tests
 #   them. The packages stay in the page of the run, under "Artifacts".
 # - Pushing a tag (v2026.12.22-3): the same, and leaves them in a DRAFT release, to
 #   check it, write the notes and publish it by hand.
@@ -10,7 +10,7 @@ name: Packages
 
 on:
   push:
-    branches: [main, embedded-compiler]
+    branches: [main]
     tags: ['v*']
     paths-ignore: ['**.md']
   pull_request:
@@ -131,7 +131,7 @@ jobs:
           done | grep -E '/data/|recompdata|\.(bin|o|7z|zip)$' && { echo "::error::Unexpected files in a package"; exit 1; }
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || {
             packaging/release-notes.sh > notes.md
-            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease \
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
               --title "gng-recomp $GITHUB_REF_NAME" --notes-file notes.md
           }
           gh release upload "$GITHUB_REF_NAME" packages/* --clobber
