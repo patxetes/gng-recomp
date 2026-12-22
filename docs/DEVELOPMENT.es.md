@@ -51,7 +51,7 @@
 | `packaging/` | Lo que va en los paquetes del motor: `pack.sh`, `recomplauncher.json`, textos y licencias |
 | `third_party/lzma/` | Descompresor de 7z del [LZMA SDK](https://www.7-zip.org/sdk.html), sin cambios (dominio público) |
 | `lang/` | Traducciones (`es.txt`, `ru.txt`); el inglés va dentro (`src/lang_en.def`) |
-| `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) |
+| `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) y la prueba del motor sin ROMs |
 | `docs/` | Documentación |
 | `build/` | Código, datos y ejecutables generados (ignorado por git) |
 | `out/` | Trazas, capturas, comparaciones (ignorado por git) |
@@ -113,9 +113,8 @@ flowchart TD
 
 El ejecutable normal lleva dentro el juego traducido, así que no se puede compartir. `make engine`
 crea el mismo port **sin nada del juego dentro**: usa [TinyCC](https://github.com/TinyCC/tinycc) como
-biblioteca para compilar el código del juego en el equipo de quien juega. Está en pruebas: de momento
-solo hay [paquetes para Linux](INSTALL.es.md#paquete-del-motor) hechos a mano. La idea es que
-GitHub Actions compile los paquetes de cada release.
+biblioteca para compilar el código del juego en el equipo de quien juega. Está en pruebas. GitHub Actions
+[hace sus paquetes](#paquetes-automaticos) para Linux y Windows.
 
 ```bash
 make engine                          # la primera vez descarga TinyCC (necesita git)
@@ -188,13 +187,45 @@ Para que funcione en sistemas más antiguos, compila con las bibliotecas de una 
 paquete usa las de Ubuntu 22.04). En un paquete, SDL2 va en `lib/`, con `-Wl,-rpath,'$$ORIGIN/lib'` en
 `SDL_LIBS`.
 
-**Hacer el paquete.** `packaging/pack.sh` prepara la carpeta y el `.tar.gz`: motor, SDL2, idiomas,
-licencias, `portable.txt` y `recomplauncher.json`. Para otro procesador, dale el `strip` adecuado en
-`STRIP`:
+**Hacer los paquetes a mano.** Son los scripts que usa GitHub Actions. Cada uno descarga su SDL2 (versión y
+sumas en `packaging/sdl2.sh`), compila el motor y deja el paquete en `build/packages/`:
 
 ```bash
-packaging/pack.sh build/engine Linux-x64 <SDL2>/lib/libSDL2-2.0.so.0 <código de SDL2>/LICENSE.txt
+packaging/build-linux.sh      # para el procesador de este equipo; mejor dentro de Ubuntu 22.04
+packaging/build-windows.sh    # desde Linux, con mingw-w64
 ```
+
+`packaging/pack.sh` es el último paso suelto: junta el motor, SDL2, los idiomas, las licencias,
+`portable.txt` y `recomplauncher.json`.
+
+<a id="paquetes-automaticos"></a>
+### 📦 Paquetes automáticos
+
+`.github/workflows/packages.yml` hace los paquetes en GitHub:
+
+```mermaid
+flowchart TD
+    P["Push a main o embedded-compiler"] --> C["Comprobaciones"]
+    T["Push de una etiqueta, v2026.12.22-3"] --> C
+    C --> L["Linux x64 y ARM64"]
+    C --> W["Windows x64"]
+    W --> R["Prueba en un Windows real"]
+    L --> A["Paquetes en la ejecución, en Artifacts"]
+    R --> A
+    A -->|solo con etiqueta| D["Release en borrador"]
+```
+
+Para publicar una versión:
+
+1. Cambia `PORT_VERSION` y `PORT_NOTES` en `src/port_version.h` y haz push.
+2. Sube la etiqueta: `v` y la misma versión. Si no coinciden, la ejecución se para.
+3. A los pocos minutos hay un **borrador** en la página de releases, con los tres paquetes. Revísalo,
+   escribe las notas y publícalo: hasta entonces no lo ve nadie.
+
+En GitHub no hay ROMs, así que el motor se prueba con `tests/engine_selftest.py`: un programita propio para
+el 6809 que el motor traduce, compila y ejecuta, comparando la memoria con la esperada. Demuestra que el
+compilador funciona en cada sistema. La [prueba de RAM](#verificacion-contra-mame) contra MAME hay que
+seguir haciéndola en casa antes de la etiqueta.
 
 <a id="recomp-launcher"></a>
 ### 🕹️ Recomp Launcher

@@ -51,7 +51,7 @@
 | `packaging/` | What goes in the engine packages: `pack.sh`, `recomplauncher.json`, texts and licenses |
 | `third_party/lzma/` | 7z decoder from the [LZMA SDK](https://www.7-zip.org/sdk.html), unchanged (public domain) |
 | `lang/` | Translations (`es.txt`, `ru.txt`); English is built in (`src/lang_en.def`) |
-| `tests/` | Recorded input scripts (a test game, sound commands) |
+| `tests/` | Recorded input scripts (a test game, sound commands) and the engine test without ROMs |
 | `docs/` | Documentation |
 | `build/` | Generated code, data and executables (ignored by git) |
 | `out/` | Traces, captures, comparisons (ignored by git) |
@@ -112,9 +112,8 @@ flowchart TD
 
 The normal executable has the translated game inside, so it cannot be shared. `make engine` builds
 the same port with **nothing of the game in it**, using [TinyCC](https://github.com/TinyCC/tinycc) as
-a library to compile the game code on the player's computer. It is in testing: for now there are only
-hand-made [packages for Linux](INSTALL.md#engine-package). The plan is for GitHub Actions to
-build the packages of each release.
+a library to compile the game code on the player's computer. It is in testing. GitHub Actions
+[builds its packages](#automatic-packages) for Linux and Windows.
 
 ```bash
 make engine                          # downloads TinyCC the first time (needs git)
@@ -187,13 +186,46 @@ To make it run on older systems, compile against the libraries of an old distrib
 uses those of Ubuntu 22.04). In a package, SDL2 goes in `lib/`, with
 `-Wl,-rpath,'$$ORIGIN/lib'` in `SDL_LIBS`.
 
-**Making the package.** `packaging/pack.sh` puts together the folder and the `.tar.gz`: engine, SDL2,
-languages, licenses, `portable.txt` and `recomplauncher.json`. For another processor, give it the right
-`strip` in `STRIP`:
+**Building the packages by hand.** These are the scripts GitHub Actions uses. Each one downloads its SDL2
+(version and checksums in `packaging/sdl2.sh`), builds the engine and leaves the package in
+`build/packages/`:
 
 ```bash
-packaging/pack.sh build/engine Linux-x64 <SDL2>/lib/libSDL2-2.0.so.0 <SDL2 source>/LICENSE.txt
+packaging/build-linux.sh      # for this computer's processor; best inside Ubuntu 22.04
+packaging/build-windows.sh    # from Linux, with mingw-w64
 ```
+
+`packaging/pack.sh` is the last step on its own: it puts together the engine, SDL2, languages, licenses,
+`portable.txt` and `recomplauncher.json`.
+
+<a id="automatic-packages"></a>
+### 📦 Automatic packages
+
+`.github/workflows/packages.yml` builds the packages on GitHub:
+
+```mermaid
+flowchart TD
+    P["Push to main or embedded-compiler"] --> C["Checks"]
+    T["Push a tag, v2026.12.22-3"] --> C
+    C --> L["Linux x64 and ARM64"]
+    C --> W["Windows x64"]
+    W --> R["Test on a real Windows"]
+    L --> A["Packages in the run, under Artifacts"]
+    R --> A
+    A -->|only with a tag| D["Draft release"]
+```
+
+To publish a version:
+
+1. Set `PORT_VERSION` and `PORT_NOTES` in `src/port_version.h` and push.
+2. Push the tag, `v` and the same version. If they are different, the run stops.
+3. A few minutes later there is a **draft** on the releases page, with the three packages. Check it, write
+   the notes and publish it: nobody sees it until then.
+
+There are no ROMs on GitHub, so the engine is tested with `tests/engine_selftest.py`: a small 6809 program
+of our own that the engine translates, compiles and runs, comparing the memory with the expected one. It
+shows that the compiler works on each system. The [RAM test](#verification-against-mame) against MAME
+still has to be done at home before the tag.
 
 <a id="recomp-launcher"></a>
 ### 🕹️ Recomp Launcher

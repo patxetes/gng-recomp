@@ -121,7 +121,7 @@ You need a computer with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu a
    menu. Once installed, neither the ROMs nor the project folder are needed.
 
 > [!TIP]
-> **On Linux, x64 or ARM64** (a handheld console, for example), you can try the
+> **On Windows, or on Linux x64 or ARM64** (a handheld console, for example), you can try the
 > [engine package](docs/INSTALL.md#engine-package) without building anything, on its own or with
 > [Recomp Launcher](docs/INSTALL.md#recomp-launcher). It is a test version.
 

@@ -14,7 +14,7 @@ juego y no se puede distribuir.
 
 También hay un [paquete del motor](#paquete-del-motor), en pruebas, que no necesita instalar nada: no
 lleva nada del juego y lo construye él solo con tus ROMs. De momento los
-hay para Linux, x64 y ARM64.
+hay para Linux (x64 y ARM64) y Windows (x64).
 
 ```mermaid
 flowchart LR
@@ -215,8 +215,8 @@ Es el port sin el juego. Lleva dentro un pequeño compilador de C, así que cons
 ROMs la primera vez que lo abres, sin instalar nada.
 
 > [!NOTE]
-> Es una versión de prueba, para Linux en **x64** (los PC normales) y **ARM64**. La de ARM64 funciona en una
-> consola portátil de verdad (ArmadaOS), pero ninguna se ha probado en muchos dispositivos. Si lo pruebas, abre una issue y cuenta
+> Es una versión de prueba, para **Linux x64** (los PC normales), **Linux ARM64** y **Windows x64**. La de
+> ARM64 funciona en una consola portátil de verdad (ArmadaOS); la de Windows solo se ha probado con Wine. Si lo pruebas, abre una issue y cuenta
 > cómo ha ido.
 
 1. **Descarga** `gng-recomp-<versión>-Linux-x64.tar.gz` (o `-Linux-arm64`) de la
@@ -235,12 +235,16 @@ ROMs la primera vez que lo abres, sin instalar nada.
    ```
    El primer arranque tarda un poco más, porque compila el juego.
 
+En **Windows** es igual con `gng-recomp-<versión>-Windows-x64.zip`: descomprímelo, deja tus ROMs en `roms`
+y abre `gng.exe`. Puede que Windows avise de que no conoce el programa, porque no está firmado:
+**Más información > Ejecutar de todas formas**.
+
 | Conviene saber | |
 |---|---|
 | 💿 **Más versiones** | Deja más sets en `roms` y vuelve a abrirlo: aparecen en el menú. Cada versión se compila la primera vez que la eliges |
 | 🗑️ **Las ROMs** | Solo hacen falta una vez. Después del primer arranque con ellas, puedes borrarlas |
 | 📁 **Todo en una carpeta** | El paquete trae `portable.txt`, así que la configuración, las puntuaciones y el juego compilado se quedan en esa carpeta. Borra ese fichero antes del primer arranque para usar las [carpetas habituales](#donde-se-guarda) |
-| 📋 **Requisitos** | Un sistema de 64 bits con glibc 2.34 o posterior (Ubuntu 22.04, Fedora 35 o más nuevos). SDL2 va incluido |
+| 📋 **Requisitos** | Windows 10 o posterior, o Linux con glibc 2.34 o posterior (Ubuntu 22.04, Fedora 35 o más nuevos). SDL2 va incluido |
 | 💾 **Espacio** | Unos 50 MB por cada programa distinto al que juegues (70 MB en ARM64) |
 
 > [!CAUTION]

@@ -1,0 +1,137 @@
+# Builds the engine packages (they have nothing of the game inside).
+#
+# - Every push to main or embedded-compiler, and every pull request: builds and tests
+#   them. The packages stay in the page of the run, under "Artifacts".
+# - Pushing a tag (v2026.12.22-3): the same, and leaves them in a DRAFT release, to
+#   check it, write the notes and publish it by hand.
+#
+# No ROMs here, ever: tests/engine_selftest.py uses a small program of our own.
+name: Packages
+
+on:
+  push:
+    branches: [main, embedded-compiler]
+    tags: ['v*']
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Translations and launcher file
+        run: |
+          python3 tools/check_lang.py
+          python3 tools/check_launcher.py
+      - name: The tag is the version of the program
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(sed -n 's/^#define PORT_VERSION "\(.*\)"/\1/p' src/port_version.h)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || {
+            echo "::error::The tag is $GITHUB_REF_NAME, but src/port_version.h says $version"
+            exit 1
+          }
+
+  linux:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: x64, runner: ubuntu-24.04 }
+          - { system: arm64, runner: ubuntu-24.04-arm }
+    name: linux-${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04       # an old system, so that the package works on newer ones
+    steps:
+      - name: Tools and libraries
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git make gcc libc6-dev binutils cmake pkg-config python3 \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev \
+            libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev libxss-dev \
+            libwayland-dev libxkbcommon-dev libdecor-0-dev libdrm-dev libgbm-dev \
+            libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev
+      - uses: actions/checkout@v7
+      - name: Build, test and pack
+        run: packaging/build-linux.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gng-recomp-Linux-${{ matrix.system }}
+          path: build/packages/*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    needs: checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zip
+      - name: Build and pack
+        run: packaging/build-windows.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gng-recomp-Windows-x64
+          path: build/packages/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-windows          # only for the next job
+          path: build/win/engine/gng_headless.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  windows-test:
+    needs: windows
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-windows
+          path: test
+      - name: Engine on a real Windows
+        run: python tests/engine_selftest.py test/gng_headless.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, windows, windows-test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: gng-recomp-*
+          path: packages
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          # nothing of the game may get in, not even by mistake
+          for f in packages/*; do
+            case $f in *.zip) unzip -Z1 "$f" ;; *) tar tzf "$f" ;; esac
+          done | grep -E '/data/|recompdata|\.(bin|o|7z|zip)$' && { echo "::error::Unexpected files in a package"; exit 1; }
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || {
+            packaging/release-notes.sh > notes.md
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease \
+              --title "gng-recomp $GITHUB_REF_NAME" --notes-file notes.md
+          }
+          gh release upload "$GITHUB_REF_NAME" packages/* --clobber

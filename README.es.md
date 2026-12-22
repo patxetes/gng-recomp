@@ -122,7 +122,7 @@ Hace falta un ordenador con **Linux** (probado en Arch/EndeavourOS, Debian, Ubun
    aplicaciones. Una vez instalado ya no hacen falta ni las ROMs ni la carpeta del proyecto.
 
 > [!TIP]
-> **En Linux, x64 o ARM64** (una consola portátil, por ejemplo), puedes probar el
+> **En Windows, o en Linux x64 o ARM64** (una consola portátil, por ejemplo), puedes probar el
 > [paquete del motor](docs/INSTALL.es.md#paquete-del-motor) sin compilar nada, solo o con
 > [Recomp Launcher](docs/INSTALL.es.md#recomp-launcher). Es una versión de prueba.
 

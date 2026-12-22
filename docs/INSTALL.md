@@ -14,7 +14,7 @@ and cannot be distributed.
 
 There is also an [engine package](#engine-package), in testing, which needs nothing installed: it
 has nothing of the game inside and builds it by itself from your ROMs. For now there are
-packages for Linux, x64 and ARM64.
+packages for Linux (x64 and ARM64) and Windows (x64).
 
 ```mermaid
 flowchart LR
@@ -213,8 +213,8 @@ This is the port without the game. It has a small C compiler inside, so it build
 ROMs the first time you open it, with nothing to install.
 
 > [!NOTE]
-> It is a test version, for Linux on **x64** (ordinary PCs) and **ARM64**. The ARM64 one works on a real
-> handheld console (ArmadaOS), but neither has been tried on many devices. If you try it, please open an issue and say how it went.
+> It is a test version, for **Linux x64** (ordinary PCs), **Linux ARM64** and **Windows x64**. The ARM64
+> one works on a real handheld console (ArmadaOS); the Windows one has only been tried with Wine. If you try it, please open an issue and say how it went.
 
 1. **Download** `gng-recomp-<version>-Linux-x64.tar.gz` (or `-Linux-arm64`) from the
    [releases page](https://github.com/patxetes/gng-recomp/releases) (it is marked as a pre-release)
@@ -232,12 +232,16 @@ ROMs the first time you open it, with nothing to install.
    ```
    The first start takes a little longer, because it compiles the game.
 
+On **Windows** it is the same with `gng-recomp-<version>-Windows-x64.zip`: unpack it, leave your ROMs in
+`roms` and open `gng.exe`. Windows may warn that it does not know the program, because it is not signed:
+**More info > Run anyway**.
+
 | Good to know | |
 |---|---|
 | 💿 **More versions** | Leave more sets in `roms` and open it again: they appear in the menu. Each version is compiled the first time you choose it |
 | 🗑️ **The ROMs** | They are only needed once. After the first start with them, you can delete them |
 | 📁 **Everything in one folder** | The package brings `portable.txt`, so settings, scores and the compiled game stay in that folder. Delete that file before the first start to use the [usual folders](#where-things-are-stored) |
-| 📋 **Requirements** | A 64-bit system with glibc 2.34 or later (Ubuntu 22.04, Fedora 35 or newer). SDL2 is included |
+| 📋 **Requirements** | Windows 10 or later, or Linux with glibc 2.34 or later (Ubuntu 22.04, Fedora 35 or newer). SDL2 is included |
 | 💾 **Space** | About 50 MB for each different program you play (70 MB on ARM64) |
 
 > [!CAUTION]
