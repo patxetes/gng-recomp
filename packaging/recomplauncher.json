@@ -137,7 +137,7 @@
     },
     {
       "id": "vsync", "label": "V-Sync", "group": "Video",
-      "help": "Experimental. Avoids tearing in full screen.",
+      "help": "Avoids tearing. The game keeps its speed on any monitor.",
       "choices": [
         { "label": "Off", "set": { "vsync": "0" } },
         { "label": "On", "set": { "vsync": "1" } }

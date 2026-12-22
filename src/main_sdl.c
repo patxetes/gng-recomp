@@ -73,7 +73,7 @@ static SDL_Window *win;
 static SDL_Renderer *renderer;      /* para cambiar el VSync desde el menú */
 static SDL_AudioDeviceID audio;
 
-/* VSync (experimental): la imagen se presenta al ritmo del monitor y el juego
+/* VSync: la imagen se presenta al ritmo del monitor y el juego
    corre al de su sonido. En cada refresco se emula 0, 1 o 2 frames según lo
    que quede en la cola de audio, así que con un monitor de 60 Hz (la placa va
    a 59,637) de vez en cuando se repite un frame, y con uno de 120/144 Hz cada
