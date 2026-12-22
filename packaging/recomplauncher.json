@@ -1,0 +1,185 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Ghosts'n Goblins (gng-recomp)",
+  "repo": "patxetes/gng-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Ghosts'n Goblins or Makaimura arcade ROM set (.zip or .7z)",
+      "help": "The MAME set as it is, without unpacking it: gngb, gng, gngt, makaimur... The file name does not matter.",
+      "formats": [{ "type": "file", "extensions": ["zip", "7z"] }]
+    },
+    {
+      "id": "parent",
+      "label": "Its parent set, gngb or gng (.zip or .7z)",
+      "help": "Only if yours is a \"split\" set, which does not have all the chips.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["zip", "7z"] }]
+    }
+  ],
+  "start": {
+    "program": ["gng.exe", "gng"]
+  },
+  "prepare": {
+    "program": ["gng.exe", "gng"],
+    "args": ["--prepare", "--input=game:{input:game}", "--input=parent:{input:parent}"],
+    "label": "Building the game from your ROMs",
+    "done": ["{data}/data/prepared.txt"],
+    "keeps_copy": true
+  },
+  "saves": [
+    "{data}/gng.cfg",
+    "{data}/puntuaciones.txt",
+    "{data}/estado_*.sav",
+    "{data}/grabaciones"
+  ],
+  "folders": {
+    "game": [{ "path": "{data}/data" }],
+    "roms": [{ "path": "{data}/roms" }],
+    "screenshots": [{ "path": "{data}/capturas" }],
+    "videos": [{ "path": "{data}/videos" }]
+  },
+  "actions": [
+    {
+      "id": "roms",
+      "label": "Add More Versions",
+      "help": "Opens a folder: leave other ROM sets there and open the game again. They appear in its VERSION menu.",
+      "open": "roms"
+    },
+    {
+      "id": "screenshots",
+      "label": "Screenshots",
+      "help": "The ones taken by the game, with Shift+F12. F12 alone is the launcher's own.",
+      "open": "screenshots"
+    },
+    { "id": "videos", "label": "Exported Videos", "open": "videos" }
+  ],
+  "exit_codes": {
+    "3": "The game is not built yet. Set it up again with your ROM set."
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/gng.cfg" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "format", "label": "Format", "group": "Video",
+      "help": "16:9 shows more scenery on both sides.",
+      "choices": [
+        { "label": "4:3", "set": { "formato_16_9": "0" } },
+        { "label": "16:9", "set": { "formato_16_9": "1" } }
+      ],
+      "defaults": { "formato_16_9": "0" }
+    },
+    {
+      "id": "margins", "label": "16:9 Margins", "group": "Video",
+      "help": "Board: enemies appear where they did in the arcade. A and B: you see them coming, with some glitches. B also keeps the ground of the margins up to date.",
+      "when": { "formato_16_9": "1" },
+      "choices": [
+        { "label": "Board", "set": { "ampliado_como_la_placa": "1", "margenes_corregidos": "0" } },
+        { "label": "A", "set": { "ampliado_como_la_placa": "0", "margenes_corregidos": "0" } },
+        { "label": "B", "set": { "ampliado_como_la_placa": "0", "margenes_corregidos": "1" } }
+      ],
+      "defaults": { "ampliado_como_la_placa": "0", "margenes_corregidos": "0" }
+    },
+    {
+      "id": "fullscreen", "label": "Full Screen", "group": "Video",
+      "help": "In Big Picture mode it is always full screen.",
+      "choices": [
+        { "label": "Off", "set": { "pantalla_completa": "0" } },
+        { "label": "On", "set": { "pantalla_completa": "1" } }
+      ],
+      "defaults": { "pantalla_completa": "0" }
+    },
+    {
+      "id": "aspect", "label": "Pixels", "group": "Video",
+      "help": "The arcade monitor stretched the picture to 4:3.",
+      "choices": [
+        { "label": "Arcade monitor", "set": { "aspecto_4_3": "1" } },
+        { "label": "Square", "set": { "aspecto_4_3": "0" } }
+      ],
+      "defaults": { "aspecto_4_3": "1" }
+    },
+    {
+      "id": "scanlines", "label": "Scanlines", "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "scanlines": "0" } },
+        { "label": "Soft", "set": { "scanlines": "1" } },
+        { "label": "Strong", "set": { "scanlines": "2" } }
+      ],
+      "defaults": { "scanlines": "0" }
+    },
+    {
+      "id": "crt", "label": "CRT Monitor", "group": "Video",
+      "help": "The mask and the glow of an old monitor.",
+      "choices": [
+        { "label": "Off", "set": { "crt": "0" } },
+        { "label": "Soft", "set": { "crt": "1" } },
+        { "label": "Strong", "set": { "crt": "2" } }
+      ],
+      "defaults": { "crt": "0" }
+    },
+    {
+      "id": "curvature", "label": "Curvature", "group": "Video",
+      "help": "A curved screen.",
+      "choices": [
+        { "label": "Off", "set": { "curvatura": "0" } },
+        { "label": "Low", "set": { "curvatura": "1" } },
+        { "label": "Medium", "set": { "curvatura": "2" } },
+        { "label": "High", "set": { "curvatura": "3" } }
+      ],
+      "defaults": { "curvatura": "0" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Video",
+      "help": "Experimental. Avoids tearing in full screen.",
+      "choices": [
+        { "label": "Off", "set": { "vsync": "0" } },
+        { "label": "On", "set": { "vsync": "1" } }
+      ],
+      "defaults": { "vsync": "0" }
+    },
+    {
+      "id": "volume", "label": "Volume", "group": "Sound",
+      "slider": { "key": "volumen", "min": 0, "max": 100, "step": 10, "format": "%.0f" },
+      "defaults": { "volumen": "100" }
+    },
+    {
+      "id": "stereo", "label": "Output", "group": "Sound",
+      "help": "The board had a single speaker.",
+      "choices": [
+        { "label": "Mono", "set": { "estereo": "0" } },
+        { "label": "Stereo", "set": { "estereo": "1" } },
+        { "label": "Wide stereo", "set": { "estereo": "2" } }
+      ],
+      "defaults": { "estereo": "1" }
+    },
+    {
+      "id": "quick_start", "label": "Quick Start", "group": "Game",
+      "help": "Start also inserts the coin.",
+      "choices": [
+        { "label": "Off, like the arcade", "set": { "inicio_rapido": "0" } },
+        { "label": "On", "set": { "inicio_rapido": "1" } }
+      ],
+      "defaults": { "inicio_rapido": "0" }
+    },
+    {
+      "id": "language", "label": "Menu Language", "group": "Game",
+      "choices": [
+        { "label": "English", "set": { "idioma": "en" } },
+        { "label": "Español", "set": { "idioma": "es" } },
+        { "label": "Русский", "set": { "idioma": "ru" } }
+      ],
+      "defaults": { "idioma": "en" }
+    }
+  ],
+  "system": {
+    "linux": { "glibc": "2.34" },
+    "minimum": { "storage": "70 MB for each version you play" }
+  }
+}

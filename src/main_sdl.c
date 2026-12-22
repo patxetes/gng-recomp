@@ -908,6 +908,7 @@ static void handle_key(const SDL_KeyboardEvent *k, int *paused) {
     else if (sc == SDL_SCANCODE_F10) play_toggle();
     else if (sc == SDL_SCANCODE_F11 || (sc == SDL_SCANCODE_RETURN && (k->keysym.mod & KMOD_ALT))) {
         cfg.fullscreen = !cfg.fullscreen;
+        cfg.fullscreen_once = 0;
         SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
     }
     else if (!cfg.debug || (!version_is_gng() && version_cur()->hw != HW_DIAMRUN)) return;
@@ -1006,6 +1007,8 @@ static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int 
     SDL_RenderCopy(r, t, NULL, &dst);
 }
 
+#define EXIT_NO_GAME 3      /* explained to the player in recomplauncher.json */
+
 int main(int argc, char **argv) {
 #ifdef GNG_ENGINE
     if (argc > 1 && !strcmp(argv[1], "--prepare")) return setup_cli(argc, argv);
@@ -1027,6 +1030,9 @@ int main(int argc, char **argv) {
     }
     versions_init();
     int have_cfg = config_load() == 0;
+    /* Started from the launcher's TV mode: full screen, without changing the setting */
+    const char *mode = getenv("RECOMPLAUNCHER_MODE");
+    if (mode && !strcmp(mode, "bigpicture") && !cfg.fullscreen) cfg.fullscreen = cfg.fullscreen_once = 1;
     /* Idioma: el de la configuración o, la primera vez, el del sistema */
     if (!cfg.language[0] || lang_select(cfg.language) < 0) {
         snprintf(cfg.language, sizeof cfg.language, "%s", lang_default());
@@ -1036,12 +1042,13 @@ int main(int argc, char **argv) {
     /* New ROMs in the 'roms' folder? The language file has the names of the versions: read it again */
     if (setup_roms_folder()) { versions_init(); lang_select(cfg.language); }
     if (!gng_nversions) {
-        char m[900];
-        snprintf(m, sizeof m, "%s\n\n%s", tr(TXT_C_NO_GAME), setup_roms_dir());
+        char m[2000];
+        const char *why = setup_problem();
+        snprintf(m, sizeof m, "%s\n\n%s%s%s", tr(TXT_C_NO_GAME), setup_roms_dir(), *why ? "\n\n" : "", why);
         fprintf(stderr, "%s\n", m);
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, tr(TXT_WINDOW_TITLE), m, NULL);
         SDL_Quit();
-        return 1;
+        return EXIT_NO_GAME;
     }
 #endif
     if (have_cfg) { printf(tr(TXT_C_CONFIG), config_path()); putchar('\n'); }
@@ -1207,6 +1214,13 @@ int main(int argc, char **argv) {
             video_render(fb_clean);
             loading_off();
             if (board.frame >= BOOT_FRAMES + 200 && boot_notice == 1) boot_notice = 2;   /* ya no */
+#ifdef GNG_ENGINE
+            static int told;            /* once, when the board has finished its start-up test */
+            if (!told && board.frame >= BOOT_FRAMES + 200) {
+                told = 1;
+                if (*setup_notice()) debug_message_long(setup_notice());
+            }
+#endif
             /* test de arranque de la placa: pantalla de carga en vez de negro */
             if (board.frame < BOOT_FRAMES + 200 && frame_is_black(fb_clean))
                 draw_loading(fb_clean, tr_version_name(version_index()), (int)board.frame * 100 / BOOT_FRAMES);

@@ -53,8 +53,8 @@ static const char *own_dir(int i) {
         snprintf(d, sizeof d, "%s", env ? env : "");
         return d;
     case 1:
-        env = getenv("RECOMPLAUNCHER_DATA");
-        if (env && *env) snprintf(d, sizeof d, "%s/data", env); else d[0] = 0;
+        env = plat_launcher_data();
+        if (env) snprintf(d, sizeof d, "%s/data", env); else d[0] = 0;
         return d;
     case 2:
         if (plat_portable()) snprintf(d, sizeof d, "%s/data", plat_exe_dir()); else d[0] = 0;

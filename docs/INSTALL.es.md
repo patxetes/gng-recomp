@@ -13,7 +13,8 @@ juego **se compila en tu equipo a partir de tus ROMs**, porque el programa resul
 juego y no se puede distribuir.
 
 También hay un [paquete del motor](#paquete-del-motor), en pruebas, que no necesita instalar nada: no
-lleva nada del juego y lo construye él solo con tus ROMs. De momento solo hay uno, para Linux ARM64.
+lleva nada del juego y lo construye él solo con tus ROMs. De momento los
+hay para Linux, x64 y ARM64.
 
 ```mermaid
 flowchart LR
@@ -27,7 +28,7 @@ flowchart LR
 - [🐧 Linux](#linux)
 - [🪟 Windows](#windows)
 - [🍎 macOS](#macos)
-- [⚙️ Paquete del motor (en pruebas)](#paquete-del-motor)
+- [⚙️ Paquete del motor (en pruebas)](#paquete-del-motor), también [con Recomp Launcher](#recomp-launcher)
 - [📁 Dónde se guarda cada cosa](#donde-se-guarda)
 - [🆘 Si algo no funciona](#problemas)
 
@@ -78,7 +79,8 @@ descomprimirlo y abrir una terminal en la carpeta.
 ### 3. Pon tus ROMs
 
 Copia `gngb.zip` (y las demás versiones que tengas) en la carpeta **`roms/`**. Da igual cómo se
-llamen los zip y los ficheros de dentro: cada chip se reconoce por su CRC.
+llamen los zip y los ficheros de dentro: cada chip se reconoce por su CRC. Para compilar el juego
+tienen que estar **en zip**; solo el [motor](#paquete-del-motor) lee también 7z.
 
 ```bash
 cp ~/Descargas/gngb.zip roms/
@@ -213,18 +215,20 @@ Es el port sin el juego. Lleva dentro un pequeño compilador de C, así que cons
 ROMs la primera vez que lo abres, sin instalar nada.
 
 > [!NOTE]
-> Es una versión de prueba. El paquete para **Linux ARM64** solo se ha probado con el procesador
-> emulado, no en un dispositivo de verdad. Si lo pruebas, abre una issue y cuenta cómo ha ido.
+> Es una versión de prueba, para Linux en **x64** (los PC normales) y **ARM64**. La de ARM64 funciona en una
+> consola portátil de verdad (ArmadaOS), pero ninguna se ha probado en muchos dispositivos. Si lo pruebas, abre una issue y cuenta
+> cómo ha ido.
 
-1. **Descarga** `gng-recomp-<versión>-Linux-arm64.tar.gz` de la
+1. **Descarga** `gng-recomp-<versión>-Linux-x64.tar.gz` (o `-Linux-arm64`) de la
    [página de releases](https://github.com/patxetes/gng-recomp/releases) (está marcado como
    «pre-release») y descomprímelo:
    ```bash
-   tar xf gng-recomp-*-Linux-arm64.tar.gz
-   cd gng-recomp-*-Linux-arm64
+   tar xf gng-recomp-*-Linux-x64.tar.gz
+   cd gng-recomp-*-Linux-x64
    ```
-2. **Copia tus ROMs en zip** en su carpeta **`roms`**, sin descomprimirlas. Vale cualquier set
-   completo; los parciales («split») necesitan también el zip de su padre.
+2. **Copia tus ROMs, en zip o 7z,** en su carpeta **`roms`**, sin descomprimirlas (para 7z hace falta
+   la versión 2026.12.22-3 o posterior). Vale cualquier set completo; los parciales («split»)
+   necesitan también el set padre.
 3. **Juega:**
    ```bash
    ./gng
@@ -233,15 +237,39 @@ ROMs la primera vez que lo abres, sin instalar nada.
 
 | Conviene saber | |
 |---|---|
-| 💿 **Más versiones** | Deja más zip en `roms` y vuelve a abrirlo: aparecen en el menú. Cada versión se compila la primera vez que la eliges |
+| 💿 **Más versiones** | Deja más sets en `roms` y vuelve a abrirlo: aparecen en el menú. Cada versión se compila la primera vez que la eliges |
 | 🗑️ **Las ROMs** | Solo hacen falta una vez. Después del primer arranque con ellas, puedes borrarlas |
 | 📁 **Todo en una carpeta** | El paquete trae `portable.txt`, así que la configuración, las puntuaciones y el juego compilado se quedan en esa carpeta. Borra ese fichero antes del primer arranque para usar las [carpetas habituales](#donde-se-guarda) |
 | 📋 **Requisitos** | Un sistema de 64 bits con glibc 2.34 o posterior (Ubuntu 22.04, Fedora 35 o más nuevos). SDL2 va incluido |
-| 💾 **Espacio** | Unos 70 MB por cada programa distinto al que juegues |
+| 💾 **Espacio** | Unos 50 MB por cada programa distinto al que juegues (70 MB en ARM64) |
 
 > [!CAUTION]
 > El motor se puede compartir, pero **cuando ha preparado tus ROMs, su carpeta `data` lleva dentro el
 > juego**. No compartas una carpeta que ya hayas usado.
+
+<a id="recomp-launcher"></a>
+### 🕹️ Con Recomp Launcher
+
+El paquete también funciona con [Recomp Launcher](https://recomplauncher.com): te pide tu set de ROMs,
+construye el juego y enseña sus ajustes principales en la página del juego. Todavía no está en su
+catálogo, así que de momento se añade a mano:
+
+1. **Descomprime** el paquete en una carpeta para él solo.
+2. En el launcher, abre **Configuración > Trae tus juegos**, pulsa **Elegir una carpeta…** y elige esa
+   carpeta.
+3. Sale en **Por revisar**: pulsa **Revisarlos** y después **Añadir sin actualizaciones**.
+4. **Prepara el juego** con tu set (zip o 7z) y pulsa **Play**. Si tu set es parcial («split»), añade su
+   padre en la segunda casilla.
+
+Todo se guarda en la carpeta `recompdata`, dentro de la del juego. Para añadir más versiones, pulsa
+**Add More Versions** en la página del juego y deja sus ficheros en la carpeta que se abre. Si el
+launcher está en modo Big Picture, el juego arranca a pantalla completa.
+
+- **Sets parciales:** si ya diste el padre (`gngb` o `gng`), basta con añadir el parcial. Si faltan chips,
+  sale un aviso al empezar el juego.
+- **Portada:** haz clic derecho en el juego, en la Biblioteca, y elige **Editar nombre e imágenes…**
+- **Idioma:** los nombres de los ajustes salen en inglés en el launcher, que no admite traducciones de
+  esos textos. El menú del propio juego sí está en tu idioma.
 
 Para compilar tú el motor, mira la [documentación de desarrollo](DEVELOPMENT.es.md#motor).
 
@@ -285,8 +313,9 @@ carpeta en vez de en las de arriba. Al arrancar, la terminal dice qué fichero d
 | Síntoma | Qué pasa y qué hacer |
 |---|---|
 | **«.../maincpu.bin is missing»** | No se han preparado los datos de las ROMs. Comprueba que `gngb.zip` está en `roms/` y vuelve a ejecutar `make -j$(nproc)` |
-| **«Falta el juego»** (motor) | Todavía no hay ROMs preparadas. Copia tu zip en la carpeta que dice el aviso y vuelve a abrir el programa |
-| **A un set «le faltan N chips»** (motor) | Es un set parcial: añade también el zip de su padre (`gngb.zip` o `gng.zip`) |
+| **«Falta el juego»** (motor) | Todavía no hay ROMs preparadas. Copia tu zip o 7z en la carpeta que dice el aviso y vuelve a abrir el programa. Si ya había un fichero, el aviso dice también qué le pasa |
+| **«...contraseña o un método de compresión que no se puede leer»** (motor) | Descomprime el fichero y vuelve a guardarlo como zip o 7z normal, sin contraseña. En 7z se leen LZMA, LZMA2 y PPMd; en zip, Deflate |
+| **A un set «le faltan N chips»** (motor) | Es un set parcial: añade también su set padre (`gngb` o `gng`). Solo hace falta una vez: el motor guarda los chips |
 | **`make` no encuentra `SDL.h` o `sdl2-config`** | Falta SDL2 del paso 1 |
 | **Error de Python con `numpy` o `PIL`** | Faltan esos paquetes del paso 1 |
 | **Una versión no aparece en el menú** | Su zip no está en `roms/` o le faltan chips. Algunos sets de MAME (los «split») necesitan también el zip de la versión de la que dependen; ver la [guía de ROMs](../roms/README.es.md) |

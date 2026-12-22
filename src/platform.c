@@ -45,6 +45,11 @@ const char *plat_exe_dir(void) {
     return dir;
 }
 
+const char *plat_launcher_data(void) {
+    const char *d = getenv("RECOMPLAUNCHER_DATA");
+    return d && *d ? d : NULL;
+}
+
 /* Modo portable: con un fichero portable.txt junto al ejecutable, la
    configuración y todo lo del usuario van a esa misma carpeta */
 int plat_portable(void) {
@@ -63,6 +68,7 @@ int plat_portable(void) {
 const char *plat_config_dir(void) {
     static char dir[512];
     if (dir[0]) return dir;
+    if (plat_launcher_data()) { snprintf(dir, sizeof dir, "%s", plat_launcher_data()); return dir; }
     if (plat_portable()) { snprintf(dir, sizeof dir, "%s", plat_exe_dir()); return dir; }
 #ifdef _WIN32
     const char *app = getenv("APPDATA");
@@ -79,6 +85,7 @@ const char *plat_config_dir(void) {
 const char *plat_user_data_dir(void) {
     static char dir[512];
     if (dir[0]) return dir;
+    if (plat_launcher_data()) { snprintf(dir, sizeof dir, "%s", plat_launcher_data()); return dir; }
 #ifdef _WIN32
     const char *app = getenv("LOCALAPPDATA");
     snprintf(dir, sizeof dir, "%s\\gng-recomp", app && *app ? app : ".");

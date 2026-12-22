@@ -4,12 +4,10 @@
  * The files come from the player, so nothing in them is trusted: every offset
  * and size is checked before using it.
  */
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "archive.h"
 #include "zip.h"
-
-#define MAX_ZIP (64u << 20)     /* the biggest GnG set is under 200 KB */
 
 uint32_t zip_crc32(const uint8_t *p, size_t n) {
     uint32_t c = 0xFFFFFFFFu;
@@ -167,26 +165,11 @@ int zip_inflate(const uint8_t *in, size_t inlen, uint8_t *out, size_t outlen) {
 static uint32_t rd16(const uint8_t *p) { return (uint32_t)(p[0] | p[1] << 8); }
 static uint32_t rd32(const uint8_t *p) { return rd16(p) | rd16(p + 2) << 16; }
 
-static uint8_t *read_all(const char *path, size_t *len) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return NULL;
-    uint8_t *d = NULL;
-    long n;
-    if (!fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && (unsigned long)n <= MAX_ZIP
-        && !fseek(f, 0, SEEK_SET) && (d = malloc((size_t)n))) {
-        if (fread(d, 1, (size_t)n, f) == (size_t)n) *len = (size_t)n;
-        else { free(d); d = NULL; }
-    }
-    fclose(f);
-    return d;
-}
-
 /* One entry: 'c' is its central directory header, 'shift' the bytes before the zip itself */
 static int read_entry(const uint8_t *z, size_t len, const uint8_t *c, size_t shift, size_t usize,
                       uint8_t *out) {
     uint32_t method = rd16(c + 10), crc = rd32(c + 16);
     size_t csize = rd32(c + 20), off = (size_t)rd32(c + 42) + shift;
-    if (rd16(c + 8) & 1) return -1;                             /* encrypted */
     if (off > len || len - off < 30 || rd32(z + off) != 0x04034B50u) return -1;
     size_t skip = 30 + rd16(z + off + 26) + rd16(z + off + 28);
     if (skip > len - off || csize > len - off - skip) return -1;
@@ -194,45 +177,42 @@ static int read_entry(const uint8_t *z, size_t len, const uint8_t *c, size_t shi
     if (method == 0) {
         if (csize != usize) return -1;
         memcpy(out, data, usize);
-    } else if (method != 8 || zip_inflate(data, csize, out, usize)) {
+    } else if (zip_inflate(data, csize, out, usize)) {
         return -1;
     }
     return zip_crc32(out, usize) == crc ? 0 : -1;
 }
 
-int zip_each(const char *path, size_t max, void (*fn)(const uint8_t *data, size_t n, void *ctx),
-             void *ctx, int *bad) {
-    size_t len = 0;
-    int nread = -1;
-    if (bad) *bad = 0;
-    uint8_t *z = read_all(path, &len);
-    if (!z) return -1;
-    if (len < 22) goto end;
+int zip_each(const uint8_t *z, size_t len, size_t max, arc_file_t fn, void *ctx, arc_bad_t *bad) {
+    if (len < 22) goto broken;
     /* The end record is the last thing, after which only a comment of up to 64 KB can follow */
     size_t e = len - 22, stop = e > 0xFFFF ? e - 0xFFFF : 0;
     while (rd32(z + e) != 0x06054B50u) {
-        if (e == stop) goto end;
+        if (e == stop) goto broken;
         e--;
     }
     size_t cd_size = rd32(z + e + 12), cd_off = rd32(z + e + 16);
-    if (cd_size > e || cd_off > e - cd_size) goto end;
+    if (cd_size > e || cd_off > e - cd_size) goto broken;
     size_t p = e - cd_size, shift = p - cd_off;
     uint8_t *buf = malloc(max ? max : 1);
-    if (!buf) goto end;
-    nread = 0;
+    if (!buf) goto broken;
+    int nread = 0;
     while (e - p >= 46 && rd32(z + p) == 0x02014B50u) {
         size_t usize = rd32(z + p + 24), nlen = rd16(z + p + 28);
         size_t total = 46 + nlen + rd16(z + p + 30) + rd16(z + p + 32);
+        uint32_t method = rd16(z + p + 10);
         if (total > e - p) break;
         const int is_dir = nlen && z[p + 46 + nlen - 1] == '/';
         if (!is_dir && usize && usize <= max) {
-            if (read_entry(z, len, z + p, shift, usize, buf) == 0) { fn(buf, usize, ctx); nread++; }
-            else if (bad) (*bad)++;
+            if ((rd16(z + p + 8) & 1) || (method != 0 && method != 8)) bad->unsupported++;
+            else if (read_entry(z, len, z + p, shift, usize, buf) == 0) { fn(buf, usize, ctx); nread++; }
+            else bad->damaged++;
         }
         p += total;
     }
     free(buf);
-end:
-    free(z);
     return nread;
+broken:
+    bad->damaged++;
+    return -1;
 }

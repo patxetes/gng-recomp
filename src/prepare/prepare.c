@@ -87,30 +87,29 @@ end:
     return res;
 }
 
-/* ---- zips and folders ---- */
+/* ---- archives and folders ---- */
 
-typedef struct { rom_index_t *ix; const char *dir; int good, bad; } scan_t;
+typedef struct { rom_index_t *ix; const char *dir; int good; arc_bad_t *bad; } scan_t;
 
-static void add_zip(scan_t *s, const char *path) {
-    int damaged = 0;
-    if (rom_index_add_zip(s->ix, path, &damaged)) damaged++;
-    else s->good++;
-    s->bad += damaged;
+static void add_archive(scan_t *s, const char *path) {
+    if (!rom_index_add_archive(s->ix, path, s->bad)) s->good++;
+    if ((s->bad->damaged || s->bad->unsupported) && !s->bad->name[0]) {
+        const char *name = path;
+        for (const char *p = path; *p; p++) if (*p == '/' || *p == '\\') name = p + 1;
+        snprintf(s->bad->name, sizeof s->bad->name, "%s", name);
+    }
 }
 
 static void on_file(const char *name, void *ctx) {
     scan_t *s = ctx;
     char path[800];
-    size_t n = strlen(name);
-    if (n < 4 || name[n - 4] != '.' || (name[n - 3] | 32) != 'z' || (name[n - 2] | 32) != 'i'
-        || (name[n - 1] | 32) != 'p') return;
-    if (snprintf(path, sizeof path, "%s/%s", s->dir, name) < (int)sizeof path) add_zip(s, path);
+    if (!archive_name(name)) return;
+    if (snprintf(path, sizeof path, "%s/%s", s->dir, name) < (int)sizeof path) add_archive(s, path);
 }
 
-int rom_index_add_path(rom_index_t *ix, const char *path, int *bad) {
-    scan_t s = { ix, path, 0, 0 };
+int rom_index_add_path(rom_index_t *ix, const char *path, arc_bad_t *bad) {
+    scan_t s = { ix, path, 0, bad };
     if (plat_is_dir(path)) plat_list_dir(path, on_file, &s);
-    else add_zip(&s, path);
-    if (bad) *bad = s.bad;
+    else add_archive(&s, path);
     return s.good;
 }

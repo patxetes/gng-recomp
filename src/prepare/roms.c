@@ -7,7 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "roms.h"
+#include "strbuf.h"
 #include "zip.h"
+#include "../platform.h"
 
 enum { R_NONE, R_MAIN, R_AUDIO, R_CHARS, R_TILES, R_SPRITES };
 
@@ -65,8 +67,8 @@ static void add_file(const uint8_t *data, size_t n, void *ctx) {
     }
 }
 
-int rom_index_add_zip(rom_index_t *ix, const char *path, int *bad) {
-    int r = zip_each(path, 0x8000, add_file, ix, bad);
+int rom_index_add_archive(rom_index_t *ix, const char *path, arc_bad_t *bad) {
+    int r = archive_each(path, 0x8000, add_file, ix, bad);
     return r < 0 || ix->failed ? -1 : 0;
 }
 
@@ -74,6 +76,69 @@ void rom_index_free(rom_index_t *ix) {
     for (int i = 0; i < ix->n; i++) free(ix->files[i].data);
     free(ix->files);
     memset(ix, 0, sizeof *ix);
+}
+
+/* ---- chips kept on disk ---- */
+
+static const struct rom_file *find_chip(const rom_index_t *ix, uint32_t crc, int size) {
+    for (int i = 0; i < ix->n; i++)
+        if (ix->files[i].crc == crc && ix->files[i].size == (size_t)size) return &ix->files[i];
+    return NULL;
+}
+
+static int known_chip(uint32_t crc, size_t size) {
+    for (int c = 0; c < NCHIPS; c++) if (base[c].crc == crc && (size_t)base[c].size == size) return 1;
+    for (int i = 0; i < rom_nversions; i++)
+        for (int p = 0; p < rom_versions[i].npatches; p++)
+            for (int k = 0; k < rom_versions[i].patches[p].nparts; k++) {
+                const chip_part_t *t = &rom_versions[i].patches[p].part[k];
+                if (t->crc == crc && (size_t)t->size == size) return 1;
+            }
+    return 0;
+}
+
+int rom_index_save(const rom_index_t *ix, const char *dir) {
+    char p[700];
+    int err = 0;
+    plat_mkdir(dir);
+    for (int i = 0; i < ix->n; i++) {
+        const struct rom_file *f = &ix->files[i];
+        if (!known_chip(f->crc, f->size)) continue;
+        if (snprintf(p, sizeof p, "%s/%08x.bin", dir, (unsigned)f->crc) >= (int)sizeof p
+            || write_if_changed(p, f->data, f->size) < 0) err = -1;
+    }
+    return err;
+}
+
+typedef struct { rom_index_t *ix; const char *dir; } keep_t;
+
+static void load_kept(const char *name, void *ctx) {
+    keep_t *k = ctx;
+    char p[700];
+    static uint8_t buf[0x8000 + 1];
+    char *end;
+    if (strlen(name) != 12 || strcmp(name + 8, ".bin")) return;
+    const unsigned long crc = strtoul(name, &end, 16);
+    if (end != name + 8 || snprintf(p, sizeof p, "%s/%s", k->dir, name) >= (int)sizeof p) return;
+    FILE *f = fopen(p, "rb");
+    if (!f) return;
+    const size_t n = fread(buf, 1, sizeof buf, f);
+    fclose(f);
+    /* only if it is still what its name says */
+    if (n && n < sizeof buf && zip_crc32(buf, n) == crc && known_chip((uint32_t)crc, n)) index_add(k->ix, buf, n);
+}
+
+void rom_index_load(rom_index_t *ix, const char *dir) {
+    keep_t k = { ix, dir };
+    if (plat_is_dir(dir)) plat_list_dir(dir, load_kept, &k);
+}
+
+int rom_has_own_chips(const rom_index_t *ix, const rom_version_t *v) {
+    int n = 0;
+    for (int p = 0; p < v->npatches; p++)
+        for (int k = 0; k < v->patches[p].nparts; k++, n++)
+            if (!find_chip(ix, v->patches[p].part[k].crc, v->patches[p].part[k].size)) return 0;
+    return n > 0;
 }
 
 /* ---- regions ---- */
@@ -103,10 +168,7 @@ int rom_load(const rom_index_t *ix, const rom_version_t *v, rom_regions_t *out,
         for (int i = 0; i < v->npatches; i++) if ((int)v->patches[i].chip == c) p = v->patches[i];
         uint32_t off = base[c].offset;
         for (int k = 0; k < p.nparts; k++) {
-            const struct rom_file *f = NULL;
-            for (int i = 0; i < ix->n && !f; i++)
-                if (ix->files[i].crc == p.part[k].crc && ix->files[i].size == (size_t)p.part[k].size)
-                    f = &ix->files[i];
+            const struct rom_file *f = find_chip(ix, p.part[k].crc, p.part[k].size);
             if (!f) {
                 int n = ml < missing_size ? snprintf(missing + ml, missing_size - ml, "%s%s (crc %08x)",
                                     nmissing ? ", " : "", base[c].name, (unsigned)p.part[k].crc) : 0;

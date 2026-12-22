@@ -17,8 +17,10 @@ carpeta `roms` que está junto al programa; el resto de esta guía vale igual.
 > nada de lo que pongas aquí se sube nunca.
 
 - Da igual cómo se llamen los zip y los ficheros de dentro: **cada chip se reconoce por su CRC**.
+- Con el [motor](../docs/INSTALL.es.md#paquete-del-motor) pueden estar en **zip o 7z**. `make` solo lee
+  zip.
 - Los sets «split» de MAME solo traen los chips que cambian respecto a su padre. Los que faltan se
-  toman de los demás zip de la carpeta, así que **deja también los sets padre** (`gng.zip`,
+  toman de los demás sets de la carpeta, así que **deja también los sets padre** (`gng.zip`,
   `gngb.zip`).
 - Los sets soportados son los del driver `gng` de MAME 0.289. Las versiones antiguas de MAME a veces
   usaban otros nombres (ver [makaimurbbl](#makaimurbbl)).

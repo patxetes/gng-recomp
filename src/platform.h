@@ -13,11 +13,14 @@
 /* Carpeta del ejecutable (sin barra final), o "" si no se sabe */
 const char *plat_exe_dir(void);
 int plat_portable(void);              /* 1 si hay portable.txt junto al ejecutable */
-/* Carpeta personal de configuración del port, sin crearla:
+/* Folder given by Recomp Launcher for everything the game writes ($RECOMPLAUNCHER_DATA),
+   or NULL when it was not started from there. It wins over portable.txt */
+const char *plat_launcher_data(void);
+/* Carpeta personal de configuración del port, sin crearla (con el launcher, la suya):
    Linux $XDG_CONFIG_HOME/gng-recomp o ~/.config/gng-recomp;
    Windows %APPDATA%\gng-recomp */
 const char *plat_config_dir(void);
-/* Carpeta de datos instalados del usuario (puede no existir):
+/* Carpeta de datos instalados del usuario (puede no existir; con el launcher, la suya):
    Linux $XDG_DATA_HOME/gng-recomp o ~/.local/share/gng-recomp;
    Windows %LOCALAPPDATA%\gng-recomp */
 const char *plat_user_data_dir(void);

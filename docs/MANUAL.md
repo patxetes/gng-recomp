@@ -55,7 +55,7 @@ The port keys are fixed and cannot be assigned to the players:
 | Record the game / stop | F9 |
 | Watch the last recording / stop | F10 |
 | Fullscreen | F11 |
-| Screenshot | F12 or Print Screen |
+| Screenshot | Shift+F12 |
 | Quit | Esc (asks first: Esc or Enter again to quit) |
 
 > [!NOTE]
@@ -118,8 +118,9 @@ Everything is saved automatically. Lives, extra life and difficulty take effect 
 ## 🔀 Changing version
 
 In **VERSION** you can choose any of the versions you have (see the
-[ROMs guide](../roms/README.md)). With the engine, the first time you choose a version there is a
-short pause while it is compiled.
+[ROMs guide](../roms/README.md)). With the engine, to add one you leave its zip or 7z in the `roms`
+folder and open the game again; the first time you choose it there is a short pause while it is
+compiled.
 
 ```mermaid
 flowchart TD
@@ -283,9 +284,13 @@ gng --exportar file.gnginp [output.mp4] [--sin-filtros]
 
 ### Screenshots
 
-F12 (or Print Screen) saves a PNG in the `capturas` folder, at the board's own resolution (256×224,
-or 342×224 in 16:9), without the menu, the panel or the filters. With the menu open, F12 captures
+**Shift+F12** saves a PNG in the `capturas` folder, at the board's own resolution (256×224, or 342×224
+in 16:9), without the menu, the panel or the filters. With the menu open, Shift+F12 captures
 the screen as it is, menu included, to show an option or report a problem.
+
+> [!NOTE]
+> F12 alone and Print Screen also work, but other programs often take them first: with Recomp Launcher,
+> F12 is the launcher's own screenshot key and never reaches the game.
 
 All these folders are next to the configuration: `~/.config/gng-recomp` (on Windows,
 `%APPDATA%\gng-recomp`).

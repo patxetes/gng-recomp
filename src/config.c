@@ -25,6 +25,7 @@ void config_defaults(config_t *c) {
     c->crt = 0;
     c->crt_curve = 0;
     c->fullscreen = 0;
+    c->fullscreen_once = 0;
     c->vsync = 0;
     c->state_slot = 0;
     c->export_filters = 1;
@@ -153,7 +154,7 @@ int config_save(void) {
     fprintf(f, "scanlines = %d   # 0 no, 1 soft, 2 strong\n", cfg.scanlines);
     fprintf(f, "crt = %d         # 0 no, 1 soft, 2 strong\n", cfg.crt);
     fprintf(f, "curvatura = %d   # 0 no, 1 low, 2 medium, 3 high\n", cfg.crt_curve);
-    fprintf(f, "pantalla_completa = %d\n", cfg.fullscreen);
+    fprintf(f, "pantalla_completa = %d\n", cfg.fullscreen && !cfg.fullscreen_once);
     fprintf(f, "vsync = %d\n", cfg.vsync);
     fprintf(f, "# save state slot (F5/F7; F6 changes it): 0-9\n");
     fprintf(f, "ranura_estado = %d\n", cfg.state_slot);

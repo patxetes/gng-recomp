@@ -1,0 +1,2 @@
+Copy your own ROMs, in zip or 7z, to this folder (for example, gngb.7z) and open gng.
+They are only needed the first time: once the game has started you can delete them.

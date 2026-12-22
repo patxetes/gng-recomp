@@ -1,7 +1,7 @@
 /*
  * main_prepare.c - Command line front end of the preparation step.
  *
- *     build/gng_prepare OUTDIR ZIP_OR_FOLDER...
+ *     build/gng_prepare OUTDIR ARCHIVE_OR_FOLDER...   (zip or 7z)
  *     build/gng_prepare --table      (version table, for tools/check_prepare.py)
  *
  * 'make' does not use it yet: it still runs the Python tools.
@@ -38,15 +38,17 @@ static void print_table(void) {
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--table")) { print_table(); return 0; }
     if (argc < 3) {
-        fprintf(stderr, "Usage: %s OUTPUT_FOLDER ZIP_OR_FOLDER...\n", argv[0]);
+        fprintf(stderr, "Usage: %s OUTPUT_FOLDER ARCHIVE_OR_FOLDER...  (zip or 7z)\n", argv[0]);
         return 2;
     }
     rom_index_t ix = {0};
     char data[600];
     for (int i = 2; i < argc; i++) {
-        int bad = 0;
+        arc_bad_t bad = {0};
         rom_index_add_path(&ix, argv[i], &bad);
-        if (bad) fprintf(stderr, "  warning: damaged files or not a zip in %s: %d\n", argv[i], bad);
+        if (bad.damaged) fprintf(stderr, "  warning: damaged files, or not a zip or 7z, in %s: %d\n", argv[i], bad.damaged);
+        if (bad.unsupported)
+            fprintf(stderr, "  warning: files with a password or an unsupported compression method in %s: %d\n", argv[i], bad.unsupported);
     }
     snprintf(data, sizeof data, "%s/data", argv[1]);
     prep_result_t r = prepare_all(&ix, data, argv[1], 0, on_progress, NULL);

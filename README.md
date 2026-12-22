@@ -101,9 +101,9 @@ tested; it is what will make ready-to-use downloads possible.
 | 🐞 | **Debug mode** | Infinite lives, frozen time, god mode, level select, weapon change, save states (10 slots per version) and a free camera, just for fun |
 | ⏺️ | **Game recording** | A game in a few KB, to watch again exactly as played: rewind, fast forward, frame stepping, jump to a time and take control |
 | 🎬 | **Export to video** | Any recording to a 1080p MP4 with sound, with or without filters (needs ffmpeg) |
-| 📸 | **Screenshots** | F12 saves a PNG at the board's own resolution |
+| 📸 | **Screenshots** | Shift+F12 saves a PNG at the board's own resolution |
 | ⏳ | **Loading screen** | During the board's memory test, with your own background image if you like |
-| ⚙️ | **Engine without the game** | Leave your ROMs in a folder and open it: no compiler or tools to install (in testing) |
+| ⚙️ | **Engine without the game** | Leave your ROMs (zip or 7z) in a folder and open it: no compiler or tools to install (in testing) |
 | 📦 | **Installer** | Puts the game in the applications menu (Linux) or the Start menu (Windows), with its own icon |
 | 🌍 | **Languages** | English, Spanish and Russian; more can be added with a text file |
 
@@ -121,8 +121,9 @@ You need a computer with **Linux** (tested on Arch/EndeavourOS, Debian, Ubuntu a
    menu. Once installed, neither the ROMs nor the project folder are needed.
 
 > [!TIP]
-> **On a Linux ARM64 device** (a handheld console, for example) you can try the
-> [engine package](docs/INSTALL.md#engine-package) without building anything. It is a test version.
+> **On Linux, x64 or ARM64** (a handheld console, for example), you can try the
+> [engine package](docs/INSTALL.md#engine-package) without building anything, on its own or with
+> [Recomp Launcher](docs/INSTALL.md#recomp-launcher). It is a test version.
 
 The exact commands for each system are in the [installation guide](docs/INSTALL.md), and the ROMs
 for each version in the [ROMs guide](roms/README.md).
@@ -157,6 +158,11 @@ for each version in the [ROMs guide](roms/README.md).
 
 The **code of this project** is free software under the **GNU General Public License, version 3 or
 later** (see [`LICENSE`](LICENSE)).
+
+| Code by others, in the engine | License |
+|---|---|
+| [TinyCC](https://github.com/TinyCC/tinycc) (downloaded when building) | LGPL 2.1 |
+| [LZMA SDK](https://www.7-zip.org/sdk.html), by Igor Pavlov ([`third_party/lzma`](third_party/lzma/README.md)) | Public domain |
 
 > [!CAUTION]
 > *Ghosts'n Goblins* and *Makaimura* are trademarks of **Capcom**. The game's program, graphics,

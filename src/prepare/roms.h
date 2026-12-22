@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "archive.h"
 #include "recomp.h"
 
 /* The chips of the board, with the names of the gngb set (the base of the port) */
@@ -52,10 +53,19 @@ typedef struct {
     int n, cap, failed;
 } rom_index_t;
 
-/* Add the chips of a zip. Names do not matter, they are recognised by CRC.
-   Returns -1 if it is not a valid zip; *bad: files inside that cannot be read */
-int rom_index_add_zip(rom_index_t *ix, const char *path, int *bad);
+/* Add the chips of a zip or 7z. Names do not matter, they are recognised by CRC.
+   Returns -1 if it cannot be opened; what cannot be read is added to *bad */
+int rom_index_add_archive(rom_index_t *ix, const char *path, arc_bad_t *bad);
 void rom_index_free(rom_index_t *ix);
+
+/* Keep the chips of the game in a folder, and add back the ones kept there. With
+   them, a partial set added later finds the chips of its parent */
+int rom_index_save(const rom_index_t *ix, const char *dir);     /* 0 if fine */
+void rom_index_load(rom_index_t *ix, const char *dir);
+
+/* 1 if all the chips that make this version different are there, even if the ones
+   it shares with the others are not: a partial set without its parent */
+int rom_has_own_chips(const rom_index_t *ix, const rom_version_t *v);
 
 /* Build the regions of a version. Returns the number of missing chips (0 = complete),
    and lists them in 'missing', separated by commas. 'out' may be NULL to only check. */

@@ -201,6 +201,11 @@ void debug_message(const char *m) {
     printf("%s\n", m);
 }
 
+void debug_message_long(const char *m) {
+    debug_message(m);
+    msg_frames = 480;
+}
+
 /* ---- Diamond Run ----
    Modo dios: ganchos 4-6 (tools/versions.py) en sus tres comprobaciones de
    muerte; en gng_hook.

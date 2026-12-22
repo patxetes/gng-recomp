@@ -55,7 +55,7 @@ Las teclas del port son fijas y no se pueden asignar a los jugadores:
 | Grabar la partida / parar | F9 |
 | Ver la última grabación / parar | F10 |
 | Pantalla completa | F11 |
-| Captura de pantalla | F12 o Impr Pant |
+| Captura de pantalla | Mayús+F12 |
 | Salir | Esc (pregunta antes: Esc o Intro otra vez para salir) |
 
 > [!NOTE]
@@ -117,8 +117,9 @@ Todo se guarda solo. Vidas, vida extra y dificultad se notan en la siguiente par
 ## 🔀 Cambiar de versión
 
 En **VERSIÓN** puedes elegir cualquiera de las versiones que tengas (ver la
-[guía de ROMs](../roms/README.es.md)). Con el motor, la primera vez que eliges una versión hay una
-pausa corta mientras se compila.
+[guía de ROMs](../roms/README.es.md)). Con el motor, para añadir una dejas su zip o 7z en la carpeta
+`roms` y vuelves a abrir el juego; la primera vez que la eliges hay una pausa corta mientras se
+compila.
 
 ```mermaid
 flowchart TD
@@ -285,9 +286,13 @@ gng --exportar fichero.gnginp [salida.mp4] [--sin-filtros]
 
 ### Capturas de pantalla
 
-F12 (o Impr Pant) guarda un PNG en la carpeta `capturas`, a la resolución de la placa (256×224, o
-342×224 en 16:9), sin el menú, el panel ni los filtros. Con el menú abierto, F12 captura la pantalla
+**Mayús+F12** guarda un PNG en la carpeta `capturas`, a la resolución de la placa (256×224, o 342×224 en
+16:9), sin el menú, el panel ni los filtros. Con el menú abierto, Mayús+F12 captura la pantalla
 tal cual, con el menú, para enseñar una opción o mandar un aviso de un fallo.
+
+> [!NOTE]
+> F12 sola e Impr Pant también valen, pero a menudo se las queda otro programa: con Recomp Launcher, F12
+> es la tecla de captura del propio launcher y no llega al juego.
 
 Todas estas carpetas están junto a la configuración: `~/.config/gng-recomp` (en Windows,
 `%APPDATA%\gng-recomp`).

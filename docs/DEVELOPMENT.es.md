@@ -48,6 +48,8 @@
 | `src/` | El port en C |
 | `src/engine/` | El [motor sin el juego](#motor) |
 | `src/prepare/` | Identificación de ROMs, recompilador y gráficos, en C (ver [Proceso de compilación](#proceso-de-compilacion)) |
+| `packaging/` | Lo que va en los paquetes del motor: `pack.sh`, `recomplauncher.json`, textos y licencias |
+| `third_party/lzma/` | Descompresor de 7z del [LZMA SDK](https://www.7-zip.org/sdk.html), sin cambios (dominio público) |
 | `lang/` | Traducciones (`es.txt`, `ru.txt`); el inglés va dentro (`src/lang_en.def`) |
 | `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) |
 | `docs/` | Documentación |
@@ -67,6 +69,7 @@
 | `tools/render_frame.py`, `tools/film.py` | Dibujar una captura / un GIF animado |
 | `tools/compare_ram_frames.py`, `compare_audio.py`, `compare_ciclos.py` | Comparaciones con MAME (`compare_ram_frames.py --resumen` para la prueba larga) |
 | `tools/check_decoder.py`, `check_trace.py`, `trace_mame.sh` | Comprobaciones del decodificador y de la cobertura con trazas de MAME |
+| `tools/check_launcher.py` | Comprueba `recomplauncher.json` con los ajustes del port |
 | `tools/check_lang.py` | Revisa las traducciones (claves que faltan, formatos, longitud de los textos) |
 | `tools/probar_distros.sh`, `prueba_compilacion.sh` | Pruebas de compilación en otras distribuciones |
 
@@ -97,6 +100,9 @@ flowchart TD
 - `src/prepare/` hace lo mismo que `build_versions.py` en C, sin Python ni otras bibliotecas:
   `make build/gng_prepare` y `./build/gng_prepare CARPETA roms`. `make` sigue usando las
   herramientas en Python.
+- `src/prepare/` lee **zip** (`zip.c`, propio) y **7z** (`sevenzip.c`, con el LZMA SDK); `archive.c` los
+  distingue por su contenido. Las herramientas en Python solo leen zip, porque Python no abre 7z sin
+  paquetes adicionales.
 
 > [!IMPORTANT]
 > El recompilador y la tabla de versiones están dos veces, en Python y en C. Si cambias uno, cambia el
@@ -108,7 +114,7 @@ flowchart TD
 El ejecutable normal lleva dentro el juego traducido, así que no se puede compartir. `make engine`
 crea el mismo port **sin nada del juego dentro**: usa [TinyCC](https://github.com/TinyCC/tinycc) como
 biblioteca para compilar el código del juego en el equipo de quien juega. Está en pruebas: de momento
-solo hay un [paquete para Linux ARM64](INSTALL.es.md#paquete-del-motor) hecho a mano. La idea es que
+solo hay [paquetes para Linux](INSTALL.es.md#paquete-del-motor) hechos a mano. La idea es que
 GitHub Actions compile los paquetes de cada release.
 
 ```bash
@@ -119,20 +125,18 @@ make engine                          # la primera vez descarga TinyCC (necesita 
 
 Hay dos formas de darle las ROMs:
 
-- **La carpeta `roms` junto al programa.** Deja ahí tus zip y abre el juego: prepara lo que sea nuevo.
-  Si todavía no hay juego, crea la carpeta y lo avisa en pantalla.
+- **La carpeta `roms` junto al programa.** Deja ahí tus zip o 7z y abre el juego: prepara lo que sea
+  nuevo. Si todavía no hay juego, crea la carpeta y lo avisa en pantalla.
 - **`gng --prepare`**, sin ventana y sin preguntar nada. Es la que sirve para lanzadores y scripts.
 
 | `gng --prepare` | |
 |---|---|
-| `RUTA...` | Zip o carpetas con zip. Sin ninguna, solo compila lo que ya esté preparado |
+| `RUTA...` | Ficheros zip o 7z, o carpetas con ellos. Sin ninguna, solo compila lo que ya esté preparado |
 | `--input=ID:RUTA` | Lo mismo, con un nombre para decir qué fichero no vale |
 | `--data=CARPETA` | Dónde dejar el resultado. Si no se indica: `$GNG_DATA`, `$RECOMPLAUNCHER_DATA/data`, la carpeta del programa con `portable.txt`, o la que ya tenga datos |
 | `--version=SET` | Versión que se compila (`gngb`, `makaimurg`...). Si no se indica, la de la configuración |
 
-Termina con 0 solo si el juego está listo, y entonces deja `prepared.txt` en la carpeta de datos. Con
-[Recomp Launcher](https://recomplauncher.com/sdk) (variable `RECOMPLAUNCHER`) escribe
-`progress 0.5 texto` y `wrong-input ID motivo`.
+Termina con 0 solo si el juego está listo, y entonces deja `prepared.txt` en la carpeta de datos.
 
 ```mermaid
 flowchart TD
@@ -148,6 +152,8 @@ flowchart TD
 - El código de cada versión se compila **una sola vez**, la primera vez que se usa. Solo se vuelve a
   compilar si una actualización cambia el recompilador, `cpu.h`, `runtime.h` o la revisión de TinyCC.
 - Las ROMs solo hacen falta para preparar los datos; después se pueden borrar.
+  Sus chips se guardan en `data/chips` (por CRC), para que un set parcial añadido más tarde encuentre los
+  de su padre.
 - Cada programa ocupa unos 46 MB en disco (68 MB en arm64).
 - Un fichero guardado solo se usa si está entero y su nombre lleva la clave correcta (una suma de todo
   lo anterior y del propio programa). Si no, se vuelve a hacer.
@@ -181,6 +187,40 @@ make OBJ=build/arm64 CC=aarch64-linux-gnu-gcc HOSTCC=gcc \
 Para que funcione en sistemas más antiguos, compila con las bibliotecas de una distribución antigua (el
 paquete usa las de Ubuntu 22.04). En un paquete, SDL2 va en `lib/`, con `-Wl,-rpath,'$$ORIGIN/lib'` en
 `SDL_LIBS`.
+
+**Hacer el paquete.** `packaging/pack.sh` prepara la carpeta y el `.tar.gz`: motor, SDL2, idiomas,
+licencias, `portable.txt` y `recomplauncher.json`. Para otro procesador, dale el `strip` adecuado en
+`STRIP`:
+
+```bash
+packaging/pack.sh build/engine Linux-x64 <SDL2>/lib/libSDL2-2.0.so.0 <código de SDL2>/LICENSE.txt
+```
+
+<a id="recomp-launcher"></a>
+### 🕹️ Recomp Launcher
+
+[Recomp Launcher](https://recomplauncher.com/sdk) lee `recomplauncher.json`
+(`packaging/recomplauncher.json`), que va en la raíz del paquete. Dice qué ficheros pedir, cómo preparar
+el juego, de qué hacer copia y qué ajustes enseñar.
+
+| Cuando lo arranca el launcher | Qué hace el motor |
+|---|---|
+| `RECOMPLAUNCHER_DATA` | Todo se escribe ahí: configuración, puntuaciones, estados, grabaciones, datos del juego. Manda sobre `portable.txt`. La carpeta `roms` es la de dentro |
+| `RECOMPLAUNCHER` | `gng --prepare` escribe `progress 0.5 texto` y `wrong-input ID motivo`, y deja hecho `gng.cfg` para que el launcher pueda enseñar los ajustes |
+| `RECOMPLAUNCHER_MODE=bigpicture` | Pantalla completa, sin cambiar el ajuste de quien juega |
+
+- El launcher vuelve a preparar el juego tras cada actualización. El código ya compilado se aprovecha si
+  sigue valiendo, y la versión elegida en el menú se mantiene mientras no se dé otro set de ROMs.
+- Los ajustes son claves de `gng.cfg`, así que al añadir o cambiar una en `src/config.c` puede que haya
+  que tocar también ese fichero. `python3 tools/check_launcher.py` comprueba que coinciden; con el
+  [esquema del launcher](https://github.com/elripalda/RecompLauncher/blob/main/docs/recomplauncher.schema.json)
+  como argumento, también el formato (necesita el paquete `jsonschema`).
+- El código de salida 3 significa que no hay ningún juego preparado; el launcher se lo explica a quien
+  juega.
+- Para probarlo, descomprime el paquete y añade su carpeta (ver
+  [Instalación](INSTALL.es.md#recomp-launcher)). Con una cuenta de desarrollador verificada, **Configuración >
+  Desarrolladores > Añadir compilación** le da además una pestaña para desarrolladores, que lista lo que el
+  launcher encuentra en el fichero. Sin esa cuenta, el apartado no aparece.
 
 <a id="el-recompilador"></a>
 ## 🔁 El recompilador
@@ -499,7 +539,7 @@ para comprobar que un clon recién descargado compila en tu equipo.
 | 13-16 | Controles, puntuaciones, instalador, efectos CRT |
 | 17-25 | Otras distribuciones, Windows, macOS, cirílico y ruso, mando completo, VSync |
 | Después | Estados en ranuras, grabación y reproductor de partidas, exportación a vídeo, prueba larga contra MAME |
-| Motor | Herramientas en C, motor sin el juego con TinyCC dentro, carpeta `roms` y `gng --prepare`, inglés como idioma base |
+| Motor | Herramientas en C, motor sin el juego con TinyCC dentro, carpeta `roms` y `gng --prepare`, ROMs en 7z, Recomp Launcher, inglés como idioma base |
 
 ---
 

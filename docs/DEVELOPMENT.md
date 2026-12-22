@@ -48,6 +48,8 @@
 | `src/` | The port in C |
 | `src/engine/` | The [engine without the game](#engine) |
 | `src/prepare/` | ROM identification, recompiler and graphics, in C (see [Build pipeline](#build-pipeline)) |
+| `packaging/` | What goes in the engine packages: `pack.sh`, `recomplauncher.json`, texts and licenses |
+| `third_party/lzma/` | 7z decoder from the [LZMA SDK](https://www.7-zip.org/sdk.html), unchanged (public domain) |
 | `lang/` | Translations (`es.txt`, `ru.txt`); English is built in (`src/lang_en.def`) |
 | `tests/` | Recorded input scripts (a test game, sound commands) |
 | `docs/` | Documentation |
@@ -67,6 +69,7 @@
 | `tools/render_frame.py`, `tools/film.py` | Render a captured frame / an animated GIF |
 | `tools/compare_ram_frames.py`, `compare_audio.py`, `compare_ciclos.py` | Comparisons against MAME (`compare_ram_frames.py --resumen` for the long test) |
 | `tools/check_decoder.py`, `check_trace.py`, `trace_mame.sh` | Decoder and coverage checks against MAME traces |
+| `tools/check_launcher.py` | Checks `recomplauncher.json` against the port's settings |
 | `tools/check_lang.py` | Checks translations (missing keys, format strings, text length) |
 | `tools/probar_distros.sh`, `prueba_compilacion.sh` | Build tests on other distributions |
 
@@ -96,6 +99,9 @@ flowchart TD
 - `src/prepare/` does the same job as `build_versions.py` in plain C, with no Python or other
   libraries: `make build/gng_prepare` and `./build/gng_prepare OUTDIR roms`. `make` still runs the
   Python tools.
+- `src/prepare/` reads **zip** (`zip.c`, our own) and **7z** (`sevenzip.c`, with the LZMA SDK);
+  `archive.c` tells them apart by their contents. The Python tools only read zip, because Python
+  cannot open 7z without extra packages.
 
 > [!IMPORTANT]
 > The recompiler and the version table exist twice, in Python and in C. If you change one, change the
@@ -106,8 +112,8 @@ flowchart TD
 
 The normal executable has the translated game inside, so it cannot be shared. `make engine` builds
 the same port with **nothing of the game in it**, using [TinyCC](https://github.com/TinyCC/tinycc) as
-a library to compile the game code on the player's computer. It is in testing: for now there is only
-a hand-made [package for Linux ARM64](INSTALL.md#engine-package). The plan is for GitHub Actions to
+a library to compile the game code on the player's computer. It is in testing: for now there are only
+hand-made [packages for Linux](INSTALL.md#engine-package). The plan is for GitHub Actions to
 build the packages of each release.
 
 ```bash
@@ -118,21 +124,19 @@ make engine                          # downloads TinyCC the first time (needs gi
 
 There are two ways to give it the ROMs:
 
-- **The `roms` folder next to the program.** Leave your zips there and open the game: it prepares
-  whatever is new. If there is no game yet, it creates the folder and says so on the screen.
+- **The `roms` folder next to the program.** Leave your zip or 7z files there and open the game: it
+  prepares whatever is new. If there is no game yet, it creates the folder and says so on the screen.
 - **`gng --prepare`**, without a window and without asking anything. It is the one for launchers and
   scripts.
 
 | `gng --prepare` | |
 |---|---|
-| `PATH...` | Zips or folders with zips. With none, it only compiles what is already prepared |
+| `PATH...` | Zip or 7z files, or folders with them. With none, it only compiles what is already prepared |
 | `--input=ID:PATH` | The same, with a name to say which file is wrong |
 | `--data=DIR` | Where to leave the result. If not given: `$GNG_DATA`, `$RECOMPLAUNCHER_DATA/data`, the program's folder with `portable.txt`, or the folder that already has data |
 | `--version=SET` | Version to compile (`gngb`, `makaimurg`...). If not given, the one in the settings |
 
-It exits with 0 only if the game is ready, and then leaves `prepared.txt` in the data folder. Under
-[Recomp Launcher](https://recomplauncher.com/sdk) (`RECOMPLAUNCHER` set) it writes `progress 0.5 text`
-and `wrong-input ID reason`.
+It exits with 0 only if the game is ready, and then leaves `prepared.txt` in the data folder.
 
 ```mermaid
 flowchart TD
@@ -148,6 +152,7 @@ flowchart TD
 - The code of each version is compiled **once**, the first time it is used. It is compiled again only
   if an update changes the recompiler, `cpu.h`, `runtime.h` or the TinyCC revision.
 - The ROMs are only needed to prepare the data; after that they can be deleted.
+  Their chips are kept in `data/chips` (by CRC), so that a partial set added later finds its parent's.
 - Each program takes about 46 MB on disk (68 MB on arm64).
 - A saved file is used only if it is whole and its name has the right key (a checksum of all of the
   above and of the program itself). If it is not, it is made again.
@@ -181,6 +186,38 @@ make OBJ=build/arm64 CC=aarch64-linux-gnu-gcc HOSTCC=gcc \
 To make it run on older systems, compile against the libraries of an old distribution (the package
 uses those of Ubuntu 22.04). In a package, SDL2 goes in `lib/`, with
 `-Wl,-rpath,'$$ORIGIN/lib'` in `SDL_LIBS`.
+
+**Making the package.** `packaging/pack.sh` puts together the folder and the `.tar.gz`: engine, SDL2,
+languages, licenses, `portable.txt` and `recomplauncher.json`. For another processor, give it the right
+`strip` in `STRIP`:
+
+```bash
+packaging/pack.sh build/engine Linux-x64 <SDL2>/lib/libSDL2-2.0.so.0 <SDL2 source>/LICENSE.txt
+```
+
+<a id="recomp-launcher"></a>
+### 🕹️ Recomp Launcher
+
+[Recomp Launcher](https://recomplauncher.com/sdk) reads `recomplauncher.json`
+(`packaging/recomplauncher.json`), at the top of the package. It says which files to ask the player for,
+how to prepare the game, what to back up and which settings to show.
+
+| When the launcher starts it | What the engine does |
+|---|---|
+| `RECOMPLAUNCHER_DATA` | Everything is written there: settings, scores, states, recordings, game data. It wins over `portable.txt`. The `roms` folder is the one inside it |
+| `RECOMPLAUNCHER` | `gng --prepare` writes `progress 0.5 text` and `wrong-input ID reason`, and leaves `gng.cfg` ready so that the launcher can show the settings |
+| `RECOMPLAUNCHER_MODE=bigpicture` | Full screen, without changing the player's setting |
+
+- The launcher prepares the game again after every update. The code already compiled is used if it is
+  still good, and the version chosen in the menu stays unless the player gives a different ROM set.
+- The settings are keys of `gng.cfg`, so adding or renaming one in `src/config.c` may mean changing
+  the file too. `python3 tools/check_launcher.py` checks that both agree; with the
+  [launcher's schema](https://github.com/elripalda/RecompLauncher/blob/main/docs/recomplauncher.schema.json)
+  as an argument, the format too (needs the `jsonschema` package).
+- Exit code 3 means that there is no game prepared; the launcher explains it to the player.
+- To try it, unpack the package and add its folder (see [Installation](INSTALL.md#recomp-launcher)).
+  With a verified developer account, **Settings > Developers > Add a build** also gives the game a
+  **Developer** tab, which lists what the launcher finds in the file. Without one, that section is hidden.
 
 <a id="the-recompiler"></a>
 ## 🔁 The recompiler
@@ -496,7 +533,7 @@ that a fresh clone builds on your computer.
 | 13-16 | Controls, high scores, installer, CRT effects |
 | 17-25 | Other distributions, Windows, macOS, Cyrillic and Russian, full gamepad support, VSync |
 | Later | Save state slots, game recording and player, video export, long test against MAME |
-| Engine | Tools in C, engine without the game with TinyCC inside, `roms` folder and `gng --prepare`, English as the base language |
+| Engine | Tools in C, engine without the game with TinyCC inside, `roms` folder and `gng --prepare`, ROMs in 7z, Recomp Launcher, English as the base language |
 
 ---
 

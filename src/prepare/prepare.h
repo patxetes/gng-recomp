@@ -21,8 +21,8 @@ prep_result_t prepare_all(const rom_index_t *ix, const char *data_dir, const cha
 /* 1 if the data of a version is already in the folder */
 int prep_version_ready(const char *data_dir, const rom_version_t *v);
 
-/* Add a zip, or every zip in a folder. Returns how many valid zips were read;
-   *bad, if not NULL, how many files were damaged or not a zip */
-int rom_index_add_path(rom_index_t *ix, const char *path, int *bad);
+/* Add a zip or 7z, or all those in a folder. Returns how many could be opened;
+   what could not be read is added to *bad */
+int rom_index_add_path(rom_index_t *ix, const char *path, arc_bad_t *bad);
 
 #endif

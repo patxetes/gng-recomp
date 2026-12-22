@@ -65,7 +65,7 @@ build/versions.mk: $(TOOLS) $(ROMS) $(TRACE)
 	@touch $@
 
 # The engine and the preparation step do not use the Python tools or need ROMs
-NO_GAME := engine $(OBJ)/engine/% build/gng_prepare%
+NO_GAME := engine $(OBJ)/engine/% $(OBJ)/lzma/% build/gng_prepare%
 ifneq ($(if $(MAKECMDGOALS),$(filter-out $(NO_GAME),$(MAKECMDGOALS)),all),)
 -include build/versions.mk
 endif
@@ -120,6 +120,14 @@ ENG_HDR  := $(wildcard src/*.h src/*.def src/engine/*.h src/prepare/*.h)
 ENG_SUM  := src/engine/engine.c src/engine/tcc/config.h src/prepare/recomp.c src/prepare/m6809.c src/prepare/m6809.h
 ENG_FLAGS := -Wno-format-truncation -DGNG_ENGINE -Isrc -I$(ENG) -I$(TINYCC)
 
+# 7z reader: the decoder of the LZMA SDK (third_party/lzma/README.md)
+LZMA_SRC := $(wildcard third_party/lzma/*.c)
+LZMA_O   := $(LZMA_SRC:third_party/lzma/%.c=$(OBJ)/lzma/%.o)
+
+$(OBJ)/lzma/%.o: third_party/lzma/%.c $(wildcard third_party/lzma/*.h)
+	@mkdir -p $(OBJ)/lzma
+	$(CC) -O2 -w -DZ7_PPMD_SUPPORT -DZ7_EXTRACT_ONLY -c -o $@ $<
+
 engine: $(ENG)/gng$(EXE) $(ENG)/gng_headless$(EXE)
 
 build/tinycc/libtcc.c:
@@ -144,19 +152,19 @@ $(ENG)/engine_gen.h: src/cpu.h src/runtime.h $(ENG_SUM) Makefile
 	   cat src/cpu.h src/runtime.h | tr -d '\r' | sed -e '/^#include/d' -e 's/[\\"]/\\&/g' -e 's/.*/"&\\n"/'; \
 	   echo ';'; } > $@
 
-$(ENG)/gng_headless$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(COMMON) src/main_headless.c $(ENG_HDR)
-	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) -o $@ $(ENG_SRC) $(COMMON) src/main_headless.c $(ENG)/tcc/libtcc.o -lm $(ENG_LIBS) $(THREADS)
+$(ENG)/gng_headless$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(LZMA_O) $(COMMON) src/main_headless.c $(ENG_HDR)
+	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) -o $@ $(ENG_SRC) $(COMMON) src/main_headless.c $(ENG)/tcc/libtcc.o $(LZMA_O) -lm $(ENG_LIBS) $(THREADS)
 
-$(ENG)/gng$(EXE): $(ENG_SRC) src/engine/setup.c $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(COMMON) $(FRONT) $(RES) $(ENG_HDR)
-	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) $(SDL_CFLAGS) -o $@ $(ENG_SRC) src/engine/setup.c $(COMMON) $(FRONT) $(RES) $(ENG)/tcc/libtcc.o $(SDL_LIBS) -lm $(ENG_LIBS) $(THREADS)
+$(ENG)/gng$(EXE): $(ENG_SRC) src/engine/setup.c $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(LZMA_O) $(COMMON) $(FRONT) $(RES) $(ENG_HDR)
+	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) $(SDL_CFLAGS) -o $@ $(ENG_SRC) src/engine/setup.c $(COMMON) $(FRONT) $(RES) $(ENG)/tcc/libtcc.o $(LZMA_O) $(SDL_LIBS) -lm $(ENG_LIBS) $(THREADS)
 
 # Preparation step in C (src/prepare/): the same as tools/build_versions.py, with no
 # Python. 'make' does not need it yet; check-prepare compares both, byte for byte
 PREPARE := $(filter-out src/prepare/main_prepare.c,$(wildcard src/prepare/*.c))
 
-build/gng_prepare$(EXE): $(PREPARE) src/prepare/main_prepare.c $(wildcard src/prepare/*.h) src/platform.c src/platform.h src/version.h
+build/gng_prepare$(EXE): $(PREPARE) src/prepare/main_prepare.c $(wildcard src/prepare/*.h) src/platform.c src/platform.h src/version.h $(LZMA_O)
 	@mkdir -p build
-	$(CC) $(CFLAGS) -O1 -Isrc -o $@ $(PREPARE) src/prepare/main_prepare.c src/platform.c $(THREADS)
+	$(CC) $(CFLAGS) -O1 -Isrc -o $@ $(PREPARE) src/prepare/main_prepare.c src/platform.c $(LZMA_O) $(THREADS)
 
 check-prepare: build/gng_prepare$(EXE)
 	python3 tools/check_prepare.py build/gng_prepare$(EXE) roms

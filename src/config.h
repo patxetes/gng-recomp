@@ -20,6 +20,7 @@ typedef struct {
     int crt;                /* máscara y resplandor de monitor: 0 no, 1 suave, 2 fuerte */
     int crt_curve;          /* pantalla abombada: 0 no, 1 baja, 2 media, 3 alta */
     int fullscreen;
+    int fullscreen_once;    /* full screen only this time (Big Picture): not saved */
     int vsync;              /* experimental: sincronizar con el refresco de la pantalla */
     int state_slot;         /* ranura de los estados guardados (0-9) */
     int export_filters;     /* exportar vídeo con los filtros (los de la grabación) */

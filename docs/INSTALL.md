@@ -13,8 +13,8 @@ The game is **built on your computer from your ROMs**, because the resulting pro
 and cannot be distributed.
 
 There is also an [engine package](#engine-package), in testing, which needs nothing installed: it
-has nothing of the game inside and builds it by itself from your ROMs. For now there is only one, for
-Linux ARM64.
+has nothing of the game inside and builds it by itself from your ROMs. For now there are
+packages for Linux, x64 and ARM64.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
 - [🐧 Linux](#linux)
 - [🪟 Windows](#windows)
 - [🍎 macOS](#macos)
-- [⚙️ Engine package (in testing)](#engine-package)
+- [⚙️ Engine package (in testing)](#engine-package), also [with Recomp Launcher](#recomp-launcher)
 - [📁 Where things are stored](#where-things-are-stored)
 - [🆘 Troubleshooting](#troubleshooting)
 
@@ -79,7 +79,8 @@ terminal in the folder.
 ### 3. Add your ROMs
 
 Copy `gngb.zip` (and any other versions you have) into the **`roms/`** folder. The names of the zip
-files and of the files inside them do not matter: each chip is recognised by its CRC.
+files and of the files inside them do not matter: each chip is recognised by its CRC. Building the
+game needs them **in zip**; only the [engine](#engine-package) also reads 7z.
 
 ```bash
 cp ~/Downloads/gngb.zip roms/
@@ -212,18 +213,19 @@ This is the port without the game. It has a small C compiler inside, so it build
 ROMs the first time you open it, with nothing to install.
 
 > [!NOTE]
-> It is a test version. The package for **Linux ARM64** has only been tried on an emulated
-> processor, not on a real device. If you try it, please open an issue and say how it went.
+> It is a test version, for Linux on **x64** (ordinary PCs) and **ARM64**. The ARM64 one works on a real
+> handheld console (ArmadaOS), but neither has been tried on many devices. If you try it, please open an issue and say how it went.
 
-1. **Download** `gng-recomp-<version>-Linux-arm64.tar.gz` from the
+1. **Download** `gng-recomp-<version>-Linux-x64.tar.gz` (or `-Linux-arm64`) from the
    [releases page](https://github.com/patxetes/gng-recomp/releases) (it is marked as a pre-release)
    and unpack it:
    ```bash
-   tar xf gng-recomp-*-Linux-arm64.tar.gz
-   cd gng-recomp-*-Linux-arm64
+   tar xf gng-recomp-*-Linux-x64.tar.gz
+   cd gng-recomp-*-Linux-x64
    ```
-2. **Copy your zipped ROMs** into its **`roms`** folder, without unpacking them. Any complete set
-   works; partial ("split") sets also need the zip of their parent.
+2. **Copy your ROMs, in zip or 7z,** into its **`roms`** folder, without unpacking them (7z needs
+   version 2026.12.22-3 or later). Any complete set works; partial ("split") sets also need their
+   parent set.
 3. **Play:**
    ```bash
    ./gng
@@ -232,15 +234,38 @@ ROMs the first time you open it, with nothing to install.
 
 | Good to know | |
 |---|---|
-| 💿 **More versions** | Leave more zips in `roms` and open it again: they appear in the menu. Each version is compiled the first time you choose it |
+| 💿 **More versions** | Leave more sets in `roms` and open it again: they appear in the menu. Each version is compiled the first time you choose it |
 | 🗑️ **The ROMs** | They are only needed once. After the first start with them, you can delete them |
 | 📁 **Everything in one folder** | The package brings `portable.txt`, so settings, scores and the compiled game stay in that folder. Delete that file before the first start to use the [usual folders](#where-things-are-stored) |
 | 📋 **Requirements** | A 64-bit system with glibc 2.34 or later (Ubuntu 22.04, Fedora 35 or newer). SDL2 is included |
-| 💾 **Space** | About 70 MB for each different program you play |
+| 💾 **Space** | About 50 MB for each different program you play (70 MB on ARM64) |
 
 > [!CAUTION]
 > The engine can be shared, but **once it has prepared your ROMs, its `data` folder contains the
 > game**. Do not share a folder you have already used.
+
+<a id="recomp-launcher"></a>
+### 🕹️ With Recomp Launcher
+
+The package also works with [Recomp Launcher](https://recomplauncher.com): it asks for your ROM set,
+builds the game and shows its main settings on the game's page. The game is not in its catalog yet, so
+for now it is added by hand:
+
+1. **Unpack** the package in a folder of its own.
+2. In the launcher, open **Settings > Bring Your Games**, press **Pick a Folder…** and choose that folder.
+3. It appears under **Need a Look**: press **Go Through Them** and then **Add Without Updates**.
+4. **Set the game up** with your ROM set (zip or 7z) and press **Play**. If your set is a partial
+   ("split") one, add its parent in the second box.
+
+Everything is kept in the `recompdata` folder, inside the game's one. To add more versions, press
+**Add More Versions** on the game's page and leave their files in the folder that opens. If the launcher
+is in Big Picture mode, the game starts in full screen.
+
+- **Partial sets:** if you have already given the parent (`gngb` or `gng`), adding the partial one is
+  enough. If chips are missing, a message says so when the game starts.
+- **Cover:** right-click the game in the Library and choose **Edit Name and Artwork…**
+- **Language:** the names of the settings are in English in the launcher, which has no translations for
+  them. The game's own menu is in your language.
 
 To build the engine yourself, see the [development documentation](DEVELOPMENT.md#engine).
 
@@ -285,8 +310,9 @@ of the ones above. At start-up the terminal shows which settings file is in use.
 | Symptom | What is wrong and what to do |
 |---|---|
 | **".../maincpu.bin is missing"** | The ROM data has not been prepared. Check that `gngb.zip` is in `roms/` and run `make -j$(nproc)` again |
-| **"The game is missing"** (engine) | There are no prepared ROMs yet. Copy your zip to the folder shown in the message and open the program again |
-| **A set "has N chips missing"** (engine) | It is a partial set: add the zip of its parent (`gngb.zip` or `gng.zip`) too |
+| **"The game is missing"** (engine) | There are no prepared ROMs yet. Copy your zip or 7z to the folder shown in the message and open the program again. If there was already a file there, the message also says what is wrong with it |
+| **"...a password or a compression method that cannot be read"** (engine) | Unpack the file and save it again as a normal zip or 7z, without a password. In 7z it reads LZMA, LZMA2 and PPMd; in zip, Deflate |
+| **A set "has N chips missing"** (engine) | It is a partial set: add its parent (`gngb` or `gng`) too. It is only needed once: the engine keeps the chips |
 | **`make` cannot find `SDL.h` or `sdl2-config`** | SDL2 from step 1 is missing |
 | **Python error about `numpy` or `PIL`** | Those packages from step 1 are missing |
 | **A version does not appear in the menu** | Its zip is not in `roms/` or some of its chips are missing. Some MAME sets ("split" sets) also need the zip of their parent version; see the [ROMs guide](../roms/README.md) |

@@ -406,7 +406,7 @@ static int change(int dir) {
     case T_SCAN: cfg.scanlines = (cfg.scanlines + dir + 3) % 3; return 0;
     case T_CRT: cfg.crt = (cfg.crt + dir + 3) % 3; return 0;
     case T_CURVE: cfg.crt_curve = (cfg.crt_curve + dir + 4) % 4; return 0;
-    case T_FULL: cfg.fullscreen = !cfg.fullscreen; return MENU_VIDEO;
+    case T_FULL: cfg.fullscreen = !cfg.fullscreen; cfg.fullscreen_once = 0; return MENU_VIDEO;
     case T_DBG: return debug_change(it->page, dir);
     case T_VSYNC: cfg.vsync = !cfg.vsync; return MENU_VSYNC;
     case T_DIRECT: cfg.direct_start = !cfg.direct_start; return 0;

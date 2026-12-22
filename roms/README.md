@@ -18,8 +18,10 @@ folder next to the program instead; the rest of this guide applies just the same
 
 - The names of the zip files, and of the files inside them, do not matter: **each chip is recognised
   by its CRC**.
+- With the [engine](../docs/INSTALL.md#engine-package) they can be in **zip or 7z**. `make` only reads
+  zip.
 - MAME "split" sets only contain the chips that differ from their parent. The missing ones are taken
-  from the other zips in this folder, so **keep the parent sets** (`gng.zip`, `gngb.zip`) next to
+  from the other sets in this folder, so **keep the parent sets** (`gng.zip`, `gngb.zip`) next to
   them.
 - Supported sets are those of the `gng` driver in MAME 0.289. Older MAME versions sometimes used
   other names (see [makaimurbbl](#makaimurbbl)).
