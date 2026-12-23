@@ -48,7 +48,7 @@ for e, (title, extra, text) in code.items():
         check(plain(a.get("description", "")) == plain(text), "description of " + e)
 
 
-def run(folder, *args):
+def run(folder, *args, version=version):
     """Runs the program with a channel, as the launcher does; what it has said"""
     name = os.path.join(tempfile.mkdtemp(), "rl.sock")
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -97,6 +97,14 @@ with tempfile.TemporaryDirectory() as folder:
     got = run(folder, "only-start")
     check(had and sorted(m["name"] for m in got if m.get("earlier")) == sorted(had), "the ones from before")
     check({m["t"] for m in got} == {"hello", "event"}, "nothing else on starting: %s" % {m["t"] for m in got})
+
+# bootlegs: they work in the game, but nothing goes to the launcher
+with tempfile.TemporaryDirectory() as folder:
+    got = run(folder, version="gngblita")
+    check(os.path.getsize(os.path.join(folder, "logros.txt")) > 200, "the file of a bootleg")
+    check({m["t"] for m in got} <= {"hello", "casual"}, "nothing from a bootleg: %s" % {m["t"] for m in got})
+    got = run(folder, "only-start", version="gngblita")
+    check([m["t"] for m in got] == ["hello"], "nor as something from before")
 
 print("Launcher:", "FAILED" if bad else "ok")
 sys.exit(1 if bad else 0)

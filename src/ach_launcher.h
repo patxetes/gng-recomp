@@ -7,6 +7,7 @@
      - what is done live is sent as an event, every session, even if we already had it:
        that is how a Casual one moves up to Ranked;
      - what was got before (without the launcher too) is sent as "earlier": Casual;
+     - bootlegs and the prototype are left out: nothing of them is sent;
      - with cheats or a loaded state, the whole session is Casual from then on. */
 
 enum { BOARD_SCORE = 1, BOARD_TIME = 2 };   /* numbers in the list of the website */

@@ -70,7 +70,7 @@ static const struct { const char *id, *title; int extra; const char *text[L_COUN
         { "HAZ CAER LOS DOS BONUS OCULTOS", "EN LA MISMA PARTIDA" },
         { "УРОНИ ОБА СКРЫТЫХ БОНУСА", "ЗА ОДНУ ИГРУ" } } },
     [A_BIGMEN] = { "bigmen", "PSYCHO KILLER", 0, {
-        { "KILL THE NINE BIG MEN", "OF LEVEL 2" },
+        { "KILL THE NINE BIG MAN", "OF LEVEL 2" },
         { "MATA A LOS NUEVE BIG MAN", "DEL NIVEL 2" },
         { "УБЕЙ ВСЕХ ДЕВЯТЕРЫХ BIG MAN", "НА УРОВНЕ 2" } } },
     [A_NAKED] = { "naked", "I'M TOO SEXY", 0, {
@@ -98,9 +98,9 @@ static const struct { const char *id, *title; int extra; const char *text[L_COUN
         { "GASTA 15 CRÉDITOS", "EN LA MISMA PARTIDA" },
         { "ПОТРАТЬ 15 КРЕДИТОВ", "ЗА ОДНУ ИГРУ" } } },
     [A_NOSHIELD] = { "noshield", "DON'T YOU (FORGET ABOUT ME)", 0, {
-        { "REACH THE END WITHOUT", "THE SHIELD OR THE CROSS" },
-        { "LLEGA AL FINAL SIN EL ESCUDO", "O EL CRUCIFIJO" },
-        { "ДОЙДИ ДО КОНЦА БЕЗ ЩИТА", "ИЛИ КРЕСТА" } } },
+        { "REACH THE END", "WITHOUT THE SHIELD / CROSS" },
+        { "LLEGA AL FINAL", "SIN EL ESCUDO / CRUCIFIJO" },
+        { "ДОЙДИ ДО КОНЦА", "БЕЗ ЩИТА / КРЕСТА" } } },
     [A_ONECREDIT] = { "onecredit", "DON'T STOP ME NOW", 0, {
         { "FINISH THE FIRST LOOP", "WITHOUT CONTINUING" },
         { "TERMINA LA PRIMERA VUELTA", "SIN CONTINUAR" },
@@ -297,8 +297,15 @@ static int queue[A_COUNT], nqueue, notice_left;
 
 static uint32_t told;                   /* bits: sent to the launcher in this session */
 
+/* Only the official versions count in the launcher: one of the bootlegs is harder. In
+   the others everything stays here, with our own notice and page */
+static int official(const char *id) {
+    return strncmp(id, "gngbl", 5) && strcmp(id, "makaimurbbl") && strcmp(id, "gngprot");
+}
+static int unofficial;                  /* the current game has gone through one of those */
+
 static void unlock(int a, int flags) {
-    if (!(told & 1u << a)) {
+    if (!unofficial && !(told & 1u << a)) {
         told |= 1u << a;
         ach_link_event(list[a].id);
     }
@@ -310,7 +317,7 @@ static void unlock(int a, int flags) {
     printf("%s: %s\n", txt(flags & F_TRICK ? S_CHEATED : S_UNLOCKED), list[a].title);
     int waiting = 0;
     for (int i = 0; i < nqueue; i++) waiting |= queue[i] == a;
-    if (notify_on && !waiting && !ach_link_active()) {
+    if (notify_on && !waiting && (unofficial || !ach_link_active())) {
         if (!nqueue) notice_left = NOTICE_FRAMES;
         queue[nqueue++] = a;
     }
@@ -417,7 +424,7 @@ static void level1_time(player_t *p) {
     p->timing = 0;
     if ((flags & F_TRICK) || easy || p->deaths) return;
     record_t t = { .value = p->frames, .level = 1 };
-    ach_link_board(BOARD_TIME, (int)(p->frames * 1000 / 59.637 + 0.5));
+    if (!unofficial) ach_link_board(BOARD_TIME, (int)(p->frames * 1000 / 59.637 + 0.5));
     stamp(&t.g, flags);
     if (record_add(T_TIME, &t)) save();
 }
@@ -437,7 +444,7 @@ static unsigned bcd(const uint8_t *b) {
 static void score_done(const uint8_t *r, int level) {
     record_t t = { .value = bcd(r + RAM_SCORE), .level = level + 1 };
     if ((flags & F_TRICK) || easy || !t.value) return;
-    ach_link_board(BOARD_SCORE, (int)t.value);
+    if (!unofficial) ach_link_board(BOARD_SCORE, (int)t.value);
     for (int i = 0; i < 10; i++) {
         const uint8_t *e = r + GAME_TABLE + 20 + 7 * i;
         if (bcd(e) != t.value || !memcmp(e, game_table + 7 * i, 7)) continue;
@@ -509,7 +516,7 @@ void ach_frame(int fast, int transfer) {
     last_frame = board.frame;
     if (jump) {
         if (game && now.sub >= 1 && r[RAM_PLAYING] == 1) {
-            if (!active) { memset(pl, 0, sizeof pl); pl[0].credits = pl[1].credits = 1; flags = 0; }
+            if (!active) { memset(pl, 0, sizeof pl); pl[0].credits = pl[1].credits = 1; flags = unofficial = 0; }
             if (!moved) {
                 flags |= F_TRICK;
                 trick = "save_state";
@@ -529,6 +536,7 @@ void ach_frame(int fast, int transfer) {
         active = 1;
         flags = dbg.start_level ? F_TRICK : 0;
         trick = "cheats";
+        unofficial = 0;
         easy = 0;
         memcpy(game_table, r + GAME_TABLE + 20, sizeof game_table);
         blow_seen = 0;
@@ -542,6 +550,7 @@ void ach_frame(int fast, int transfer) {
         flags |= F_TRICK;
     if (flags & F_TRICK) ach_link_casual(trick);
     if (fast) flags |= F_FAST;
+    if (!official(version_cur()->id)) unofficial = 1;
     if ((board.dsw2 & 0x60) == 0x40) easy = 1;
     if (now.player != prev.player) { blow_seen = 0; prev = now; return; }   /* the other player's turn */
 
@@ -732,9 +741,9 @@ void ach_init(const char *dir, int notify) {
     if (started) return;
     started = 1;
     ach_link_start();
-    for (int i = 0; i < A_COUNT; i++) if (got[i].done) ach_link_earlier(list[i].id);
+    for (int i = 0; i < A_COUNT; i++) if (got[i].done && official(got[i].version)) ach_link_earlier(list[i].id);
 }
 
-int ach_visible(void) { return ach_on && !ach_link_active(); }
+int ach_visible(void) { return ach_on && (!ach_link_active() || !official(version_cur()->id)); }
 void ach_service(void) { if (ach_on) ach_link_frame(); }
 void ach_end(void) { if (ach_on) ach_link_end(); }

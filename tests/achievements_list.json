@@ -3,31 +3,421 @@
   "game": "gng-recomp",
   "source": "events",
   "achievements": [
-    {"id": 1, "title": "Stayin' Alive", "description": "Finish level 1 with armour and without losing a life", "points": 10, "event": "superboy", "icon": "heart"},
-    {"id": 2, "title": "Iron Man", "description": "Finish any level from the second one on with armour and without losing a life", "points": 25, "event": "superman", "icon": "shield"},
-    {"id": 3, "title": "Firestarter", "description": "Finish a level carrying the torch", "points": 10, "event": "firemaster", "icon": "flame"},
-    {"id": 4, "title": "Master of Puppets", "description": "Make the clock go past zero", "points": 25, "event": "puppets", "icon": "hourglass"},
-    {"id": 5, "title": "Sharp Dressed Man", "description": "Make a suit of armour fall and pick it up", "points": 10, "event": "rearmored", "icon": "sparkles"},
-    {"id": 6, "title": "Pennies from Heaven", "description": "Make a hidden bonus fall", "points": 5, "event": "bonus", "icon": "gift"},
-    {"id": 7, "title": "Kiss Me", "description": "Get turned into a frog", "points": 5, "event": "frog", "icon": "magic"},
-    {"id": 8, "title": "Money for Nothing", "description": "Make both hidden bonuses fall in the same game", "points": 10, "event": "bothbonus", "icon": "secret"},
-    {"id": 9, "title": "Psycho Killer", "description": "Kill the nine Big Men of level 2", "points": 25, "event": "bigmen", "icon": "skull"},
-    {"id": 10, "title": "I'm Too Sexy", "description": "Finish a level in your underpants", "points": 10, "event": "naked", "icon": "star"},
-    {"id": 11, "title": "Red Alert", "description": "Kill the Red Arremer of level 1", "points": 5, "event": "arremer", "icon": "target"},
-    {"id": 12, "title": "The Final Countdown", "description": "Finish a level with less than 10 seconds left", "points": 10, "event": "photofinish", "icon": "timer"},
-    {"id": 13, "title": "Mambo No. 5", "description": "Carry the five weapons in the same game", "points": 10, "event": "arsenal", "icon": "swords"},
-    {"id": 14, "title": "Ironic", "description": "Die when the armour has fallen but you have not picked it up", "points": 5, "event": "almost", "icon": "ghost"},
-    {"id": 15, "title": "Big Spender", "description": "Spend 15 credits in the same game", "points": 5, "event": "spender", "icon": "coins"},
-    {"id": 16, "title": "Don't You (Forget About Me)", "description": "Reach the end without the shield or the cross", "points": 10, "event": "noshield", "icon": "castle"},
-    {"id": 17, "title": "Don't Stop Me Now", "description": "Finish the first loop without continuing", "points": 50, "event": "onecredit", "icon": "medal"},
-    {"id": 18, "title": "Here I Go Again", "description": "Finish the first loop", "points": 25, "type": "progression", "event": "loop1", "icon": "endless"},
-    {"id": 19, "title": "We Are the Champions", "description": "Finish the second loop", "points": 50, "type": "win", "event": "loop2", "icon": "crown"},
-    {"id": 20, "title": "Your Cheatin' Heart", "description": "Finish both loops using cheats", "points": 5, "event": "cheater", "icon": "dice", "bonus": true},
-    {"id": 21, "title": "Too Little Too Late", "description": "Make the armour of the forest of level 1 fall", "points": 25, "event": "toolate", "icon": "leaf", "bonus": true},
-    {"id": 22, "title": "If I Were a Rich Man", "description": "Pick up the 48 coins and bags in one loop", "points": 50, "event": "rich", "icon": "gem", "bonus": true}
+    {
+      "id": 1,
+      "title": "Stayin' Alive",
+      "description": "Finish level 1 with armour and without losing a life",
+      "points": 10,
+      "event": "superboy",
+      "icon": "heart",
+      "tr": {
+        "es": {
+          "title": "Stayin' Alive",
+          "description": "Acaba el nivel 1 con armadura y sin perder ninguna vida"
+        },
+        "ru": {
+          "title": "Stayin' Alive",
+          "description": "Пройди уровень 1 в доспехах, не потеряв ни одной жизни"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Iron Man",
+      "description": "Finish any level from the second one on with armour and without losing a life",
+      "points": 25,
+      "event": "superman",
+      "icon": "shield",
+      "tr": {
+        "es": {
+          "title": "Iron Man",
+          "description": "Acaba cualquier nivel, a partir del segundo, con armadura y sin perder ninguna vida"
+        },
+        "ru": {
+          "title": "Iron Man",
+          "description": "Пройди любой уровень, начиная со второго, в доспехах, не потеряв ни одной жизни"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Firestarter",
+      "description": "Finish a level carrying the torch",
+      "points": 10,
+      "event": "firemaster",
+      "icon": "flame",
+      "tr": {
+        "es": {
+          "title": "Firestarter",
+          "description": "Acaba un nivel llevando la antorcha"
+        },
+        "ru": {
+          "title": "Firestarter",
+          "description": "Закончи уровень с факелом в руках"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Master of Puppets",
+      "description": "Make the clock go past zero",
+      "points": 25,
+      "event": "puppets",
+      "icon": "hourglass",
+      "tr": {
+        "es": {
+          "title": "Master of Puppets",
+          "description": "Haz que el reloj pase de cero"
+        },
+        "ru": {
+          "title": "Master of Puppets",
+          "description": "Заставь часы перейти через ноль"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Sharp Dressed Man",
+      "description": "Make a suit of armour fall and pick it up",
+      "points": 10,
+      "event": "rearmored",
+      "icon": "sparkles",
+      "tr": {
+        "es": {
+          "title": "Sharp Dressed Man",
+          "description": "Haz caer una armadura y cógela"
+        },
+        "ru": {
+          "title": "Sharp Dressed Man",
+          "description": "Сделай так, чтобы упали доспехи, и подбери их"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Pennies from Heaven",
+      "description": "Make a hidden bonus fall",
+      "points": 5,
+      "event": "bonus",
+      "icon": "gift",
+      "tr": {
+        "es": {
+          "title": "Pennies from Heaven",
+          "description": "Haz caer un bonus oculto"
+        },
+        "ru": {
+          "title": "Pennies from Heaven",
+          "description": "Сделай так, чтобы упал скрытый бонус"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Kiss Me",
+      "description": "Get turned into a frog",
+      "points": 5,
+      "event": "frog",
+      "icon": "magic",
+      "tr": {
+        "es": {
+          "title": "Kiss Me",
+          "description": "Que te conviertan en rana"
+        },
+        "ru": {
+          "title": "Kiss Me",
+          "description": "Превратись в лягушку"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Money for Nothing",
+      "description": "Make both hidden bonuses fall in the same game",
+      "points": 10,
+      "event": "bothbonus",
+      "icon": "secret",
+      "tr": {
+        "es": {
+          "title": "Money for Nothing",
+          "description": "Haz caer los dos bonus ocultos en la misma partida"
+        },
+        "ru": {
+          "title": "Money for Nothing",
+          "description": "Сделай так, чтобы упали оба скрытых бонуса за одну игру"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Psycho Killer",
+      "description": "Kill the nine Big Man of level 2",
+      "points": 25,
+      "event": "bigmen",
+      "icon": "skull",
+      "tr": {
+        "es": {
+          "title": "Psycho Killer",
+          "description": "Mata a los nueve Big Man del nivel 2"
+        },
+        "ru": {
+          "title": "Psycho Killer",
+          "description": "Убей всех девятерых Big Man на уровне 2"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "I'm Too Sexy",
+      "description": "Finish a level in your underpants",
+      "points": 10,
+      "event": "naked",
+      "icon": "star",
+      "tr": {
+        "es": {
+          "title": "I'm Too Sexy",
+          "description": "Acaba un nivel en calzoncillos"
+        },
+        "ru": {
+          "title": "I'm Too Sexy",
+          "description": "Закончи уровень в одних трусах"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Red Alert",
+      "description": "Kill the Red Arremer of level 1",
+      "points": 5,
+      "event": "arremer",
+      "icon": "target",
+      "tr": {
+        "es": {
+          "title": "Red Alert",
+          "description": "Mata al Red Arremer del nivel 1"
+        },
+        "ru": {
+          "title": "Red Alert",
+          "description": "Убей Red Arremer на уровне 1"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "The Final Countdown",
+      "description": "Finish a level with less than 10 seconds left",
+      "points": 10,
+      "event": "photofinish",
+      "icon": "timer",
+      "tr": {
+        "es": {
+          "title": "The Final Countdown",
+          "description": "Acaba un nivel cuando queden menos de 10 segundos"
+        },
+        "ru": {
+          "title": "The Final Countdown",
+          "description": "Закончи уровень, когда осталось меньше 10 секунд"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Mambo No. 5",
+      "description": "Carry the five weapons in the same game",
+      "points": 10,
+      "event": "arsenal",
+      "icon": "swords",
+      "tr": {
+        "es": {
+          "title": "Mambo No. 5",
+          "description": "Lleva las cinco armas en la misma partida"
+        },
+        "ru": {
+          "title": "Mambo No. 5",
+          "description": "Подержи в руках все пять видов оружия за одну игру"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Ironic",
+      "description": "Die when the armour has fallen but you have not picked it up",
+      "points": 5,
+      "event": "almost",
+      "icon": "ghost",
+      "tr": {
+        "es": {
+          "title": "Ironic",
+          "description": "Muere con la armadura ya caída y sin haberla cogido"
+        },
+        "ru": {
+          "title": "Ironic",
+          "description": "Погибни, когда доспехи уже упали, но ещё не подобраны"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Big Spender",
+      "description": "Spend 15 credits in the same game",
+      "points": 5,
+      "event": "spender",
+      "icon": "coins",
+      "tr": {
+        "es": {
+          "title": "Big Spender",
+          "description": "Gasta 15 créditos en la misma partida"
+        },
+        "ru": {
+          "title": "Big Spender",
+          "description": "Потрать 15 кредитов за одну игру"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Don't You (Forget About Me)",
+      "description": "Reach the end without the shield / cross",
+      "points": 10,
+      "event": "noshield",
+      "icon": "castle",
+      "tr": {
+        "es": {
+          "title": "Don't You (Forget About Me)",
+          "description": "Llega al final sin el escudo / crucifijo"
+        },
+        "ru": {
+          "title": "Don't You (Forget About Me)",
+          "description": "Дойди до конца без щита / креста"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Don't Stop Me Now",
+      "description": "Finish the first loop without continuing",
+      "points": 50,
+      "event": "onecredit",
+      "icon": "medal",
+      "tr": {
+        "es": {
+          "title": "Don't Stop Me Now",
+          "description": "Termina la primera vuelta sin continuar"
+        },
+        "ru": {
+          "title": "Don't Stop Me Now",
+          "description": "Пройди первый круг без продолжений"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Here I Go Again",
+      "description": "Finish the first loop",
+      "points": 25,
+      "type": "progression",
+      "event": "loop1",
+      "icon": "endless",
+      "tr": {
+        "es": {
+          "title": "Here I Go Again",
+          "description": "Termina la primera vuelta"
+        },
+        "ru": {
+          "title": "Here I Go Again",
+          "description": "Пройди первый круг"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "We Are the Champions",
+      "description": "Finish the second loop",
+      "points": 50,
+      "type": "win",
+      "event": "loop2",
+      "icon": "crown",
+      "tr": {
+        "es": {
+          "title": "We Are the Champions",
+          "description": "Termina la segunda vuelta"
+        },
+        "ru": {
+          "title": "We Are the Champions",
+          "description": "Пройди второй круг"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Your Cheatin' Heart",
+      "description": "Finish both loops using cheats",
+      "points": 5,
+      "bonus": true,
+      "event": "cheater",
+      "icon": "dice",
+      "tr": {
+        "es": {
+          "title": "Your Cheatin' Heart",
+          "description": "Termina las dos vueltas usando trucos"
+        },
+        "ru": {
+          "title": "Your Cheatin' Heart",
+          "description": "Пройди оба круга с читами"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "Too Little Too Late",
+      "description": "Make the armour of the forest of level 1 fall",
+      "points": 25,
+      "bonus": true,
+      "event": "toolate",
+      "icon": "leaf",
+      "tr": {
+        "es": {
+          "title": "Too Little Too Late",
+          "description": "Haz caer la armadura del bosque del nivel 1"
+        },
+        "ru": {
+          "title": "Too Little Too Late",
+          "description": "Сделай так, чтобы упали доспехи в лесу на уровне 1"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "If I Were a Rich Man",
+      "description": "Pick up the 48 coins and bags in one loop",
+      "points": 50,
+      "bonus": true,
+      "event": "rich",
+      "icon": "gem",
+      "tr": {
+        "es": {
+          "title": "If I Were a Rich Man",
+          "description": "Coge las 48 monedas y bolsas en una vuelta"
+        },
+        "ru": {
+          "title": "If I Were a Rich Man",
+          "description": "Собери 48 монет и мешков за один круг"
+        }
+      }
+    }
   ],
   "leaderboards": [
-    {"id": 1, "title": "The Winner Takes It All", "description": "Highest score with one credit, in normal difficulty or higher", "format": "score"},
-    {"id": 2, "title": "Born to Run", "description": "Fastest level 1 without losing a life, in normal difficulty or higher", "format": "millisecs", "lower_is_better": true}
+    {
+      "id": 1,
+      "title": "The Winner Takes It All",
+      "description": "Highest score with one credit, in normal difficulty or higher",
+      "format": "score"
+    },
+    {
+      "id": 2,
+      "title": "Born to Run",
+      "description": "Fastest level 1 without losing a life, in normal difficulty or higher",
+      "format": "millisecs",
+      "lower_is_better": true
+    }
   ]
 }
