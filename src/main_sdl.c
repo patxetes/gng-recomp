@@ -55,6 +55,7 @@
 #include "port_version.h"
 #include "input.h"
 #include "scores.h"
+#include "achievements.h"
 #include "loading.h"
 #include "crt.h"
 #include "replay.h"
@@ -845,6 +846,7 @@ static void debug_action(int a) {
            ha puesto: se sigue desde la pedida para poder ir pasando */
         dbg.weapon_req = ((dbg.weapon_req >= 0 ? dbg.weapon_req : board.ram[RAM_WEAPON]) + 1) % NUM_WEAPONS;
         scores_flag(SCORE_TRICKS);
+        ach_trick();
         break;
     case DA_DIAM_TAKE: if (dr) dbg.diamond_req = 1; break;
     case DA_DIAM_GIVE: if (dr) dbg.diamond_req = -1; break;
@@ -855,7 +857,7 @@ static void debug_action(int a) {
         rec_interrupt();
         debug_load_state(state_path());
         apply_dips();
-        if (!dr) scores_flag(SCORE_TRICKS);
+        if (!dr) { scores_flag(SCORE_TRICKS); ach_trick(); }
         break;
     case DA_LEVEL_UP: case DA_LEVEL_DOWN: {
         int n = dr ? DR_NUM_SCENES : NUM_LEVELS;
@@ -938,6 +940,7 @@ static void transfer_frames(void) {
         debug_after_frame();
         transfer_after_frame();
         scores_frame(0, 1);
+        ach_frame(0, 1);
         static int16_t drop[2 * 2048];
         while (sound_fetch(drop, 2048) == 2048) {}
     }
@@ -1010,6 +1013,14 @@ static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int 
 #define EXIT_NO_GAME 3      /* explained to the player in recomplauncher.json */
 
 int main(int argc, char **argv) {
+    /* Not announced yet: it goes in no help, manual or release notes */
+    int achievements = 0;
+    for (int i = 1; i < argc; )
+        if (!strcmp(argv[i], "-a") || !strcmp(argv[i], "--achievements")) {
+            achievements = 1;
+            for (int k = i; k < argc; k++) argv[k] = argv[k + 1];
+            argc--;
+        } else i++;
 #ifdef GNG_ENGINE
     if (argc > 1 && !strcmp(argv[1], "--prepare")) return setup_cli(argc, argv);
 #endif
@@ -1065,6 +1076,7 @@ int main(int argc, char **argv) {
     menu_binding_text = input_binding_text;
     menu_debug_action = debug_action;
     scores_init(config_dir());
+    if (achievements) ach_init(config_dir(), 1);
     if (argc > 2 && !strcmp(argv[1], "--exportar")) return export_cli(argc, argv);
     if (version_select(cfg.version) < 0) return 1;
     snprintf(cfg.version, sizeof cfg.version, "%s", version_cur()->id);
@@ -1187,6 +1199,7 @@ int main(int argc, char **argv) {
 
         mouse_cursor(0);
         menu_stick_repeat();
+        ach_service();
         {   /* al cerrar el menú o la pregunta de salir */
             static int was_over;
             int over = menu_visible || quit_ask;
@@ -1210,7 +1223,10 @@ int main(int argc, char **argv) {
             debug_after_frame();
             if (transfer_after_frame()) version_loaded();   /* cambio de versión normal */
             if (scores_blocked && rec_mode != REC_PLAYING && board.ram[RAM_MODE] != MODE_GAME) scores_blocked = 0;
-            if (!scores_blocked) scores_frame(cfg.fast_cpu, 0);     /* en silencio */
+            if (!scores_blocked) {              /* en silencio */
+                scores_frame(cfg.fast_cpu, 0);
+                ach_frame(cfg.fast_cpu, 0);
+            }
             video_render(fb_clean);
             loading_off();
             if (board.frame >= BOOT_FRAMES + 200 && boot_notice == 1) boot_notice = 2;   /* ya no */
@@ -1231,6 +1247,7 @@ int main(int argc, char **argv) {
         /* La imagen del juego + el panel encima (también en pausa) */
         memcpy(fb, fb_clean, sizeof fb);
         debug_draw(fb);
+        if (!menu_visible) ach_draw_notice(fb);
         if (rec_mode != REC_IDLE) {
             /* contador de la grabación: tiempo de juego y frame (el mismo
                número al grabar y al reproducir, para decir dónde pasa algo) */
@@ -1309,6 +1326,7 @@ int main(int argc, char **argv) {
         }
     }
 
+    ach_end();
     rec_stop();         /* la grabación en curso queda guardada */
     config_save();      /* F2, M, F11... también se recuerdan */
     if (audio) SDL_CloseAudioDevice(audio);

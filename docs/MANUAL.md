@@ -102,7 +102,7 @@ Everything is saved automatically. Lives, extra life and difficulty take effect 
 
 | Option | What it does |
 |---|---|
-| **PROCESSOR** | ORIGINAL runs at the speed of the real board, slowdowns included. FAST runs at double speed, without slowdowns; games played this way are marked in the high scores |
+| **PROCESSOR** | ORIGINAL works like the one on the real board, which only just keeps up when there are many enemies. FAST has twice the power and always has time to spare. The game runs at the same speed with both and the difference is hard to notice; games played with FAST get an R in the high scores, just for information |
 | **QUICK START** | Off by default. When on, Start (or A on the demo screen) inserts the coin itself when there are no credits |
 | **INVINCIBLE** | Japan A only: that revision has a factory invincibility switch, shown in GAME only with that version |
 
@@ -313,7 +313,7 @@ not "clean" its score carries marks, and it is greyed out if cheats were used:
 | Mark | Meaning |
 |---|---|
 | **T** | Cheats: debug mode (infinite lives, frozen time, god mode, level select), weapon change or loading a save state |
-| **R** | Played with the FAST processor (no slowdowns) |
+| **R** | Played with the FAST processor (just for information: it is not a cheat) |
 | **V** | The version was changed during the game, so the score mixes two versions; it is saved under the one you finished with |
 
 Each game over is recorded as soon as the continue screen appears, so quitting or resetting during

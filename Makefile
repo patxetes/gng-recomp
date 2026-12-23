@@ -53,9 +53,32 @@ SDL_LIBS   := $(filter-out -mwindows,$(SDL_LIBS)) -mconsole
 endif
 FRONT   := src/config.c src/menu.c src/input.c src/scores.c src/png.c src/loading.c src/main_sdl.c
 
-COMMON  := src/runtime.c src/video.c src/sound.c src/z80.c src/ym2203.c src/debug.c src/version.c src/transfer.c src/lang.c src/platform.c src/replay.c src/export.c src/crt.c src/png_write.c
+COMMON  := src/runtime.c src/video.c src/sound.c src/z80.c src/ym2203.c src/debug.c src/achievements.c src/version.c src/transfer.c src/lang.c src/platform.c src/replay.c src/export.c src/crt.c src/png_write.c
+
+# Achievements in RecompLauncher: off until they are announced. make RECOMP_ACH=1 to
+# build them in (also with the scripts in packaging/, from the environment)
+ACH_DIR  := third_party/recomp-achievements
+ACH_SET  := off
+ACH_FLAGS :=
+ifeq ($(RECOMP_ACH),1)
+ACH_SET  := on
+ACH_FLAGS := -DGNG_RECOMP_ACH -I$(ACH_DIR)/include
+ACH_SRC  := $(wildcard $(ACH_DIR)/src/*.c $(ACH_DIR)/cjson/*.c $(ACH_DIR)/rcheevos/src/runtime/*.c $(ACH_DIR)/rcheevos/src/util/*.c)
+COMMON   += src/ach_launcher.c $(ACH_SRC:$(ACH_DIR)/%.c=$(OBJ)/ach/%.o)
+endif
+# changes when turning them on or off, so that make builds the programs again
+ACH_STAMP := $(OBJ)/ach-$(ACH_SET).stamp
 
 all: build/gng$(EXE) build/gng_headless$(EXE)
+
+$(ACH_STAMP):
+	@mkdir -p $(OBJ)
+	@rm -f $(OBJ)/ach-on.stamp $(OBJ)/ach-off.stamp
+	@touch $@
+
+$(OBJ)/ach/%.o: $(ACH_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -w -DRC_DISABLE_LUA -I$(ACH_DIR)/include -I$(ACH_DIR)/cjson -I$(ACH_DIR)/rcheevos/include -I$(ACH_DIR)/rcheevos/src -c -o $@ $<
 
 # Genera datos, código y build/versions.mk (que define GEN_O). El script solo
 # reescribe lo que cambia, así que make no recompila lo que no hace falta.
@@ -65,7 +88,7 @@ build/versions.mk: $(TOOLS) $(ROMS) $(TRACE)
 	@touch $@
 
 # The engine and the preparation step do not use the Python tools or need ROMs
-NO_GAME := engine $(OBJ)/engine/% $(OBJ)/lzma/% build/gng_prepare%
+NO_GAME := engine $(OBJ)/engine/% $(OBJ)/lzma/% $(OBJ)/ach/% build/gng_prepare%
 ifneq ($(if $(MAKECMDGOALS),$(filter-out $(NO_GAME),$(MAKECMDGOALS)),all),)
 -include build/versions.mk
 endif
@@ -81,11 +104,22 @@ $(OBJ)/%.o: build/%.c src/cpu.h src/runtime.h src/version.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -w -Isrc -c -o $@ $<
 
-build/gng_headless$(EXE): $(GEN_OBJ) $(COMMON) src/main_headless.c src/*.h src/*.def
-	$(CC) $(CFLAGS) -Isrc -o $@ $(GEN_OBJ) $(COMMON) src/main_headless.c -lm
+build/gng_headless$(EXE): $(GEN_OBJ) $(COMMON) $(ACH_STAMP) src/main_headless.c src/*.h src/*.def
+	$(CC) $(CFLAGS) -Isrc -o $@ $(GEN_OBJ) $(ACH_FLAGS) $(COMMON) src/main_headless.c -lm
 
-build/gng$(EXE): $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) src/*.h src/*.def
-	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm $(THREADS)
+# Achievements against the real game: situations set up in its RAM, in every version
+build/test_achievements$(EXE): $(GEN_OBJ) $(COMMON) $(ACH_STAMP) tests/achievements.c src/*.h src/*.def
+	$(CC) $(CFLAGS) -Isrc -o $@ $(GEN_OBJ) $(ACH_FLAGS) $(COMMON) tests/achievements.c -lm
+
+check-achievements: build/test_achievements$(EXE)
+	@mkdir -p build/test_ach
+	build/test_achievements$(EXE) build/test_ach
+ifeq ($(RECOMP_ACH),1)
+	python3 tests/achievements_link.py build/test_achievements$(EXE)
+endif
+
+build/gng$(EXE): $(GEN_OBJ) $(COMMON) $(ACH_STAMP) $(FRONT) $(RES) src/*.h src/*.def
+	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(ACH_FLAGS) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm $(THREADS)
 ifeq ($(OS),Windows_NT)
 	@cp -f "$(SDL_DLL)" build/ 2>/dev/null || echo "Aviso: copia SDL2.dll junto a build/gng.exe"
 endif
@@ -102,9 +136,9 @@ win:
 	@cp -f $(SDL2_MINGW)/bin/SDL2.dll build/win/ 2>/dev/null || echo "Aviso: no encuentro SDL2.dll en $(SDL2_MINGW)/bin"
 	@echo "Listo: build/win/gng.exe (pruébalo desde la raíz del proyecto: wine build/win/gng.exe)"
 
-build/win/gng.exe: $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) src/*.h src/*.def
+build/win/gng.exe: $(GEN_OBJ) $(COMMON) $(ACH_STAMP) $(FRONT) $(RES) src/*.h src/*.def
 	@mkdir -p build/win
-	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm -static-libgcc
+	$(CC) $(CFLAGS) -Isrc $(SDL_CFLAGS) -o $@ $(GEN_OBJ) $(ACH_FLAGS) $(COMMON) $(FRONT) $(RES) $(SDL_LIBS) -lm -static-libgcc
 
 # ---- Engine: the port with nothing of the game inside (src/engine/) ----
 # It compiles the game code on the player's computer, with TinyCC as a library.
@@ -152,11 +186,11 @@ $(ENG)/engine_gen.h: src/cpu.h src/runtime.h $(ENG_SUM) Makefile
 	   cat src/cpu.h src/runtime.h | tr -d '\r' | sed -e '/^#include/d' -e 's/[\\"]/\\&/g' -e 's/.*/"&\\n"/'; \
 	   echo ';'; } > $@
 
-$(ENG)/gng_headless$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(LZMA_O) $(COMMON) src/main_headless.c $(ENG_HDR)
-	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) -o $@ $(ENG_SRC) $(COMMON) src/main_headless.c $(ENG)/tcc/libtcc.o $(LZMA_O) -lm $(ENG_LIBS) $(THREADS)
+$(ENG)/gng_headless$(EXE): $(ENG_SRC) $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(LZMA_O) $(COMMON) $(ACH_STAMP) src/main_headless.c $(ENG_HDR)
+	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) -o $@ $(ENG_SRC) $(ACH_FLAGS) $(COMMON) src/main_headless.c $(ENG)/tcc/libtcc.o $(LZMA_O) -lm $(ENG_LIBS) $(THREADS)
 
-$(ENG)/gng$(EXE): $(ENG_SRC) src/engine/setup.c $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(LZMA_O) $(COMMON) $(FRONT) $(RES) $(ENG_HDR)
-	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) $(SDL_CFLAGS) -o $@ $(ENG_SRC) src/engine/setup.c $(COMMON) $(FRONT) $(RES) $(ENG)/tcc/libtcc.o $(LZMA_O) $(SDL_LIBS) -lm $(ENG_LIBS) $(THREADS)
+$(ENG)/gng$(EXE): $(ENG_SRC) src/engine/setup.c $(ENG)/engine_gen.h $(ENG)/tcc/libtcc.o $(LZMA_O) $(COMMON) $(ACH_STAMP) $(FRONT) $(RES) $(ENG_HDR)
+	$(CC) $(CFLAGS) -O2 $(ENG_FLAGS) $(SDL_CFLAGS) -o $@ $(ENG_SRC) src/engine/setup.c $(ACH_FLAGS) $(COMMON) $(FRONT) $(RES) $(ENG)/tcc/libtcc.o $(LZMA_O) $(SDL_LIBS) -lm $(ENG_LIBS) $(THREADS)
 
 # Preparation step in C (src/prepare/): the same as tools/build_versions.py, with no
 # Python. 'make' does not need it yet; check-prepare compares both, byte for byte
@@ -186,4 +220,4 @@ uninstall:
 	elif [ -x /usr/local/share/gng-recomp/desinstalar.sh ]; then /usr/local/share/gng-recomp/desinstalar.sh; \
 	else echo "gng-recomp no está instalado"; fi
 
-.PHONY: all clean engine check-prepare install uninstall win
+.PHONY: all clean engine check-prepare check-achievements install uninstall win

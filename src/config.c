@@ -132,7 +132,7 @@ int config_save(void) {
     for (int p = 0; p < 2; p++)
         for (int a = 0; a < 8; a++)
             fprintf(f, "control%d_%s = %s\n", p + 1, control_keys[a], cfg.controls[p][a]);
-    fprintf(f, "# 1 = processor at double speed (without the slowdowns of the board)\n");
+    fprintf(f, "# 1 = processor with twice the power of the original (the game runs at the same speed)\n");
     fprintf(f, "procesador_rapido = %d\n", cfg.fast_cpu);
     fprintf(f, "dsw1 = 0x%02X\n", cfg.dsw1);
     fprintf(f, "dsw2 = 0x%02X\n", cfg.dsw2);

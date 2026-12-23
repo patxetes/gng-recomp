@@ -16,6 +16,7 @@
 #include <time.h>
 
 #include "scores.h"
+#include "sign.h"
 #include "platform.h"
 #include "cpu.h"
 #include "runtime.h"
@@ -44,36 +45,12 @@ static uint32_t bcd_score(const uint8_t *p) {
 
 /* ---- Firma de cada línea ----
    Para que el fichero no se pueda retocar a mano sin más, cada línea lleva al
-   final una firma: SipHash-2-4 de la línea con una clave fija. El código es
+   final una firma (src/sign.h): SipHash-2-4 de la línea con una clave fija. El código es
    público (GPL), así que quien quiera puede calcularla; solo evita que baste
    con abrir el fichero y cambiar un número. Las líneas con la firma mal se
    ignoran (y se quedan en el fichero, por si acaso). */
 
-static const uint64_t SIG_K0 = 0x476e47724d61636bULL, SIG_K1 = 0x417274687572b0b7ULL;
 #define HEADER "# gng-recomp: high scores v2 (each line is signed; if changed, it no longer counts)"
-
-#define ROTL(x, b) (uint64_t)(((x) << (b)) | ((x) >> (64 - (b))))
-#define SIPROUND do { \
-    v0 += v1; v1 = ROTL(v1, 13); v1 ^= v0; v0 = ROTL(v0, 32); \
-    v2 += v3; v3 = ROTL(v3, 16); v3 ^= v2; \
-    v0 += v3; v3 = ROTL(v3, 21); v3 ^= v0; \
-    v2 += v1; v1 = ROTL(v1, 17); v1 ^= v2; v2 = ROTL(v2, 32); } while (0)
-
-static uint64_t siphash(const uint8_t *in, size_t len) {
-    uint64_t v0 = 0x736f6d6570736575ULL ^ SIG_K0, v1 = 0x646f72616e646f6dULL ^ SIG_K1;
-    uint64_t v2 = 0x6c7967656e657261ULL ^ SIG_K0, v3 = 0x7465646279746573ULL ^ SIG_K1;
-    uint64_t b = (uint64_t)len << 56;
-    size_t i = 0;
-    for (; i + 8 <= len; i += 8) {
-        uint64_t m = 0;
-        for (int k = 0; k < 8; k++) m |= (uint64_t)in[i + k] << (8 * k);
-        v3 ^= m; SIPROUND; SIPROUND; v0 ^= m;
-    }
-    for (int k = 0; i + k < len; k++) b |= (uint64_t)in[i + k] << (8 * k);
-    v3 ^= b; SIPROUND; SIPROUND; v0 ^= b;
-    v2 ^= 0xff; SIPROUND; SIPROUND; SIPROUND; SIPROUND;
-    return v0 ^ v1 ^ v2 ^ v3;
-}
 
 static void flags_text(int fl, char *out) {
     char *p = out;
@@ -89,7 +66,7 @@ static void format_line(const score_t *s, char *out, size_t n) {
     char fl[8];
     flags_text(s->flags, fl);
     int k = snprintf(out, n, "%s;%u;%d;%s;%s;%s", s->version, s->score, s->level, s->date, fl, s->name);
-    snprintf(out + k, n - (size_t)k, ";%016llx", (unsigned long long)siphash((const uint8_t *)out, (size_t)k));
+    snprintf(out + k, n - (size_t)k, ";%016llx", (unsigned long long)sign_text(out, (size_t)k));
 }
 
 static int parse_line(char *line, score_t *s, int need_sig) {
@@ -98,7 +75,7 @@ static int parse_line(char *line, score_t *s, int need_sig) {
     if (need_sig) {
         if (!sig || strlen(sig + 1) != 16) return 0;
         unsigned long long want = strtoull(sig + 1, NULL, 16);
-        if (siphash((const uint8_t *)line, (size_t)(sig - line)) != want) return 0;
+        if (sign_text(line, (size_t)(sig - line)) != want) return 0;
         *sig = 0;
     }
     char fl[8] = "";

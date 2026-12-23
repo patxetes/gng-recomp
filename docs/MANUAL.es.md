@@ -101,7 +101,7 @@ Todo se guarda solo. Vidas, vida extra y dificultad se notan en la siguiente par
 
 | Opción | Qué hace |
 |---|---|
-| **PROCESADOR** | ORIGINAL va a la velocidad de la placa real, ralentizaciones incluidas. RÁPIDO va al doble, sin ralentizaciones; las partidas jugadas así se marcan en las puntuaciones |
+| **PROCESADOR** | ORIGINAL funciona como el de la placa real, que en los momentos con más enemigos llega algo justo. RÁPIDO tiene el doble de potencia y va siempre sobrado. El juego va a la misma velocidad con los dos y la diferencia apenas se nota; las partidas jugadas con RÁPIDO llevan una R en las puntuaciones, solo como información |
 | **INICIO RÁPIDO** | Desactivado de serie. Si lo activas, EMPEZAR (o A en la pantalla de la demo) mete la moneda si no hay créditos |
 | **INVENCIBLE** | Solo en la japonesa A: esa revisión trae un interruptor de invencibilidad de fábrica, que aparece en PARTIDA solo con esa versión |
 
@@ -315,7 +315,7 @@ la partida no fue «limpia», la puntuación lleva marcas, y sale en gris si hub
 | Marca | Significa |
 |---|---|
 | **T** | Trucos: modo depuración (vidas infinitas, tiempo parado, modo dios, nivel inicial), cambio de arma o cargar un estado guardado |
-| **R** | Se jugó con el procesador RÁPIDO (sin ralentizaciones) |
+| **R** | Se jugó con el procesador RÁPIDO (solo informa: no es un truco) |
 | **V** | Se cambió de versión durante la partida, así que la puntuación mezcla dos versiones; se guarda en la que estabas al terminar |
 
 Cada game over se apunta en cuanto sale la pantalla de continuar, así que salir o reiniciar durante

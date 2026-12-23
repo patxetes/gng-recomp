@@ -19,6 +19,17 @@
 #define RAM_TIME        0xAA   /* 2 bytes, segundos */
 #define RAM_TOP         0xD0   /* 4 bytes BCD: récord */
 
+#define RAM_SUB         0x05   /* in a game: 1 playing, 2 game over, 3 initials, 4 continue */
+#define RAM_PHASE       0x08   /* while playing: 0 map, 1 level, 2 end of the level, 3 life lost */
+#define RAM_STEP        0x0B   /* step of that phase (level: 0 loading, 1 playing) */
+#define RAM_PLAYER      0x27   /* player whose turn it is: 0 or 1 */
+#define RAM_LOOP        0x7F   /* 0 first loop, 1 second, 2 the real ending */
+#define RAM_NAKED       0xAC   /* 0 with armour, 1 without it */
+#define RAM_ARTHUR      0x0500 /* Arthur: in use; state in +3 (3 dying, 4 frog) */
+#define RAM_ENEMIES     0x0880 /* 40 x 48 bytes: +0 in use, +2 kind, +3 state (2 killed), +21 class */
+#define RAM_OBJECTS     0x1000 /* 30 x 32 bytes, things placed in the level: same fields */
+#define RAM_DROPPED     0x1602 /* what the invisible spots drop: same fields */
+
 #define MODE_DEMO       1
 #define MODE_GAME       2
 

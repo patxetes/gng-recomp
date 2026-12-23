@@ -22,6 +22,7 @@
 #include "scores.h"
 #include "debug.h"
 #include "replay.h"
+#include "achievements.h"
 #include "port_version.h"
 
 int menu_visible;
@@ -140,6 +141,7 @@ static const item_t main_items[] = {
     { T_SUB, TXT_MENU_GAME, NULL, 7 },      /* la de Diamond Run */
     { T_SUB, TXT_MENU_SYSTEM, NULL, 6 },
     { T_SUB, TXT_MENU_SCORES, NULL, 5 },
+    { T_SUB, TXT_NONE, NULL, 12 },          /* achievements, only if they are on */
     { T_SUB, TXT_MENU_STATES, NULL, 10 },   /* estados guardados y grabaciones */
     { T_SUB, TXT_ITEM_DEBUG, NULL, 8 },     /* solo con el modo depuración */
     { T_SUB, TXT_MENU_ABOUT, NULL, 11 },
@@ -263,6 +265,7 @@ static const page_t pages[] = {
     { TXT_DBG_PAD_BUTTONS, paddbg_items, N(paddbg_items) },
     { TXT_MENU_STATES, states_items, N(states_items) },
     { TXT_MENU_ABOUT, about_items, N(about_items) },
+    { TXT_NONE, score_items, N(score_items) },      /* achievements: drawn apart */
 };
 #define PAGE_GAME   1
 #define PAGE_SCORES 5
@@ -270,10 +273,11 @@ static const page_t pages[] = {
 #define PAGE_DEBUG 8
 #define PAGE_PADDBG 9
 #define PAGE_ABOUT 11
+#define PAGE_ACH 12
 #define IS_GAME_PAGE(p) ((p) == PAGE_GAME || (p) == PAGE_DR_GAME)
 #define NPAGES N(pages)
 /* A dónde vuelve Esc desde cada página */
-static const int parent[] = { 0, 0, 6, 6, 6, 0, 0, 0, 0, PAGE_DEBUG, 0, 0 };
+static const int parent[] = { 0, 0, 6, 6, 6, 0, 0, 0, 0, PAGE_DEBUG, 0, 0, 0 };
 
 static int page;                    /* 0 = menú principal */
 static int sel_of[N(pages)] = { 1 };       /* elemento elegido en cada página */
@@ -310,6 +314,7 @@ static int available(const item_t *it) {
     if (it->type == T_SUB && it->page == PAGE_GAME && !version_is_gng()) return 0;
     if (it->type == T_SUB && it->page == PAGE_DR_GAME && version_cur()->hw != HW_DIAMRUN) return 0;
     if (it->type == T_SUB && it->page == PAGE_DEBUG && !cfg.debug) return 0;
+    if (it->type == T_SUB && it->page == PAGE_ACH && !ach_visible()) return 0;
     /* estados guardados: con la depuración, en los juegos que la tienen */
     int states = cfg.debug && (version_is_gng() || version_cur()->hw == HW_DIAMRUN);
     if (!states && ((it->type == T_HEADER && it->label == TXT_SEC_STATES) ||
@@ -344,6 +349,7 @@ static int rec_sel;                     /* grabación elegida (0 = la más nueva
 int menu_rec_selected(void) { return rec_sel; }
 
 void menu_open(void) {
+    ach_page_open();
     rec_sel = 0;
     menu_visible = 1;
     page = 0;
@@ -450,6 +456,7 @@ int menu_key(int key) {
         }
         if (key == MK_UP || key == MK_DOWN || key == MK_OK) return 0;
     }
+    if (page == PAGE_ACH && ach_page_key(key)) return 0;
     switch (key) {
     case MK_UP:
         do SEL = (SEL + pg->n - 1) % pg->n; while (!selectable(CUR));
@@ -717,6 +724,7 @@ static int help_id(const item_t *it) {
 }
 
 static const char *help_text(const item_t *it) {
+    if (it->type == T_SUB && it->page == PAGE_ACH) return ach_menu_help();
     int id = help_id(it);
     /* versión sin cambios: su descripción */
     if (id == TXT_NONE && it->type == T_VERSION) return tr_version_desc(pending);
@@ -746,6 +754,7 @@ void menu_draw(uint32_t *fb) {
         fb[i] = (fb[i] >> 3) & 0x1F1F1F;
 
     const page_t *pg = &pages[page];
+    if (page == PAGE_ACH) { ach_page_draw(fb); return; }
     if (page == PAGE_SCORES) { draw_scores(fb); return; }   /* su título es la versión */
     center(fb, 1, tr(pg->title), page ? C_HEADER : C_TITLE);
     /* Una línea de por medio entre opciones; el menú principal, centrado */
@@ -768,7 +777,7 @@ void menu_draw(uint32_t *fb) {
             if (it->page == DBG_LEVEL) lab = TXT_DBG_SCENE;
         }
         if (it->type == T_PADDBG && it->page == PD_TIME_ && version_cur()->hw == HW_DIAMRUN) lab = TXT_DBG_ENERGY;
-        const char *label = tr(lab);
+        const char *label = it->type == T_SUB && it->page == PAGE_ACH ? ach_menu_label() : tr(lab);
         if (page == 0 && it->type == T_VERSION) {
             char s[64];
             snprintf(s, sizeof s, on ? "< %s >" : "%s", value_text(it, buf, sizeof buf));
