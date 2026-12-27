@@ -17,7 +17,8 @@
  * Registro de cada frame: in_system in_p1 in_p2 dsw1 dsw2 opciones arma
  * diamantes nivel 0. Opciones: bit 0 vidas infinitas, 1 tiempo parado,
  * 2 modo dios, 3 procesador rápido, 4 objetos en los márgenes del 16:9,
- * 5 márgenes corregidos (B), 6 cámara libre, 7 Arthur llega a los bordes del 16:9 (y el byte 9 a 1, como desde GNGMEM02).
+ * 5 márgenes corregidos (B), 6 cámara libre, 7 Arthur llega a los bordes del 16:9 (byte 9: bit 0, como
+ * desde GNGMEM02; bit 1, sin suelo en los márgenes en la casa de los Big Man).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -130,7 +131,7 @@ static void current(uint8_t *r) {
     r[6] = (uint8_t)(int8_t)dbg.weapon_req;
     r[7] = (uint8_t)(int8_t)dbg.diamond_req;
     r[8] = (uint8_t)dbg.start_level;
-    r[9] = wide_edges > 1;
+    r[9] = (uint8_t)((wide_edges > 1 ? 1 : 0) | (wide_edges > 2 ? 2 : 0));
 }
 
 static void apply(const uint8_t *r) {
@@ -141,7 +142,7 @@ static void apply(const uint8_t *r) {
     wide_objects = (r[5] >> 4) & 1;
     wide_fix = (r[5] >> 5) & 1;
     dbg.free_cam = (r[5] >> 6) & 1;
-    wide_edges = !(r[5] & 128) ? 0 : r[9] & 1 ? 2 : 1;
+    wide_edges = !(r[5] & 128) ? 0 : !(r[9] & 1) ? 1 : r[9] & 2 ? 3 : 2;
     dbg.weapon_req = (int8_t)r[6];
     dbg.diamond_req = (int8_t)r[7];
     dbg.start_level = r[8];
@@ -321,7 +322,7 @@ void play_stop(void) {
     free(in_buf);
     in_buf = NULL;
     cpu_cycles_frame = saved_cycles;
-    wide_edges = 2;
+    wide_edges = 3;
     rec_mode = REC_IDLE;
 }
 

@@ -413,6 +413,7 @@ void (*fill_log)(int idx, uint8_t code, uint8_t attr);   /* investigación */
 void video_map_refresh(void) { map_check(); }      /* investigación (gng_headless) */
 
 static int fill_cam = -1, fill_level = -1, fill_wait;     /* lo que recuerda video_wide_fill */
+enum { HOUSE_X0 = 5184, HOUSE_X1 = 5760 };      /* la casa de los Big Man, en el mapa */
 void video_wide_fill(void) {
     if (board_hw != 0 || !version_is_gng() || board.flip) return;
     /* Tras un cambio de escena (empezar un nivel, reaparecer, la demo) el
@@ -444,6 +445,9 @@ void video_wide_fill(void) {
             int x = T * 16 - map_ax;                /* borde izquierdo del tile en la pantalla */
             if (side == 0 && x + 15 >= 0) continue;
             if (side == 1 && x <= 255) continue;
+            /* La casa de los Big Man (nivel 2): sin suelo en los márgenes, como en la placa. Con él
+               andaban ya antes de entrar en la pantalla y salían más por la izquierda, al aire */
+            if (wide_edges > 2 && level == 1 && T * 16 >= HOUSE_X0 && T * 16 < HOUSE_X1) continue;
             int ci = ((x + sx) & 511) >> 4;
             for (int r = 0; r < 32; r++) {
                 uint8_t c8, a8;

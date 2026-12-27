@@ -32,8 +32,9 @@ const char *debug_weapon_name(int w) {
    enemigo (f530) tocan a Arthur terminan nada más empezar, igual que hacen
    cuando Arthur es invulnerable tras un golpe, pero sin el parpadeo. */
 /* 16:9: lo de 2026.12.27 (tope de cámara de cada nivel, bordes, pájaros). Las grabaciones de antes van
-   sin ello (0) y las de los primeros días con 1: al reaparecer podía mover a Arthur o pisar el fondo */
-int wide_edges = 2;
+   sin ello (0) y las de los primeros días con 1: al reaparecer podía mover a Arthur o pisar el fondo; con 2, el suelo de los márgenes iba también
+   en la casa de los Big Man */
+int wide_edges = 3;
 int wide_objects;       /* 16:9: objetos visibles también en los márgenes */
 
 

@@ -26,7 +26,7 @@ void debug_message(const char *msg);    /* mensaje en pantalla durante ~2 s */
 void debug_message_long(const char *m);  /* about 8 seconds */
 void debug_draw_tag(uint32_t *fb, const char *s, uint32_t rgb, const char *s2);   /* REC / PLAY (+ 2.ª línea) */
 void debug_push_command(uint16_t cmd);
-extern int wide_edges;                   /* 16:9: Arthur llega casi al borde de la imagen ancha (2; en grabaciones de antes, 0 o 1) */
+extern int wide_edges;                   /* 16:9: Arthur llega casi al borde de la imagen ancha (3; en grabaciones de antes, 0, 1 o 2) */
 extern int wide_objects;                 /* 16:9: objetos visibles en los márgenes */  /* encolar una orden del juego (0800 icono del arma, 0c00 marcador) */
 const char *debug_weapon_name(int w);
 int debug_save_state(const char *path);
