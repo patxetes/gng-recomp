@@ -278,7 +278,7 @@ para el motor).
 | 10 | `HOOK_EDGE` | 16:9 A: los tres topes que paran a Arthur a 10 px del borde de la pantalla 4:3 (`cmpd #$000A`, y `#$0015` en gngc: andando a la derecha, a la izquierda y en el aire) se alejan 33 px, y así llega a 20 px del borde de la imagen. El juego no guarda fondo ahí, así que `video_edge_fill` (`src/video.c`) escribe antes esas columnas en la VRAM; si no puede, vale el tope de la placa |
 | 11 | `HOOK_CAM_ARTHUR` | 16:9 A: con Arthur en el margen izquierdo, `X de Arthur - cámara` es negativo y la placa (que compara sin signo) movería la cámara a la derecha; se toma como 0 |
 
-> Los ganchos 10 y 11, el tope de cámara de cada nivel y los pájaros del nivel 2 a la vista pasada la casa van con `wide_edges`, que se guarda en el bit 7 del byte de indicadores de la grabación: las grabaciones de antes lo tienen a 0 y se reproducen igual. El byte 9 a 1 (`wide_edges = 2`) dice que ya no se toca nada en el primer frame tras reaparecer, cuando la cámara sigue donde murió Arthur.
+> Los ganchos 10 y 11, el tope de cámara de cada nivel y los pájaros del nivel 2 a la vista pasada la casa van con `wide_edges`, que se guarda en el bit 7 del byte de indicadores de la grabación: las grabaciones de antes lo tienen a 0 y se reproducen igual. El byte 9 a 1 (`wide_edges = 2`) añade el suelo de los márgenes (`video_wide_fill`), los bordes de `edge_tile` y los 20 px también en el castillo, y no toca nada en el primer frame tras reaparecer, cuando la cámara sigue donde murió Arthur.
 
 > [!WARNING]
 > La marca de visible del gancho 3 la usan también los choques y la lógica de los enemigos, así que

@@ -274,13 +274,14 @@ static int edge_tile(int X, int r, uint8_t *code, uint8_t *attr) {
     int row = n - 1 - (up - base), pair = left ? T0 + ((T - T0) & 1) : T1 - 2 + ((T - T1) & 1), first = T0 + ((T - (left ? T0 : T1)) & 1);
     #define AT(t, w) map_at(t, base + n - 1 - (w), code, attr)
     if (lev == 6 || row < 0 || row >= n) return map_at(in, up, code, attr);
+    if (lev == 4 && !left && row == 17) return AT(in, row);     /* el canto de la roca: se pisa */
     if (lev == 4) return (left ? row >= 72 : row >= 12 && row < 17) ? AT(pair, row) : AT(T0 + ((T - T0) & 1), row & 1);
     if (row < (left ? 58 : 57)) return AT(in, row);
     if (row == (left ? 58 : 57)) return AT(first, 58);          /* lo alto de la roca */
     return left && row >= 72 ? AT(pair, row) : AT(T1 - 2 + ((T - T1) & 1), 74 + (row & 1));
     #undef AT
 }
-/* La regla de los primeros días (grabaciones con wide_edges = 1) */
+/* La regla del remaster M5 (grabaciones con wide_edges = 1) */
 static int old_edge(int lev, int X) {
     static const int back[7] = { 64, 32, 208, 224, 0, 0, 0 };
     if (X < lev_x0[lev]) return lev == 2 || lev == 3 ? X + 32 * ((lev_x0[lev] - X + 31) / 32) : 2 * lev_x0[lev] - 16 - X;

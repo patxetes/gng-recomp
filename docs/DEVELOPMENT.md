@@ -276,7 +276,7 @@ the engine).
 | 10 | `HOOK_EDGE` | 16:9 A: the three limits that stop Arthur 10 px from the edge of the 4:3 screen (`cmpd #$000A`, `#$0015` in gngc: walking right, walking left and in the air) move 33 px outwards, so he gets to 20 px from the edge of the picture. The game keeps no background there, so `video_edge_fill` (`src/video.c`) writes those columns into VRAM first; when it cannot, the board's limit stays |
 | 11 | `HOOK_CAM_ARTHUR` | 16:9 A: with Arthur in the left margin, `Arthur's X - camera` is negative and the board (an unsigned comparison) would move the camera right; it is taken as 0 |
 
-> Hooks 10 and 11, each stage's own camera limit and the stage 2 birds shown past the house depend on `wide_edges`, stored in bit 7 of the recording's flag byte: older recordings have it at 0 and play back the same. Byte 9 set to 1 (`wide_edges = 2`) means that nothing is touched any more in the first frame after a respawn, when the camera is still where Arthur died.
+> Hooks 10 and 11, each stage's own camera limit and the stage 2 birds shown past the house depend on `wide_edges`, stored in bit 7 of the recording's flag byte: older recordings have it at 0 and play back the same. Byte 9 set to 1 (`wide_edges = 2`) adds the ground of the margins (`video_wide_fill`), the edges of `edge_tile` and the 20 px in the castle too, and touches nothing in the first frame after a respawn, when the camera is still where Arthur died.
 
 > [!WARNING]
 > Hook 3's visible flag is also used by collisions and enemy logic, so wide 16:9 can play slightly
