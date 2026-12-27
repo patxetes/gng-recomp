@@ -251,14 +251,14 @@ On **Windows** it is the same with `gng-recomp-<version>-Windows-x64.zip`: unpac
 ### 🕹️ With Recomp Launcher
 
 The package also works with [Recomp Launcher](https://recomplauncher.com): it asks for your ROM set,
-builds the game and shows its main settings on the game's page. The game is not in its catalog yet, so
-for now it is added by hand:
+builds the game and shows its main settings on the game's page.
 
-1. **Unpack** the package in a folder of its own.
-2. In the launcher, open **Settings > Bring Your Games**, press **Pick a Folder…** and choose that folder.
-3. It appears under **Need a Look**: press **Go Through Them** and then **Add Without Updates**.
-4. **Set the game up** with your ROM set (zip or 7z) and press **Play**. If your set is a partial
-   ("split") one, add its parent in the second box.
+1. **Install it** from [its catalog page](https://recomplauncher.com/game/gng-recomp), or by searching for
+   it in the launcher.
+2. **Choose your ROM set** (zip or 7z). If you have `gngb`, it is the best one to start with: it is complete.
+3. **Another set, if you like:** the next step is optional. It is for adding one more version or, if the
+   first set is a partial ("split") one, the `gngb` or `gng` set it needs.
+4. Finish setting it up and press **Play**.
 
 Everything is kept in the `recompdata` folder, inside the game's one. To add more versions, press
 **Add More Versions** on the game's page and leave their files in the folder that opens. If the launcher

@@ -6,14 +6,14 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Ghosts'n Goblins or Makaimura arcade ROM set (.zip or .7z)",
-      "help": "The MAME set as it is, without unpacking it: gngb, gng, gngt, makaimur... The file name does not matter.",
+      "label": "Your Ghosts'n Goblins ROM set: gngb, if you have it (.zip or .7z)",
+      "help": "The MAME file as it is, without unpacking it. Other versions work too: gng, gngt, makaimur... If yours is a partial (\"split\") set, add gngb or gng in the next step.",
       "formats": [{ "type": "file", "extensions": ["zip", "7z"] }]
     },
     {
       "id": "parent",
-      "label": "Its parent set, gngb or gng (.zip or .7z)",
-      "help": "Only if yours is a \"split\" set, which does not have all the chips.",
+      "label": "Another ROM set (.zip or .7z)",
+      "help": "Optional: one more version to play or, if the first set is a partial one, the gngb or gng set it needs. You can add more later, with Add More Versions.",
       "role": "other",
       "optional": true,
       "formats": [{ "type": "file", "extensions": ["zip", "7z"] }]

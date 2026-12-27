@@ -253,15 +253,14 @@ y abre `gng.exe`. Puede que Windows avise de que no conoce el programa, porque n
 ### 🕹️ Con Recomp Launcher
 
 El paquete también funciona con [Recomp Launcher](https://recomplauncher.com): te pide tu set de ROMs,
-construye el juego y enseña sus ajustes principales en la página del juego. Todavía no está en su
-catálogo, así que de momento se añade a mano:
+construye el juego y enseña sus ajustes principales en la página del juego.
 
-1. **Descomprime** el paquete en una carpeta para él solo.
-2. En el launcher, abre **Configuración > Trae tus juegos**, pulsa **Elegir una carpeta…** y elige esa
-   carpeta.
-3. Sale en **Por revisar**: pulsa **Revisarlos** y después **Añadir sin actualizaciones**.
-4. **Prepara el juego** con tu set (zip o 7z) y pulsa **Play**. Si tu set es parcial («split»), añade su
-   padre en la segunda casilla.
+1. **Instálalo** desde [su página del catálogo](https://recomplauncher.com/game/gng-recomp) o buscándolo
+   en el launcher.
+2. **Elige tu set** (zip o 7z). Si tienes `gngb`, es el mejor para empezar: está completo.
+3. **Otro set, si quieres:** el paso siguiente es opcional. Sirve para añadir otra versión o, si el
+   primero es parcial («split»), el `gngb` o `gng` que necesita.
+4. Termina la preparación y pulsa **Play**.
 
 Todo se guarda en la carpeta `recompdata`, dentro de la del juego. Para añadir más versiones, pulsa
 **Add More Versions** en la página del juego y deja sus ficheros en la carpeta que se abre. Si el
