@@ -405,6 +405,7 @@ static void open_menu(void) { rec_list_refresh(); menu_open(); }
    al terminar se vuelve a la de antes (empezando de nuevo). */
 static int exporting, export_prev_version;
 static uint8_t *export_saved;
+static debug_t export_dbg;      /* los trucos de la partida: la grabación pone los suyos */
 
 static export_look_t current_look(void) {
     export_look_t l = { cfg.wide, cfg.wide_original, cfg.aspect43, cfg.scanlines, cfg.crt, cfg.crt_curve };
@@ -421,12 +422,12 @@ static void export_index(int i) {
     for (int k = 0; k < gng_nversions; k++) if (!strcmp(gng_versions[k].id, id)) idx = k;
     if (idx < 0) { char m[96]; snprintf(m, sizeof m, tr(TXT_MSG_REC_NO_VERSION), id); debug_message(m); return; }
     export_prev_version = version_index();
+    export_dbg = dbg;
     free(export_saved);
     export_saved = NULL;
     if (idx == export_prev_version) {           /* para volver a esta partida */
-        size_t n = debug_state_size(1);
-        export_saved = malloc(n + video_wide_state_size());
-        if (export_saved) { debug_state_write(export_saved, 1); video_wide_state_save(export_saved + n); }
+        export_saved = malloc(rec_state_size());
+        if (export_saved) rec_state_save(export_saved);
     } else {
         transfer_cancel();
         load_version(idx);
@@ -448,10 +449,9 @@ static void export_index(int i) {
 
 static void export_end(int result) {     /* 0 bien, -1 error, 1 cancelada */
     exporting = 0;
+    dbg = export_dbg;
     if (export_saved && version_index() == export_prev_version) {
-        size_t n = debug_state_size(1);
-        debug_state_read(export_saved, n, 1);
-        video_wide_state_load(export_saved + n);
+        rec_state_load(export_saved, rec_state_size());
     } else if (version_index() != export_prev_version) load_version(export_prev_version);
     free(export_saved);
     export_saved = NULL;
@@ -1216,12 +1216,15 @@ int main(int argc, char **argv) {
         } else if (!paused && !menu_visible && !quit_ask)
           for (int runs = cfg.vsync ? vsync_frames_due(frame_ticks, freq) : 1; runs > 0; runs--) {
             wide_objects = cfg.wide && !cfg.wide_original;
-            wide_fix = cfg.wide_fix;
+            wide_fix = 0;                               /* el modo B de antes: solo al ver sus grabaciones */
             input_read();
             if (!rec_frame()) debug_message(tr(TXT_MSG_PLAY_END));   /* la grabación ha terminado: sigue el jugador */
             board_frame();
             debug_after_frame();
-            if (transfer_after_frame()) version_loaded();   /* cambio de versión normal */
+            if (transfer_after_frame()) {                   /* cambio de versión normal */
+                if (rec_mode != REC_IDLE) rec_interrupt();  /* la grabación es de la versión de antes */
+                version_loaded();
+            }
             if (scores_blocked && rec_mode != REC_PLAYING && board.ram[RAM_MODE] != MODE_GAME) scores_blocked = 0;
             if (!scores_blocked) {              /* en silencio */
                 scores_frame(cfg.fast_cpu, 0);

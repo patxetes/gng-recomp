@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define RECOMP_CHUNKS 16        /* files the generated code is split into */
-#define RECOMP_MAX_HOOKS 8
+#define RECOMP_MAX_HOOKS 12
 
 /* On reaching 'addr' the generated code asks gng_hook(id) (src/debug.c);
    if it returns 1, it jumps to 'dest' instead of going on. id 0 = unused slot. */

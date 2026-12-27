@@ -62,6 +62,23 @@ void ym2203_reset(ym2203_t *y) {
     y->noise_lfsr = 1;
 }
 
+#define IN(v, max) ((v) >= 0 && (v) <= (max))
+int ym2203_valid(const ym2203_t *y) {
+    for (int c = 0; c < 3; c++) {
+        const ym_ch_t *ch = &y->ch[c];
+        for (int o = 0; o < 4; o++) {
+            const ym_op_t *op = &ch->op[o];
+            if (!IN(op->env, ENV_MAX) || !IN(op->state, 3) || !IN(op->tl, 127) || !IN(op->ks, 3) || !IN(op->ar, 31) ||
+                !IN(op->dr, 31) || !IN(op->sr, 31) || !IN(op->sl, 15) || !IN(op->rr, 15) || !IN(op->mul, 15) || !IN(op->dt, 7))
+                return 0;
+        }
+        if (!IN(ch->fnum, 2047) || !IN(ch->block, 7) || !IN(ch->kc, 31) || !IN(ch->fb, 7) || !IN(ch->alg, 7)) return 0;
+        for (int i = 0; i < 3; i++) if (!IN(ch->fnum3[i], 2047) || !IN(ch->block3[i], 7)) return 0;
+        for (int i = 0; i < 2; i++) if (ch->fb_out[i] < -16384 || ch->fb_out[i] > 16384) return 0;
+    }
+    return IN(y->env_att, 15) && IN(y->env_step, 16) && y->ssg_frac >= 0 && y->ssg_frac < 1;
+}
+
 /* Registros 0x30-0x9F: slot (reg>>2)&3 = 0,1,2,3 -> operadores S1, S3, S2, S4 */
 static const int slot_to_op[4] = {0, 2, 1, 3};
 

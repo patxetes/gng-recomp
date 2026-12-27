@@ -93,7 +93,7 @@ the [ready-to-use downloads](docs/INSTALL.md#engine-package) are.
 |---|---|---|
 | 🕹️ | **14 versions** | World 1 to 4, US (Taito), Japan A, B, C and G, the prototype and four bootlegs |
 | 🔀 | **Version switch mid-game** | The switch happens when you lose a life or finish the level, and you carry on in the same place with your lives and score |
-| 🖥️ | **16:9 mode** | 43 extra pixels of scenery on each side, read from the level map in the ROM. With **MARGINS** you choose: exactly like the board, or enemies coming in through the margins (A, or B with fewer glitches) |
+| 🖥️ | **16:9 mode** | 43 extra pixels of scenery on each side, read from the level map in the ROM. With **MARGINS** you choose: exactly like the board, or enemies coming in through the margins (A) |
 | 🎧 | **Stereo sound** | The board's 12 voices spread in stereo (the original is mono), with high-quality resampling |
 | 📺 | **CRT effects** | Scanlines, CRT monitor (mask, glow, beam that widens with brightness) and curvature, combinable |
 | 🎮 | **Controls** | Keyboard and up to two gamepads, configurable for both players |
@@ -135,7 +135,7 @@ for each version in the [ROMs guide](roms/README.md).
    Nothing in the gameplay is "improved": if the arcade machine did it, so does the port.
 2. **Extras are optional and stay outside the game.** 16:9, stereo or CRT effects are added
    *around* the original code. With the default settings you get the arcade machine as it was.
-   The only exceptions are optional too: the A and B margins of 16:9 nudge the game a little so
+   The only exception is optional too: the A margins of 16:9 nudge the game a little so
    enemies can be seen coming, and the manual says so.
 3. **Nothing from the game in the repository.** Only the tools and the port's own code are
    published. Everyone builds the game from their own ROMs. The only compiled program that is

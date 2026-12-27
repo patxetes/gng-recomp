@@ -28,6 +28,12 @@ void video_render(uint32_t *fb);
 void video_wide_track(void);
 /* Rellena los márgenes de out (WIDE_W x SCREEN_H): fondo y sprites si
    extend y hay partida; si no, negro. No toca las 256 columnas del centro. */
+/* Mientras Arthur anda por los márgenes: pone en el fondo del juego las columnas
+   de ahí (el juego solo guarda las que pasan por la pantalla 4:3) */
+#define EDGE_EXTRA 33
+#define EDGE_LEFT (-28)        /* y de aquí no pasa, tampoco subido en una plataforma */
+extern int video_edge_ok;       /* cuántos píxeles más puede andar este frame (0: no se han podido poner) */
+void video_edge_fill(void);
 void video_render_margins(uint32_t *out, int extend);
 int video_wide_map_ok(void);
 void video_wide_stats(int *n, int *bad);    /* tiles comprobados y fallidos (investigación) */            /* el mapa de la ROM coincide (margen derecho) */
@@ -46,6 +52,7 @@ void video_text_own_font(int on);       /* 1: fuente del port en vez de la de la
 
 /* Estado del 16:9 entre frames (para el reproductor de grabaciones) */
 size_t video_wide_state_size(void);
+void video_wide_reset(void);
 void video_wide_state_save(uint8_t *p);
 void video_wide_state_load(const uint8_t *p);
 

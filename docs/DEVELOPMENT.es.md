@@ -272,9 +272,13 @@ para el motor).
 |---|---|---|
 | 1 | `HOOK_GOD_ENEMY` | Modo dios: saltarse la rutina de colisión Arthur–enemigos |
 | 2 | `HOOK_GOD_SHOT` | Modo dios: saltarse la rutina de colisión Arthur–disparos enemigos |
-| 3 | `HOOK_WIDE_VISIBLE` | 16:9: dar por visibles los objetos hasta 43 px más allá de cada borde (rutina 8e41). En el nivel 2, los pájaros que esperan a echar a volar (esperan a una altura provisional) conservan la visibilidad de la placa; en B, también los enemigos que no se han movido desde que aparecieron (los sitios de espera de los Big Man fuera de la casa, en el nivel 2) |
-| 8 | `HOOK_CAM_MIN` | 16:9 A y B: en el tope izquierdo de la cámara (`cmpd <$58`, rutina que la mueve a la izquierda) se deja pasar la comparación hasta 43 px por debajo del tope; en esa franja la cámara solo acompaña lo que Arthur anda, sin saltar a dejarlo en x = 128. Nunca baja del tope que había al empezar el tramo (nivel o vuelta tras morir): antes de eso hay zonas que el juego no espera enseñar y la cámara puede dar la vuelta por debajo de 0. Con la CÁMARA LIBRE de depuración no hay tope (por debajo de 0 la cámara da la vuelta) |
-| 9 | `HOOK_CAM_MOVE` | 16:9 A y B: justo después de mover la cámara, pone la posición que calculó el gancho 8, antes de que el juego mire si entra una columna nueva de fondo |
+| 3 | `HOOK_WIDE_VISIBLE` | 16:9: dar por visibles los objetos hasta 43 px más allá de cada borde (rutina 8e41). En el nivel 2, los pájaros que esperan a echar a volar (esperan a una altura provisional) conservan la visibilidad de la placa; pasada la casa de los Big Man ya esperan en su sitio y se ven llegar por el margen |
+| 8 | `HOOK_CAM_MIN` | 16:9 A: en el tope izquierdo de la cámara (`cmpd <$58`, rutina que la mueve a la izquierda) se deja pasar la comparación hasta 43 px por debajo del tope; en esa franja la cámara solo acompaña lo que Arthur anda, sin saltar a dejarlo en x = 128. Nunca baja del tope que había al empezar el tramo (nivel o vuelta tras morir): antes de eso hay zonas que el juego no espera enseñar y la cámara puede dar la vuelta por debajo de 0. Con la CÁMARA LIBRE de depuración no hay tope (por debajo de 0 la cámara da la vuelta) |
+| 9 | `HOOK_CAM_MOVE` | 16:9 A: justo después de mover la cámara, pone la posición que calculó el gancho 8, antes de que el juego mire si entra una columna nueva de fondo |
+| 10 | `HOOK_EDGE` | 16:9 A: los tres topes que paran a Arthur a 10 px del borde de la pantalla 4:3 (`cmpd #$000A`, y `#$0015` en gngc: andando a la derecha, a la izquierda y en el aire) se alejan 33 px, y así llega a 20 px del borde de la imagen (17 px y a 36 en los niveles 5 y 6). El juego no guarda fondo ahí, así que `video_edge_fill` (`src/video.c`) escribe antes esas columnas en la VRAM; si no puede, vale el tope de la placa |
+| 11 | `HOOK_CAM_ARTHUR` | 16:9 A: con Arthur en el margen izquierdo, `X de Arthur - cámara` es negativo y la placa (que compara sin signo) movería la cámara a la derecha; se toma como 0 |
+
+> Los ganchos 10 y 11, el tope de cámara de cada nivel y los pájaros del nivel 2 a la vista pasada la casa van con `wide_edges`, que se guarda en el bit 7 del byte de indicadores de la grabación: las grabaciones de antes lo tienen a 0 y se reproducen igual.
 
 > [!WARNING]
 > La marca de visible del gancho 3 la usan también los choques y la lógica de los enemigos, así que
@@ -306,10 +310,14 @@ derecho se lee del mapa del nivel en la ROM (bloques de 256×256, metatiles de 3
 16×16; formato en [HARDWARE.es.md](HARDWARE.es.md#mapa-de-los-niveles)).
 
 1. En cada frame se compara el mapa decodificado con la RAM de vídeo, tolerando los tiles animados.
-2. Si no coinciden, los márgenes quedan en negro.
+2. Si no coinciden, los márgenes quedan en negro. Pasado el principio o el final del nivel (en la
+   ROM lo siguiente es otro) se repite o se refleja su propio escenario: `map_source`, la misma regla
+   para lo que se ve (`render_side`) y para lo que Arthur pisa (`video_edge_fill`).
 3. Los sprites de los márgenes salen de la X de 9 bits de los sprites.
 4. El gancho 3 hace que el juego mantenga visibles los objetos un poco más lejos;
    `ampliado_como_la_placa = 1` lo desactiva.
+5. El antiguo modo B (`wide_fix`, `video_wide_fill`: el fondo de los dos márgenes al día) ya no está en
+   el menú; el código sigue porque lo piden sus grabaciones (bit 5 del byte de opciones).
 
 ### Grabaciones
 
@@ -324,6 +332,9 @@ flowchart LR
   juego y del port.
 - **Ficha:** fecha, filtros al empezar y, al terminar, `frames`, `trucos`, `procesador_rapido`,
   `nivel_max` y `puntos`.
+- **Foto:** la placa, los trucos y lo que recuerdan el 16:9 y los ganchos de un frame a otro
+  (`rec_state_save`). Las grabaciones viejas solo traen la placa y se siguen viendo. Si cambian
+  `wide_vars` o `mem`, subir el número de `MEM_MAGIC` (`src/replay.c`).
 - **Por frame:** entradas, DIP, trucos, procesador rápido, objetos en márgenes, arma y
   nivel.
 - **Reproductor:** guarda una foto completa (con la memoria del 16:9) cada `PLAY_KEY` = 60 frames.

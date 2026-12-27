@@ -10,13 +10,14 @@
  *   ficha                 META_SIZE bytes de texto "clave=valor" por línea
  *                         (solo en la 02): fecha y filtros al empezar; al
  *                         parar, el resumen (trucos, nivel, puntos...)
- *   foto de la placa      (debug_state_write con los extras de los trucos)
+ *   foto de la placa      (debug_state_write con los extras de los trucos) y, detrás, lo
+ *                         que recuerdan el 16:9 y los ganchos (las viejas no lo tienen)
  *   frames: repeticiones de 2 bytes + registro de REC_SIZE bytes, hasta el final
  *
  * Registro de cada frame: in_system in_p1 in_p2 dsw1 dsw2 opciones arma
  * diamantes nivel 0. Opciones: bit 0 vidas infinitas, 1 tiempo parado,
  * 2 modo dios, 3 procesador rápido, 4 objetos en los márgenes del 16:9,
- * 5 márgenes corregidos (B), 6 cámara libre.
+ * 5 márgenes corregidos (B), 6 cámara libre, 7 Arthur llega a los bordes del 16:9.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -64,19 +65,39 @@ static snap_t *keys;                    /* una cada PLAY_KEY frames */
 static unsigned nkeys, capkeys;
 static snap_t seg[PLAY_KEY];            /* el tramo que se está rebobinando */
 static int seg_key = -1;
-static size_t snap_size;
+
+/* Marca de lo que va detrás de la placa. SUBIR EL NÚMERO si cambian wide_vars (video.c) o mem
+   (debug.c): las grabaciones de antes se siguen abriendo, solo con la placa */
+#define MEM_MAGIC "GNGMEM01"
+size_t rec_state_size(void) { return debug_state_size(1) + 8 + video_wide_state_size() + debug_hooks_size(); }
+void rec_state_save(uint8_t *p) {
+    debug_state_write(p, 1); p += debug_state_size(1);
+    memcpy(p, MEM_MAGIC, 8); p += 8;
+    video_wide_state_save(p); p += video_wide_state_size();
+    debug_hooks_save(p);
+}
+int rec_state_load(const uint8_t *p, size_t n) {
+    size_t b = debug_state_size(1);
+    if (n != b && (n < b + 8 || memcmp(p + b, MEM_MAGIC, 6))) return -1;
+    if (debug_state_read(p, b, 1)) return -1;
+    if (n != rec_state_size() || memcmp(p + b, MEM_MAGIC, 8)) {     /* grabación vieja o de otra versión del port */
+        debug_hooks_reset(); video_wide_reset();
+        return 0;
+    }
+    video_wide_state_load(p + b + 8);
+    debug_hooks_load(p + b + 8 + video_wide_state_size());
+    return 0;
+}
 
 static void snap_take(snap_t *s) {
-    if (!s->st) s->st = malloc(snap_size + video_wide_state_size());
+    if (!s->st) s->st = malloc(rec_state_size());
     if (!s->st) return;
-    debug_state_write(s->st, 1);
-    video_wide_state_save(s->st + snap_size);
+    rec_state_save(s->st);
     s->pos = in_pos; s->left = in_left;
     memcpy(s->rec, in_rec, REC_SIZE);
 }
 static void snap_put(const snap_t *s) {
-    debug_state_read(s->st, snap_size, 1);
-    video_wide_state_load(s->st + snap_size);
+    rec_state_load(s->st, rec_state_size());
     in_pos = s->pos; in_left = s->left;
     memcpy(in_rec, s->rec, REC_SIZE);
 }
@@ -98,7 +119,7 @@ static void current(uint8_t *r) {
     r[3] = board.dsw1; r[4] = board.dsw2;
     r[5] = (uint8_t)((dbg.inf_lives ? 1 : 0) | (dbg.freeze_time ? 2 : 0) | (dbg.god ? 4 : 0) |
                      (cpu_cycles_frame > CYCLES_PER_FRAME ? 8 : 0) | (wide_objects ? 16 : 0) |
-                     (wide_objects && wide_fix ? 32 : 0) | (dbg.free_cam ? 64 : 0));
+                     (wide_objects && wide_fix ? 32 : 0) | (dbg.free_cam ? 64 : 0) | (wide_edges ? 128 : 0));
     r[6] = (uint8_t)(int8_t)dbg.weapon_req;
     r[7] = (uint8_t)(int8_t)dbg.diamond_req;
     r[8] = (uint8_t)dbg.start_level;
@@ -113,6 +134,7 @@ static void apply(const uint8_t *r) {
     wide_objects = (r[5] >> 4) & 1;
     wide_fix = (r[5] >> 5) & 1;
     dbg.free_cam = (r[5] >> 6) & 1;
+    wide_edges = (r[5] >> 7) & 1;
     dbg.weapon_req = (int8_t)r[6];
     dbg.diamond_req = (int8_t)r[7];
     dbg.start_level = r[8];
@@ -176,11 +198,11 @@ static void summary_frame(const uint8_t *r) {
 int rec_start(const char *path, const char *meta) {
     if (rec_mode == REC_PLAYING) play_stop();
     if (rec_mode == REC_RECORDING) rec_stop();
-    size_t n = debug_state_size(1);
+    size_t n = rec_state_size();
     uint8_t *st = malloc(n);
     if (!st) return -1;
-    debug_state_write(st, 1);
-    debug_state_read(st, n, 1);         /* igual que al reproducir */
+    rec_state_save(st);
+    rec_state_load(st, n);         /* igual que al reproducir */
     out = fopen(path, "wb");
     if (!out) { free(st); return -1; }
     uint8_t h[HEAD] = { 0 };
@@ -276,13 +298,12 @@ int play_start(const char *path) {
     size_t n = get32(b + 52);
     if (sa + n > len) { free(b); return -1; }
     int32_t cyc = cpu_cycles_frame;
-    if (debug_state_read(b + sa, n, 1)) { free(b); return -2; }     /* foto de otra versión del port */
+    if (rec_state_load(b + sa, n)) { free(b); return -2; }     /* foto de otra versión del port */
     saved_cycles = cyc;
     in_buf = b; in_len = len; in_pos = sa + n; in_left = 0;
     in_total = 0;               /* contando (por si se cortó al grabar y la cabecera dice 0) */
     for (size_t p = in_pos; p + 2 + REC_SIZE <= len; p += 2 + REC_SIZE) in_total += b[p] | b[p + 1] << 8;
     nframes = 0;
-    snap_size = n;
     rec_mode = REC_PLAYING;
     return 0;
 }
@@ -293,6 +314,7 @@ void play_stop(void) {
     free(in_buf);
     in_buf = NULL;
     cpu_cycles_frame = saved_cycles;
+    wide_edges = 1;
     rec_mode = REC_IDLE;
 }
 

@@ -22,6 +22,7 @@ void sound_set_output(int mode, int hq);
 /* Estado completo de la placa de sonido (para guardar/cargar partida) */
 #define SOUND_STATE_SIZE 16384
 void sound_save(uint8_t *buf);
+int sound_state_valid(const uint8_t *buf);     /* 0 si el estado está dañado */
 void sound_load(const uint8_t *buf);
 
 #endif

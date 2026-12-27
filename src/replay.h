@@ -1,5 +1,7 @@
 #ifndef GNG_REPLAY_H
 #define GNG_REPLAY_H
+#include <stddef.h>
+#include <stdint.h>
 
 /* Grabación de partidas: una foto de la placa al empezar y, después, lo que
    entra en cada frame (mandos, DIP switches y trucos). Como el port hace lo
@@ -33,5 +35,11 @@ unsigned rec_frames(void);              /* frames grabados o reproducidos */
 #define PLAY_KEY 60
 unsigned play_total(void);
 void play_seek(unsigned target);
+
+/* La placa y todo lo que el port recuerda de un frame a otro (16:9 y ganchos): con esto la
+   partida sigue exactamente igual */
+size_t rec_state_size(void);
+void rec_state_save(uint8_t *p);
+int rec_state_load(const uint8_t *p, size_t n);
 
 #endif

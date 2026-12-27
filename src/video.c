@@ -147,7 +147,7 @@ void video_wide_track(void) {
        pantallas fijas, como la del mapa al reaparecer, quedan con bandas).
        Si falla un momento suelto (cambio de bloque) se aguantan 8 frames,
        para que los márgenes no parpadeen. */
-    map_fresh = game && board.ram[0x71] == 1 && map_check();
+    map_fresh = game && board.ram[0x71] != 0 && map_check();
     if (map_fresh) hold = 8;
     else if (hold > 0 && game) hold--;
     else hold = 0;
@@ -189,6 +189,19 @@ static int map_ax;              /* X absoluta del borde izquierdo de la pantalla
    cambia el puntero al mapa, $064e y el scroll en frames distintos, y durante
    unos frames el búfer queda un bloque (16 filas) desplazado. Si la lectura
    normal no cuadra se prueban esos desplazamientos y se usa el que cuadre. */
+
+/* Dónde empieza y acaba cada nivel en el mapa, y de dónde sale lo que hay pasados sus extremos
+   (en la ROM lo siguiente es otro nivel): se repite su propio escenario (al empezar el 1 y el 2, en espejo). La misma
+   regla vale para lo que se ve en los márgenes (render_side) y para lo que Arthur pisa
+   (video_edge_fill). -1: nada */
+static const int lev_x0[7] = { 0, 3584, 0, 3584, 6656, 7424, 7936 }, lev_x1[7] = { 3584, 7168, 3584, 6656, 7424, 7936, 8192 };
+static int map_source(int lev, int X) {
+    static const int back[7] = { 64, 32, 208, 224, 0, 0, 0 };       /* final: se repite este ancho; 0 (castillo), la última columna */
+    int a = lev_x0[lev], b = lev_x1[lev];
+    if (X < a) return lev == 2 || lev == 3 ? X + 32 * ((a - X + 31) / 32) : lev >= 4 ? a : 2 * a - 1 - X;
+    if (X >= b) return back[lev] ? X - back[lev] * ((X - b) / back[lev] + 1) : b - 1;
+    return X;
+}
 
 static const uint8_t *rom_bank(int b) { return board_rom() + 0x10000 + b * 0x2000 - 0x4000; }
 
@@ -342,16 +355,16 @@ void (*fill_log)(int idx, uint8_t code, uint8_t attr);   /* investigación */
 
 void video_map_refresh(void) { map_check(); }      /* investigación (gng_headless) */
 
+static int fill_cam = -1, fill_level = -1, fill_wait;     /* lo que recuerda video_wide_fill */
 void video_wide_fill(void) {
     if (board_hw != 0 || !version_is_gng() || board.flip) return;
     /* Tras un cambio de escena (empezar un nivel, reaparecer, la demo) el
        juego redibuja todo: se espera medio segundo antes de volver a rellenar */
-    static int last_cam = -1, last_level = -1, wait;
     int cam = board.ram[0x9c] << 8 | board.ram[0x9d], level = board.ram[0x72];
-    if (board.ram[0x28] != 1 || level != last_level || last_cam < 0 || cam - last_cam > 32 || last_cam - cam > 32)
-        wait = 30;
-    last_cam = cam; last_level = level;
-    if (wait) { wait--; return; }
+    if (board.ram[0x28] != 1 || level != fill_level || fill_cam < 0 || cam - fill_cam > 32 || fill_cam - cam > 32)
+        fill_wait = 30;
+    fill_cam = cam; fill_level = level;
+    if (fill_wait) { fill_wait--; return; }
     if (!map_check()) return;                   /* mapa dudoso: no tocar nada */
     if (row_adj) return;                        /* subiendo o bajando a medias: tampoco */
     if (fill_log) fill_log(-1, 0, 0);           /* investigación: empieza otro relleno */
@@ -386,6 +399,39 @@ void video_wide_fill(void) {
     }
 }
 
+int video_edge_ok;
+void video_edge_fill(void) {
+    video_edge_ok = 0;
+    if (board_hw != 0 || !version_is_gng() || board.flip) return;
+    uint8_t *ram = board.ram;
+    int lev = ram[0x72];
+    if (ram[0x28] != 1 || (ram[0x08] != 1 && ram[0x08] != 2) || ram[0x0B] == 0 || lev > 6) return;
+    int cam = ram[0x9C] << 8 | ram[0x9D], at = (int16_t)((ram[0x0506] << 8 | ram[0x0507]) - cam);
+    if (at >= 32 && at <= 224) return;          /* no está cerca de un borde */
+    /* (siempre desde cero: lo que se escribe aquí lo usa el juego, y una grabación tiene que dar lo mismo) */
+    int keep = row_adj;
+    row_adj = 0;
+    if (!map_check()) { row_adj = keep; return; }
+    /* (en el castillo solo la primera columna de fuera: en la siguiente, reflejada, hay escalones por los que caerse) */
+    video_edge_ok = lev == 4 || lev == 5 ? EDGE_EXTRA - 16 : EDGE_EXTRA;
+    int side = at > 128, sx = (board.scroll[0] | board.scroll[1] << 8) & 511, sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+    int t0 = side ? floor_div16(map_ax + 256 + 15) : floor_div16(map_ax - EDGE_EXTRA - 24);
+    int t1 = side ? floor_div16(map_ax + 255 + EDGE_EXTRA + 24) : floor_div16(map_ax) - 1;
+    uint8_t row_ok[32] = { 0 };
+    for (int y = 16; y < 240; y += 8) row_ok[((y + sy) & 511) >> 4] = 1;
+    for (int T = t0; T <= t1; T++) {
+        int X = T * 16, from = map_source(lev, X), ci = ((X - map_ax + sx) & 511) >> 4;
+        for (int r = 0; r < 32; r++) {
+            uint8_t code, attr;
+            if (!row_ok[r] || map_tile(from, r, &code, &attr) < 0) continue;
+            map_anim(&code, attr);
+            ram[0x2800 + ci * 32 + r] = code;
+            ram[0x2C00 + ci * 32 + r] = attr;
+        }
+    }
+    row_adj = keep;
+}
+
 /* Caché de los tiles de los márgenes, por posición en el nivel (X a partir del
    scroll acumulado, que no salta) y fila del mapa de vídeo. Se llena en los
    frames en que el mapa cuadra; en los pocos frames en que no (el juego a
@@ -398,7 +444,8 @@ static int margin_tile(int x, int my, uint8_t *code, uint8_t *attr) {
     int T = floor_div16(world_x + x), r = my >> 4;
     int slot = T & (DCACHE_COLS - 1);
     if (map_fresh) {
-        if (map_tile(map_ax + x, r, code, attr) < 0) return -1;
+        int X = map_ax + x;
+        if (map_tile(board.ram[0x72] < 7 ? map_source(board.ram[0x72], X) : X, r, code, attr) < 0) return -1;
         map_anim(code, *attr);
         dcache[slot][r].tx = T;
         dcache[slot][r].stamp = board.frame;
@@ -431,7 +478,7 @@ static void render_side(uint32_t *out, int x0, int x1, const uint32_t *pal) {
                (al subir o bajar solo redibuja filas de 256 de ancho) */
             int X = map_ax + x;
             int use_map = 1;
-            ok[y][i] = map_trusted && X >= level_x0 && X < level_x1;
+            ok[y][i] = map_trusted && (ram[0x72] < 7 || (X >= level_x0 && X < level_x1));
             if (!ok[y][i]) continue;
             (void)k;
             int ti = ci * 32 + (my >> 4);
@@ -737,7 +784,12 @@ static const struct { void *p; size_t n; } wide_vars[] = {
     WS(world_x), WS(last_sx), WS(col_world), WS(wide_ok), WS(level_x0), WS(level_x1),
     WS(row_adj), WS(map_fresh), WS(wide_n), WS(wide_bad), WS(map_trusted), WS(hold),
     WS(map_ax), WS(dcache), WS(n_anim), WS(anim_from), WS(anim_to), WS(bg_cols_written),
+    WS(fill_cam), WS(fill_level), WS(fill_wait),
 };
+
+/* Lo de arriba que cambia la partida (no solo la imagen), como al arrancar: para las
+   grabaciones viejas, que no lo traen */
+void video_wide_reset(void) { fill_cam = fill_level = -1; fill_wait = 0; }
 
 size_t video_wide_state_size(void) {
     size_t n = 0;
@@ -755,4 +807,5 @@ void video_wide_state_load(const uint8_t *p) {
         memcpy(wide_vars[i].p, p, wide_vars[i].n);
         p += wide_vars[i].n;
     }
+    if (n_anim < 0 || n_anim > MAX_ANIM) n_anim = 0;     /* (puede venir de un fichero estropeado) */
 }

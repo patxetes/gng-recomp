@@ -143,7 +143,7 @@ flowchart TD
 | Opción | Valores |
 |---|---|
 | **FORMATO** (F4) | **4:3**, como el monitor de la recreativa, o **16:9**, con 43 píxeles más de escenario a cada lado |
-| **MÁRGENES** | Solo en 16:9. **PLACA**: el fondo ampliado, pero los enemigos solo aparecen en la pantalla original (la partida exacta). **A**: todos los enemigos se ven llegar por los márgenes, con algún fallo (Big Man flotando). **B**: con los fallos corregidos (suelo y paredes de los márgenes al día; los enemigos que esperan quietos fuera de la vista no se ven hasta que se mueven), así que alguno, sobre todo los quietos como plantas o calaveras, aparece de golpe. En A y en B, en el tope izquierdo de cada tramo la cámara puede retroceder el ancho del margen, para llegar a lo que se ve en él (una escalera, por ejemplo), aunque nunca más atrás de donde empieza el nivel o el punto de control. |
+| **MÁRGENES** | Solo en 16:9. **PLACA**: el fondo ampliado, pero los enemigos solo aparecen en la pantalla original (la partida exacta). **A**: todos los enemigos se ven llegar por los márgenes, con algún fallo (Big Man flotando). Arthur también llega más cerca de los bordes de la imagen y, en el tope izquierdo de cada tramo, la cámara puede retroceder el ancho del margen, para llegar a lo que se ve en él (una escalera, por ejemplo), aunque nunca más atrás de donde empieza el nivel o el punto de control. |
 | **ASPECTO** (F2) | **4:3 ARCADE**: la imagen estirada como en la pantalla de la máquina; **PÍXEL CUADRADO** |
 | **SCANLINES** | NO, SUAVES, MARCADAS |
 | **MONITOR CRT** | NO, SUAVE, FUERTE: máscara de ranura y resplandor; las scanlines pasan a ser el haz de un tubo, más grueso donde la imagen es más brillante |
@@ -162,17 +162,17 @@ prototipo (que guarda sus mapas de otra forma), los márgenes quedan en negro.
 
 El 16:9 enseña zonas que el original nunca mostraba, así que alguna vez se ve algo raro: un enemigo
 que espera fuera de la pantalla puede verse en un margen antes de actuar, una zona del fondo puede
-verse distinta en el borde (el juego la redibuja al avanzar) y donde se acaba el nivel el margen
-queda en negro. Con píxeles cuadrados la imagen es más estrecha y los márgenes no llenan una
+verse distinta en el borde (el juego la redibuja al avanzar). Donde empieza o se acaba el nivel, el
+margen repite su propio escenario. Con píxeles cuadrados la imagen es más estrecha y los márgenes no llenan una
 pantalla 16:9.
 
 > [!WARNING]
-> Para que los enemigos se vean venir por los márgenes (A o B), se le dice al juego que los objetos
+> Para que los enemigos se vean venir por los márgenes (A), se le dice al juego que los objetos
 > hasta 43 píxeles más allá de cada borde son visibles. **Eso cambia un poco la partida**, porque
-> algunos enemigos empiezan a actuar algo antes. Con A, además, los enemigos de los márgenes buscan
-> el suelo en una zona que el juego no ha dibujado todavía, y algunos (como los Big Man del nivel 2)
-> pueden flotar o salirse de su sitio; B lo arregla escribiendo ese suelo desde el mapa del nivel.
-> En A y en B la cámara también puede retroceder un poco más que en la placa.
+> algunos enemigos empiezan a actuar algo antes. Además, los enemigos de los márgenes buscan el
+> suelo en una zona que el juego no ha dibujado todavía, y algunos (como los Big Man del nivel 2)
+> pueden flotar o salirse de su sitio. La cámara también puede retroceder un poco más que en la
+> placa, y Arthur llega un poco más a los lados.
 > Si quieres la partida exacta de la placa, elige PLACA o juega en 4:3.
 
 ### Sobre el CRT y la curvatura

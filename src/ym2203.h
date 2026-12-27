@@ -39,6 +39,7 @@ typedef struct {
 } ym2203_t;
 
 void ym2203_reset(ym2203_t *y);
+int ym2203_valid(const ym2203_t *y);      /* 0 si algún valor se sale de las tablas (fichero dañado) */
 void ym2203_write(ym2203_t *y, int port, uint8_t v);   /* port 0 = dirección, 1 = dato */
 uint8_t ym2203_read(ym2203_t *y, int port);
 

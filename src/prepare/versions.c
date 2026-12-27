@@ -16,8 +16,10 @@ enum {
     HOOK_DR_DEATH = 4,          /* diamrun: death by what is above (rock, enemy) */
     HOOK_DR_DEATH_SUB = 5,      /* diamrun: death by what is beside (subroutine c568) */
     HOOK_DR_CRUSHED = 6,        /* diamrun: death because the square is no longer yours */
-    HOOK_CAM_MIN = 8,           /* 16:9 A and B: the camera may go back 43 px more */
-    HOOK_CAM_MOVE = 9           /* 16:9 A and B: camera step within those 43 px */
+    HOOK_CAM_MIN = 8,           /* 16:9 A: the camera may go back 43 px more */
+    HOOK_CAM_MOVE = 9,          /* 16:9 A: camera step within those 43 px */
+    HOOK_EDGE = 10,             /* 16:9 A: Arthur gets close to the edge of the wide picture (right, left, in the air) */
+    HOOK_CAM_ARTHUR = 11        /* 16:9 A: with Arthur left of the 4:3 screen the camera does not advance */
 };
 
 const rom_version_t rom_versions[] = {
@@ -26,13 +28,17 @@ const rom_version_t rom_versions[] = {
       .code = "gngb", .ram_code = 0x55D1,
       .hooks = { { 0xF0FB, 0xF157, HOOK_GOD_ENEMY }, { 0xF530, 0xF5A1, HOOK_GOD_SHOT },
                  { 0x8E54, 0x8E54, HOOK_WIDE_VISIBLE }, { 0x8430, 0x8430, HOOK_CAM_MIN },
-                 { 0x844F, 0x844F, HOOK_CAM_MOVE } } },
+                 { 0x844F, 0x844F, HOOK_CAM_MOVE },
+                 { 0x81A3, 0x81A3, HOOK_CAM_ARTHUR }, { 0x9427, 0x9427, HOOK_EDGE },
+                 { 0x944A, 0x944A, HOOK_EDGE }, { 0x9594, 0x9594, HOOK_EDGE } } },
 
     { .id = "gng", .name = "WORLD 1", .desc = "GNG: WORLD SET 1",
       .code = "gng", .ram_code = 0x55D1,
       .hooks = { { 0xF108, 0xF164, HOOK_GOD_ENEMY }, { 0xF53D, 0xF5AE, HOOK_GOD_SHOT },
                  { 0x8E61, 0x8E61, HOOK_WIDE_VISIBLE }, { 0x843D, 0x843D, HOOK_CAM_MIN },
-                 { 0x845C, 0x845C, HOOK_CAM_MOVE } },
+                 { 0x845C, 0x845C, HOOK_CAM_MOVE },
+                 { 0x81B0, 0x81B0, HOOK_CAM_ARTHUR }, { 0x9434, 0x9434, HOOK_EDGE },
+                 { 0x9457, 0x9457, HOOK_EDGE }, { 0x95A1, 0x95A1, HOOK_EDGE } },
       .npatches = 3, .patches = {
           { GG4, 1, { { 0x4f94130f, 0x4000 } } },
           { GG3, 1, { { 0x1def138a, 0x8000 } } },
@@ -43,7 +49,9 @@ const rom_version_t rom_versions[] = {
       .code = "gngb", .ram_code = 0x55D1, .cross = 1,
       .hooks = { { 0xF0FB, 0xF157, HOOK_GOD_ENEMY }, { 0xF530, 0xF5A1, HOOK_GOD_SHOT },
                  { 0x8E54, 0x8E54, HOOK_WIDE_VISIBLE }, { 0x8430, 0x8430, HOOK_CAM_MIN },
-                 { 0x844F, 0x844F, HOOK_CAM_MOVE } },
+                 { 0x844F, 0x844F, HOOK_CAM_MOVE },
+                 { 0x81A3, 0x81A3, HOOK_CAM_ARTHUR }, { 0x9427, 0x9427, HOOK_EDGE },
+                 { 0x944A, 0x944A, HOOK_EDGE }, { 0x9594, 0x9594, HOOK_EDGE } },
       .npatches = 3, .patches = {
           { GG1, 1, { { 0x178366b4, 0x4000 } } },
           { GG17, 1, { { 0x4613afdc, 0x4000 } } },
@@ -53,7 +61,9 @@ const rom_version_t rom_versions[] = {
       .code = "gngc", .ram_code = 0x55D1,
       .hooks = { { 0xF028, 0xF084, HOOK_GOD_ENEMY }, { 0xF45D, 0xF4CE, HOOK_GOD_SHOT },
                  { 0x8CB7, 0x8CB7, HOOK_WIDE_VISIBLE }, { 0x8293, 0x8293, HOOK_CAM_MIN },
-                 { 0x82B2, 0x82B2, HOOK_CAM_MOVE } },
+                 { 0x82B2, 0x82B2, HOOK_CAM_MOVE },
+                 { 0x8006, 0x8006, HOOK_CAM_ARTHUR }, { 0x928A, 0x928A, HOOK_EDGE },
+                 { 0x92AD, 0x92AD, HOOK_EDGE }, { 0x93F7, 0x93F7, HOOK_EDGE } },
       .npatches = 3, .patches = {
           { GG4, 1, { { 0x60343188, 0x4000 } } },
           { GG3, 2, { { 0xb6b91cfb, 0x4000 }, { 0xa5cfa928, 0x4000 } } },
@@ -63,7 +73,9 @@ const rom_version_t rom_versions[] = {
       .code = "gngt", .ram_code = 0x55E7,
       .hooks = { { 0xF11B, 0xF177, HOOK_GOD_ENEMY }, { 0xF550, 0xF5C1, HOOK_GOD_SHOT },
                  { 0x8E64, 0x8E64, HOOK_WIDE_VISIBLE }, { 0x8440, 0x8440, HOOK_CAM_MIN },
-                 { 0x845F, 0x845F, HOOK_CAM_MOVE } },
+                 { 0x845F, 0x845F, HOOK_CAM_MOVE },
+                 { 0x81B3, 0x81B3, HOOK_CAM_ARTHUR }, { 0x9437, 0x9437, HOOK_EDGE },
+                 { 0x945A, 0x945A, HOOK_EDGE }, { 0x95A4, 0x95A4, HOOK_EDGE } },
       .npatches = 3, .patches = {
           { GG4, 1, { { 0x652406f6, 0x4000 } } },
           { GG3, 1, { { 0xfb040b42, 0x8000 } } },
@@ -74,7 +86,9 @@ const rom_version_t rom_versions[] = {
       .code = "makaimur", .ram_code = 0x560C, .cross = 1, .invincible = 1,
       .hooks = { { 0xF04B, 0xF0AD, HOOK_GOD_ENEMY }, { 0xF486, 0xF4FD, HOOK_GOD_SHOT },
                  { 0x8CAB, 0x8CAB, HOOK_WIDE_VISIBLE }, { 0x8287, 0x8287, HOOK_CAM_MIN },
-                 { 0x82A6, 0x82A6, HOOK_CAM_MOVE } },
+                 { 0x82A6, 0x82A6, HOOK_CAM_MOVE },
+                 { 0x7FFA, 0x7FFA, HOOK_CAM_ARTHUR }, { 0x927E, 0x927E, HOOK_EDGE },
+                 { 0x92A1, 0x92A1, HOOK_EDGE }, { 0x93EB, 0x93EB, HOOK_EDGE } },
       .npatches = 5, .patches = {
           { GG4, 1, { { 0x81e567e0, 0x4000 } } },
           { GG3, 1, { { 0x9612d66c, 0x8000 } } },
@@ -86,7 +100,9 @@ const rom_version_t rom_versions[] = {
       .code = "makaimurb", .ram_code = 0x560C, .cross = 1,
       .hooks = { { 0xF033, 0xF08F, HOOK_GOD_ENEMY }, { 0xF468, 0xF4D9, HOOK_GOD_SHOT },
                  { 0x8CA7, 0x8CA7, HOOK_WIDE_VISIBLE }, { 0x8283, 0x8283, HOOK_CAM_MIN },
-                 { 0x82A2, 0x82A2, HOOK_CAM_MOVE } },
+                 { 0x82A2, 0x82A2, HOOK_CAM_MOVE },
+                 { 0x7FF6, 0x7FF6, HOOK_CAM_ARTHUR }, { 0x927A, 0x927A, HOOK_EDGE },
+                 { 0x929D, 0x929D, HOOK_EDGE }, { 0x93E7, 0x93E7, HOOK_EDGE } },
       .npatches = 6, .patches = {
           { GG4, 1, { { 0xf8bda78f, 0x4000 } } },
           { GG3, 1, { { 0x0ba14114, 0x8000 } } },
@@ -99,7 +115,9 @@ const rom_version_t rom_versions[] = {
       .code = "makaimurc", .ram_code = 0x560C, .cross = 1,
       .hooks = { { 0xF040, 0xF09C, HOOK_GOD_ENEMY }, { 0xF475, 0xF4E6, HOOK_GOD_SHOT },
                  { 0x8CB4, 0x8CB4, HOOK_WIDE_VISIBLE }, { 0x8290, 0x8290, HOOK_CAM_MIN },
-                 { 0x82AF, 0x82AF, HOOK_CAM_MOVE } },
+                 { 0x82AF, 0x82AF, HOOK_CAM_MOVE },
+                 { 0x8003, 0x8003, HOOK_CAM_ARTHUR }, { 0x9287, 0x9287, HOOK_EDGE },
+                 { 0x92AA, 0x92AA, HOOK_EDGE }, { 0x93F4, 0x93F4, HOOK_EDGE } },
       .npatches = 5, .patches = {
           { GG4, 1, { { 0x1294edb1, 0x4000 } } },
           { GG3, 1, { { 0xd343332d, 0x8000 } } },
@@ -111,7 +129,9 @@ const rom_version_t rom_versions[] = {
       .code = "makaimurg", .ram_code = 0x560C, .cross = 1,
       .hooks = { { 0xF057, 0xF0B3, HOOK_GOD_ENEMY }, { 0xF48C, 0xF4FD, HOOK_GOD_SHOT },
                  { 0x8CB7, 0x8CB7, HOOK_WIDE_VISIBLE }, { 0x8293, 0x8293, HOOK_CAM_MIN },
-                 { 0x82B2, 0x82B2, HOOK_CAM_MOVE } },
+                 { 0x82B2, 0x82B2, HOOK_CAM_MOVE },
+                 { 0x8006, 0x8006, HOOK_CAM_ARTHUR }, { 0x928A, 0x928A, HOOK_EDGE },
+                 { 0x92AD, 0x92AD, HOOK_EDGE }, { 0x93F7, 0x93F7, HOOK_EDGE } },
       .npatches = 5, .patches = {
           { GG4, 1, { { 0x757c94d3, 0x4000 } } },
           { GG3, 1, { { 0x61b043bb, 0x8000 } } },
@@ -124,7 +144,9 @@ const rom_version_t rom_versions[] = {
       .code = "gngprot", .ram_code = NO_RAM_CODE,
       .hooks = { { 0xEE38, 0xEE93, HOOK_GOD_ENEMY }, { 0xF123, 0xF194, HOOK_GOD_SHOT },
                  { 0x8BD5, 0x8BD5, HOOK_WIDE_VISIBLE }, { 0x81C2, 0x81C2, HOOK_CAM_MIN },
-                 { 0x81E1, 0x81E1, HOOK_CAM_MOVE } },
+                 { 0x81E1, 0x81E1, HOOK_CAM_MOVE },
+                 { 0x7F35, 0x7F35, HOOK_CAM_ARTHUR }, { 0x91A7, 0x91A7, HOOK_EDGE },
+                 { 0x91D3, 0x91D3, HOOK_EDGE }, { 0x9312, 0x9312, HOOK_EDGE } },
       .npatches = 16, .patches = {
           { GG4, 1, { { 0x5d2a2c90, 0x4000 } } },
           { GG3, 2, { { 0x30eb183d, 0x4000 }, { 0x4b5e2145, 0x4000 } } },
@@ -148,7 +170,9 @@ const rom_version_t rom_versions[] = {
       .code = "gngb", .ram_code = 0x55D1, .cross = 1,
       .hooks = { { 0xF0FB, 0xF157, HOOK_GOD_ENEMY }, { 0xF530, 0xF5A1, HOOK_GOD_SHOT },
                  { 0x8E54, 0x8E54, HOOK_WIDE_VISIBLE }, { 0x8430, 0x8430, HOOK_CAM_MIN },
-                 { 0x844F, 0x844F, HOOK_CAM_MOVE } },
+                 { 0x844F, 0x844F, HOOK_CAM_MOVE },
+                 { 0x81A3, 0x81A3, HOOK_CAM_ARTHUR }, { 0x9427, 0x9427, HOOK_EDGE },
+                 { 0x944A, 0x944A, HOOK_EDGE }, { 0x9594, 0x9594, HOOK_EDGE } },
       .npatches = 8, .patches = {
           { GG4, 1, { { 0x66606beb, 0x4000 } } },
           { GG3, 2, { { 0x527f5c39, 0x4000 }, { 0x1c5175d5, 0x4000 } } },
@@ -164,7 +188,9 @@ const rom_version_t rom_versions[] = {
       .code = "gng", .ram_code = 0x55D1, .cross = 1,
       .hooks = { { 0xF108, 0xF164, HOOK_GOD_ENEMY }, { 0xF53D, 0xF5AE, HOOK_GOD_SHOT },
                  { 0x8E61, 0x8E61, HOOK_WIDE_VISIBLE }, { 0x843D, 0x843D, HOOK_CAM_MIN },
-                 { 0x845C, 0x845C, HOOK_CAM_MOVE } },
+                 { 0x845C, 0x845C, HOOK_CAM_MOVE },
+                 { 0x81B0, 0x81B0, HOOK_CAM_ARTHUR }, { 0x9434, 0x9434, HOOK_EDGE },
+                 { 0x9457, 0x9457, HOOK_EDGE }, { 0x95A1, 0x95A1, HOOK_EDGE } },
       .npatches = 5, .patches = {
           { GG4, 1, { { 0x4f94130f, 0x4000 } } },
           { GG3, 2, { { 0x08322bef, 0x4000 }, { 0xb6582167, 0x4000 } } },
@@ -177,7 +203,9 @@ const rom_version_t rom_versions[] = {
       .code = "gngblita", .ram_code = 0x55D1,
       .hooks = { { 0xF108, 0xF164, HOOK_GOD_ENEMY }, { 0xF53D, 0xF5AE, HOOK_GOD_SHOT },
                  { 0x8E61, 0x8E61, HOOK_WIDE_VISIBLE }, { 0x843D, 0x843D, HOOK_CAM_MIN },
-                 { 0x845C, 0x845C, HOOK_CAM_MOVE } },
+                 { 0x845C, 0x845C, HOOK_CAM_MOVE },
+                 { 0x81B0, 0x81B0, HOOK_CAM_ARTHUR }, { 0x9434, 0x9434, HOOK_EDGE },
+                 { 0x9457, 0x9457, HOOK_EDGE }, { 0x95A1, 0x95A1, HOOK_EDGE } },
       .npatches = 3, .patches = {
           { GG4, 1, { { 0x4859d068, 0x4000 } } },
           { GG3, 1, { { 0x233a4589, 0x8000 } } },
@@ -188,7 +216,9 @@ const rom_version_t rom_versions[] = {
       .code = "makaimurb", .ram_code = 0x560C,
       .hooks = { { 0xF033, 0xF08F, HOOK_GOD_ENEMY }, { 0xF468, 0xF4D9, HOOK_GOD_SHOT },
                  { 0x8CA7, 0x8CA7, HOOK_WIDE_VISIBLE }, { 0x8283, 0x8283, HOOK_CAM_MIN },
-                 { 0x82A2, 0x82A2, HOOK_CAM_MOVE } },
+                 { 0x82A2, 0x82A2, HOOK_CAM_MOVE },
+                 { 0x7FF6, 0x7FF6, HOOK_CAM_ARTHUR }, { 0x927A, 0x927A, HOOK_EDGE },
+                 { 0x929D, 0x929D, HOOK_EDGE }, { 0x93E7, 0x93E7, HOOK_EDGE } },
       .npatches = 3, .patches = {
           { GG4, 1, { { 0xf8bda78f, 0x4000 } } },
           { GG3, 2, { { 0xac0b25fb, 0x4000 }, { 0x762b5af0, 0x4000 } } },

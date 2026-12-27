@@ -248,6 +248,12 @@ void sound_save(uint8_t *buf) {
     memcpy(s->chipR, chipR, (size_t)s->chip_n * sizeof(float));
 }
 
+int sound_state_valid(const uint8_t *buf) {
+    const sound_state_t *s = (const sound_state_t *)buf;
+    return s->chip_n >= 0 && s->chip_n <= 512 && s->sample_clock >= 0 && s->sample_clock < 10000 &&
+           s->resample_pos >= HIST && s->resample_pos < 1024 && ym2203_valid(&s->ym[0]) && ym2203_valid(&s->ym[1]);
+}
+
 void sound_load(const uint8_t *buf) {
     const sound_state_t *s = (const sound_state_t *)buf;
     memcpy(ram, s->ram, sizeof ram);

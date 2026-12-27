@@ -401,13 +401,7 @@ static int change(int dir) {
     case T_STEREO: cfg.stereo = (cfg.stereo + dir + 3) % 3; return MENU_SOUND;
     case T_HQ: cfg.hq_sound = !cfg.hq_sound; return MENU_SOUND;
     case T_FORMAT: cfg.wide = !cfg.wide; (void)dir; return 0;
-    case T_MARGINS: {           /* placa / ampliados / corregidos */
-        int m = cfg.wide_original ? 0 : cfg.wide_fix ? 2 : 1;
-        m = (m + dir + 3) % 3;
-        cfg.wide_original = m == 0;
-        cfg.wide_fix = m == 2;
-        return 0;
-    }
+    case T_MARGINS: cfg.wide_original = !cfg.wide_original; return 0;      /* placa / A */
     case T_ASPECT: cfg.aspect43 = !cfg.aspect43; return 0;
     case T_SCAN: cfg.scanlines = (cfg.scanlines + dir + 3) % 3; return 0;
     case T_CRT: cfg.crt = (cfg.crt + dir + 3) % 3; return 0;
@@ -624,7 +618,7 @@ static const char *value_text(const item_t *it, char *buf, size_t n) {
     case T_STEREO: return tr(cfg.stereo == 0 ? TXT_STEREO_MONO : cfg.stereo == 1 ? TXT_STEREO_ON : TXT_STEREO_WIDE);
     case T_HQ: return tr(cfg.hq_sound ? TXT_HQ_HIGH : TXT_HQ_NORMAL);
     case T_FORMAT: return tr(cfg.wide ? TXT_FMT_WIDE : TXT_FMT_43);
-    case T_MARGINS: return tr(cfg.wide_original ? TXT_MARG_BOARD : cfg.wide_fix ? TXT_MARG_FIX : TXT_MARG_WIDE);
+    case T_MARGINS: return tr(cfg.wide_original ? TXT_MARG_BOARD : TXT_MARG_WIDE);
     case T_ASPECT: return tr(cfg.aspect43 ? TXT_ASPECT_43 : TXT_ASPECT_SQUARE);
     case T_SCAN: return cfg.scanlines == 0 ? tr(TXT_NO) : tr(cfg.scanlines == 1 ? TXT_SCAN_SOFT : TXT_SCAN_STRONG);
     case T_CRT: return cfg.crt == 0 ? tr(TXT_NO) : tr(cfg.crt == 1 ? TXT_CRT_SOFT : TXT_CRT_STRONG);
@@ -690,7 +684,7 @@ static int help_id(const item_t *it) {
     case T_STEREO: return cfg.stereo == 0 ? TXT_H_STEREO_MONO : cfg.stereo == 1 ? TXT_H_STEREO_ON : TXT_H_STEREO_WIDE;
     case T_HQ: return cfg.hq_sound ? TXT_H_HQ_HIGH : TXT_H_HQ_NORMAL;
     case T_FORMAT: return cfg.wide ? TXT_H_FMT_WIDE : TXT_H_FMT_43;
-    case T_MARGINS: return cfg.wide_original ? TXT_H_MARG_BOARD : cfg.wide_fix ? TXT_H_MARG_FIX : TXT_H_MARG_WIDE;
+    case T_MARGINS: return cfg.wide_original ? TXT_H_MARG_BOARD : TXT_H_MARG_WIDE;
     case T_ASPECT: return TXT_H_ASPECT;
     case T_SCAN: return TXT_H_SCAN;
     case T_CRT: return TXT_H_SCAN_CRT;
