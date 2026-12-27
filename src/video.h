@@ -34,6 +34,7 @@ void video_wide_track(void);
 #define EDGE_LEFT (-28)        /* y de aquí no pasa, tampoco subido en una plataforma */
 extern int video_edge_ok;       /* cuántos píxeles más puede andar este frame (0: no se han podido poner) */
 void video_edge_fill(void);
+void video_map_fix(void);
 void video_render_margins(uint32_t *out, int extend);
 int video_wide_map_ok(void);
 void video_wide_stats(int *n, int *bad);    /* tiles comprobados y fallidos (investigación) */            /* el mapa de la ROM coincide (margen derecho) */

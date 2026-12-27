@@ -164,6 +164,7 @@ void board_frame(void) {
         sound_run(Z80_CYCLES_PER_FRAME / 4);
     }
     if (irq_delay <= 0) vblank();
+    if (wide_objects && wide_edges > 3) video_map_fix();
     board.frame++;
     video_wide_track();
 }

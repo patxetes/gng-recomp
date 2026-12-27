@@ -193,6 +193,17 @@ static int map_ax;              /* X absoluta del borde izquierdo de la pantalla
 
 static const uint8_t *rom_bank(int b) { return board_rom() + 0x10000 + b * 0x2000 - 0x4000; }
 
+/* Dos retoques al mapa en el modo A (wide_edges = 4), que en la placa están así:
+   - nivel 2: al principio, sobre el agua, asoma medio arbusto del final del nivel 1. Se quita;
+   - nivel 6: el piso más alto de la derecha acaba dos tiles antes de la pared, y Arthur se cae al
+     de abajo. Se alarga hasta ella. */
+enum { BUSH = 0x01B4, BUSH_T = 224, BUSH_UP = 3, FLOOR = 0x0105, FLOOR_T = 490, FLOOR_UP = 159 };
+static int fix_on(void) { return wide_objects && wide_edges > 3; }
+static void fix_tile(int T, int up, uint8_t *code, uint8_t *attr) {
+    int k = *attr << 8 | *code;
+    if (T == BUSH_T && up == BUSH_UP && k == BUSH) *code = *attr = 0;
+    if (up == FLOOR_UP && ((T == FLOOR_T && k == 0x119D) || (T == FLOOR_T + 1 && k == 0x019E))) { *code = FLOOR & 255; *attr = FLOOR >> 8; }
+}
 static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
     const uint8_t *ram = board.ram;
     int ptr = ram[0x6c] << 8 | ram[0x6d];
@@ -219,6 +230,7 @@ static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
     int h = (col & 1) * 2 + (w & 1);
     *code = rom_bank(1)[rec + h];
     *attr = rom_bank(1)[rec + 4 + h];
+    if (fix_on()) fix_tile(T & 511, ((maddr & 0x1E0) >> 5) * 16 + w, code, attr);
     return 0;
 }
 
@@ -262,7 +274,7 @@ static int edge_tile(int X, int r, uint8_t *code, uint8_t *attr) {
     if (lev == 1) {
         if (!left) return map_tile(X - 32 * ((X - lev_x1[1]) / 32 + 1), r, code, attr);     /* la roca se repite */
         int e = map_tile(2 * lev_x0[1] - 1 - X, r, code, attr);                              /* el agua, en espejo */
-        if (!e && *code == 180) *code = *attr = 0;      /* medio arbusto del nivel 1 */
+        if (!e && (*code == 180 || (wide_edges > 3 && !*code))) *code = *attr = 0;      /* medio arbusto del nivel 1 */
         else *attr ^= 0x10;
         return e;
     }
@@ -340,6 +352,7 @@ static int map_check_at(void) {
             if (map_tile(map_ax + x, r, &dc, &da) < 0 || da != va) { bad++; continue; }
             if (dc == vc) continue;
             uint16_t from = (uint16_t)(da << 8 | dc), to = (uint16_t)(va << 8 | vc);
+            if (fix_on() && from == FLOOR && to == 0x019E) continue;    /* el piso de fix_tile, aún sin poner: no es una animación */
             int i = 0;
             while (i < n_anim && anim_from[i] != from) i++;
             /* El mismo tile base con otro fotograma: es animación de verdad
@@ -498,6 +511,32 @@ void video_edge_fill(void) {
             map_anim(&code, attr);
             ram[0x2800 + ci * 32 + r] = code;
             ram[0x2C00 + ci * 32 + r] = attr;
+        }
+    }
+    row_adj = keep;
+}
+
+/* Los retoques de fix_tile, en la memoria de vídeo: al acabar el frame, para que se vean y se pisen
+   desde el primero. En la placa (4:3 y PLACA) no se toca nada */
+void video_map_fix(void) {
+    uint8_t *ram = board.ram;
+    if (!fix_on() || board_hw != 0 || !version_is_gng() || board.flip || ram[0x02] != 2 || ram[0x28] != 1) return;
+    if (ram[0x72] == 1)                         /* (ese tile no sale en ningún otro sitio del nivel 2) */
+        for (int i = 0; i < 0x400; i++)
+            if (ram[0x2800 + i] == (BUSH & 255) && ram[0x2C00 + i] == BUSH >> 8) ram[0x2800 + i] = ram[0x2C00 + i] = 0;
+    int cam = ram[0x9C] << 8 | ram[0x9D];
+    if (ram[0x72] != 5 || edge_cam < 0 || cam - edge_cam > 16 || edge_cam - cam > 16 || cam < FLOOR_T * 16 - 288) return;
+    int keep = row_adj;
+    row_adj = 0;
+    if (map_check()) {
+        int sx = (board.scroll[0] | board.scroll[1] << 8) & 511, sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+        for (int y = 16; y < 240; y += 8) {
+            int r = ((y + sy) & 511) >> 4;
+            if (map_up(r) != FLOOR_UP) continue;
+            for (int T = FLOOR_T; T < FLOOR_T + 2; T++) {
+                int i = (((T * 16 - map_ax + sx) & 511) >> 4) * 32 + r;
+                fix_tile(T, FLOOR_UP, &ram[0x2800 + i], &ram[0x2C00 + i]);
+            }
         }
     }
     row_adj = keep;

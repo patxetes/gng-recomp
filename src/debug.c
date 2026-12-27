@@ -33,8 +33,8 @@ const char *debug_weapon_name(int w) {
    cuando Arthur es invulnerable tras un golpe, pero sin el parpadeo. */
 /* 16:9: lo de 2026.12.27 (tope de cámara de cada nivel, bordes, pájaros). Las grabaciones de antes van
    sin ello (0) y las de los primeros días con 1: al reaparecer podía mover a Arthur o pisar el fondo; con 2, el suelo de los márgenes iba también
-   en la casa de los Big Man */
-int wide_edges = 3;
+   en la casa de los Big Man; con 3, sin los dos retoques al mapa de video_map_fix */
+int wide_edges = 4;
 int wide_objects;       /* 16:9: objetos visibles también en los márgenes */
 
 
