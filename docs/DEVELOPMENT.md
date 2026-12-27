@@ -276,7 +276,21 @@ the engine).
 | 10 | `HOOK_EDGE` | 16:9 A: the three limits that stop Arthur 10 px from the edge of the 4:3 screen (`cmpd #$000A`, `#$0015` in gngc: walking right, walking left and in the air) move 33 px outwards, so he gets to 20 px from the edge of the picture. The game keeps no background there, so `video_edge_fill` (`src/video.c`) writes those columns into VRAM first; when it cannot, the board's limit stays |
 | 11 | `HOOK_CAM_ARTHUR` | 16:9 A: with Arthur in the left margin, `Arthur's X - camera` is negative and the board (an unsigned comparison) would move the camera right; it is taken as 0 |
 
-> Hooks 10 and 11, each stage's own camera limit and the stage 2 birds shown past the house depend on `wide_edges`, stored in bit 7 of the recording's flag byte: older recordings have it at 0 and play back the same. Bit 0 of byte 9 (`wide_edges = 2`) adds the ground of the margins (`video_wide_fill`), the edges of `edge_tile` and the 20 px in the castle too, and touches nothing in the first frame after a respawn, when the camera is still where Arthur died. With bit 1 (`wide_edges = 3`) the ground of the margins is not written in the house of the Big Men (level 2, X 5184-5759): with it they walked out of the house, into the air, four or five times more often than on the board. With bit 2 (`wide_edges = 4`, the current rule) `video_map_fix` retouches two places of the map, in A only: it takes away the half bush of level 1 that shows at the start of level 2, and makes the highest floor at the right of level 6 two tiles longer, up to the wall; Arthur fell there on the board too. When going from A to BOARD or 4:3 with that place on the screen, the retouch stays until the game draws the column again.
+What mode A does has changed over time, and each recording has to play back with the rules it was
+played with. `wide_edges` (`src/debug.c`) says which ones; it is stored in every frame of the
+recording, in bit 7 of byte 5 and in byte 9:
+
+| `wide_edges` | In the recording | What it adds |
+|---|---|---|
+| 0 | Byte 5, bit 7 at 0 | As before: no hooks 10 and 11, no camera limit of each stage |
+| 1 | Byte 5, bit 7 | Hooks 10 and 11, the camera limit of each stage and the stage 2 birds shown past the Big Men's house |
+| 2 | Byte 9, bit 0 | Ground of the margins (`video_wide_fill`), edges of `edge_tile` and the 20 px in the castle too. Touches nothing in the first frame after a respawn, when the camera is still where Arthur died |
+| 3 | Byte 9, bit 1 | No ground of the margins in the Big Men's house (stage 2, X 5184-5759): with it they walked out of it, into the air, a good deal more than on the board |
+| 4 (now) | Byte 9, bit 2 | The two changes to the map of `video_map_fix`: no half bush of stage 1 at the start of stage 2, and two more tiles of floor in stage 6 (columns 490 and 491, row 159) |
+
+> [!IMPORTANT]
+> A change that alters the game in A needs a new `wide_edges` number. Otherwise, recordings made
+> before it drift away. In 4:3 and BOARD nothing may change.
 
 > [!WARNING]
 > Hook 3's visible flag is also used by collisions and enemy logic, so wide 16:9 can play slightly
@@ -303,20 +317,32 @@ the engine).
 
 ### 16:9
 
-The game only draws each new background column just before it scrolls in, so the right margin is
-read from the level map in the ROM (256×256 blocks, 32×32 metatiles, 16×16 tiles; format in
+The game only draws each new background column just before it scrolls in, so the margins are read from
+the level map in the ROM (256×256 blocks, 32×32 metatiles, 16×16 tiles; format in
 [HARDWARE.md](HARDWARE.md#level-map)).
 
-1. Each frame the decoded map is checked against video RAM, tolerating animated tiles.
-2. If they do not match, the margins stay black. Before the start or past the end of the stage (in
-   the ROM comes another one) it goes on with its own pieces: `edge_tile`, the same rule for
-   what is seen (`render_side`) and for what Arthur stands on (`video_edge_fill`).
+To **draw** the margins, in A and in BOARD:
+
+1. Each frame the decoded map is checked against video RAM, tolerating animated tiles. If they do not
+   match, the margins stay black.
+2. Before the start or past the end of the stage (in the ROM comes another one) it goes on with its own
+   pieces: `edge_tile`.
 3. Sprites in the margins come from the 9-bit sprite X.
-4. Hook 3 makes the game keep objects visible a little further out; `ampliado_como_la_placa = 1`
-   disables it.
-5. In A, `video_wide_fill` writes the columns of both margins into the game's background, so that the
-   enemies there find the ground. That is what mode B (`wide_fix`) did; it is no longer in the menu, and
-   its other half (hiding those that wait still) stays only for its recordings (bit 5 of the flag byte).
+
+So that the game is also **played** there, in A only (`ampliado_como_la_placa = 0`):
+
+1. Hook 3 makes the game keep objects visible a little further out.
+2. `video_wide_fill` writes the columns of both margins into video RAM, so that the enemies there find
+   the ground.
+3. `video_edge_fill` does the same with the ones Arthur is about to step on near an edge, and hooks 10
+   and 11 let him get there.
+4. `video_map_fix` goes over the two places of the map that are different in A, at the end of each frame.
+
+What is seen and what is walked on come from the same function, `edge_tile`, so that they never differ.
+With the picture flipped, or in the prototype, nothing is written and the board's limits apply.
+
+Mode B (`wide_fix`) is no longer in the menu. It wrote the ground, as A does now, and hid the enemies
+that wait still; that second part stays only to play its recordings (byte 5, bit 5).
 
 ### Recordings
 
@@ -576,7 +602,7 @@ that a fresh clone builds on your computer.
 | 12 | 16:9 mode |
 | 13-16 | Controls, high scores, installer, CRT effects |
 | 17-25 | Other distributions, Windows, macOS, Cyrillic and Russian, full gamepad support, VSync |
-| Later | Save state slots, game recording and player, video export, long test against MAME |
+| Later | Save state slots, game recording and player, video export, long test against MAME, 16:9 playable up to the edges |
 | Engine | Tools in C, engine without the game with TinyCC inside, `roms` folder and `gng --prepare`, ROMs in 7z, Recomp Launcher, English as the base language |
 
 ---

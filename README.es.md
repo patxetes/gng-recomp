@@ -94,7 +94,7 @@ que llevan las [descargas listas para usar](docs/INSTALL.es.md#paquete-del-motor
 |---|---|---|
 | 🕹️ | **14 versiones** | Mundiales 1 a 4, americana (Taito), japonesas A, B, C y G, el prototipo y cuatro piratas |
 | 🔀 | **Cambio de versión en plena partida** | El cambio se hace al morir o al acabar el nivel, y sigues en el mismo sitio con tus vidas y tus puntos |
-| 🖥️ | **Modo 16:9** | 43 píxeles más de escenario a cada lado, leídos del mapa del nivel en la ROM. Con **MÁRGENES** eliges: igual que la placa, o los enemigos llegando por los márgenes (A) |
+| 🖥️ | **Modo 16:9** | 43 píxeles más de escenario a cada lado, leídos del mapa del nivel en la ROM. Con **MÁRGENES** eliges: igual que la placa, o los enemigos llegando por los márgenes (A) y Arthur llegando casi al borde de la imagen |
 | 🎧 | **Sonido estéreo** | Las 12 voces de la placa repartidas en estéreo (el original es mono), con remuestreo de alta calidad |
 | 📺 | **Efectos CRT** | Scanlines, monitor CRT (máscara, resplandor, haz que engorda con el brillo) y curvatura, combinables |
 | 🎮 | **Controles** | Teclado y hasta dos mandos, configurables para los dos jugadores |
@@ -136,8 +136,9 @@ ROMs de cada versión en la [guía de ROMs](roms/README.es.md).
    reimplementación. No se «mejora» la jugabilidad: si la recreativa lo hacía, el port también.
 2. **Los extras son opcionales y van fuera del juego.** El 16:9, el estéreo o los efectos CRT se
    añaden *alrededor* del código original. Con la configuración de serie tienes la recreativa tal
-   cual. La única excepción también es opcional: los márgenes A del 16:9 retocan un poco
-   el juego para que se vean llegar los enemigos, y el manual lo avisa.
+   cual. La única excepción también es opcional: los márgenes A del 16:9 retocan un poco el juego
+   para que lo que hay a los lados se vea llegar y se pueda pisar. El manual
+   [explica qué cambia](docs/MANUAL.es.md#margenes-a).
 3. **Nada del juego en el repositorio.** Solo se publican las herramientas y el código del port.
    Cada cual construye el juego con sus ROMs. El único programa compilado que se distribuye es el
    motor, porque no lleva nada del juego dentro.

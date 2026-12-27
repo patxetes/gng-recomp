@@ -143,7 +143,7 @@ flowchart TD
 | Opción | Valores |
 |---|---|
 | **FORMATO** (F4) | **4:3**, como el monitor de la recreativa, o **16:9**, con 43 píxeles más de escenario a cada lado |
-| **MÁRGENES** | Solo en 16:9. **PLACA**: el fondo ampliado, pero los enemigos solo aparecen en la pantalla original (la partida exacta). **A**: todos los enemigos se ven llegar por los márgenes, con algún fallo (algún Big Man flotando). Arthur también llega más cerca de los bordes de la imagen y, en el tope izquierdo de cada tramo, la cámara puede retroceder el ancho del margen, para llegar a lo que se ve en él (una escalera, por ejemplo), aunque nunca más atrás de donde empieza el nivel o el punto de control. |
+| **MÁRGENES** | Solo en 16:9. **PLACA**: se ve más escenario, pero la partida es la exacta de la recreativa. **A**: los enemigos se ven llegar por los márgenes y Arthur se acerca más a los bordes ([qué cambia](#margenes-a)) |
 | **ASPECTO** (F2) | **4:3 ARCADE**: la imagen estirada como en la pantalla de la máquina; **PÍXEL CUADRADO** |
 | **SCANLINES** | NO, SUAVES, MARCADAS |
 | **MONITOR CRT** | NO, SUAVE, FUERTE: máscara de ranura y resplandor; las scanlines pasan a ser el haz de un tubo, más grueso donde la imagen es más brillante |
@@ -156,24 +156,35 @@ La ventana se ensancha o se estrecha al cambiar entre 4:3 y 16:9.
 ### Sobre el 16:9
 
 El juego solo dibuja cada columna nueva del escenario justo antes de que entre en pantalla. Por
-eso el port lee el margen derecho del mapa del nivel en la ROM; el izquierdo es lo que el juego
-acaba de dibujar. En cada frame comprueba que las dos cosas coinciden. En pantallas fijas, o con el
-prototipo (que guarda sus mapas de otra forma), los márgenes quedan en negro.
+eso el port lee los márgenes del mapa del nivel en la ROM, y en cada frame comprueba que coincide
+con lo que hay en pantalla. En pantallas fijas, o con el prototipo (que guarda sus mapas de otra
+forma), los márgenes quedan en negro.
 
-El 16:9 enseña zonas que el original nunca mostraba, así que alguna vez se ve algo raro: un enemigo
-que espera fuera de la pantalla puede verse en un margen antes de actuar, una zona del fondo puede
-verse distinta en el borde (el juego la redibuja al avanzar). Donde empieza o se acaba el nivel, el
-escenario sigue con su misma piedra, hierba o agua. Con píxeles cuadrados la imagen es más estrecha y los márgenes no llenan una
-pantalla 16:9.
+Donde empieza o se acaba un nivel, el escenario sigue con su misma piedra, hierba o agua. Con
+píxeles cuadrados la imagen es más estrecha y no llena una pantalla 16:9.
 
-> [!WARNING]
-> Para que los enemigos se vean venir por los márgenes (A), se le dice al juego que los objetos
-> hasta 43 píxeles más allá de cada borde son visibles. **Eso cambia un poco la partida**, porque
-> algunos enemigos empiezan a actuar algo antes. Además, el port mantiene al día el suelo de los
-> márgenes para que los enemigos que hay ahí lo pisen. Algunos (como los Big Man del nivel 2) esperan
-> flotando en sitios que la recreativa nunca enseñaba. La cámara también puede retroceder un poco más que en la
-> placa, y Arthur llega un poco más a los lados.
-> Si quieres la partida exacta de la placa, elige PLACA o juega en 4:3.
+<a id="margenes-a"></a>
+### Qué cambia con los márgenes A
+
+Con **PLACA** (o en 4:3) la partida es exactamente la de la recreativa. **A** la retoca un poco para
+aprovechar los lados:
+
+| Qué | Cómo queda en A |
+|---|---|
+| **Enemigos** | Se ven llegar desde el borde de la imagen, así que algunos empiezan a actuar algo antes |
+| **Suelo de los márgenes** | Está al día, y los enemigos que hay ahí lo pisan |
+| **Arthur** | Llega casi hasta el borde de la imagen, no solo hasta el de la pantalla original |
+| **Cámara** | En el tope izquierdo retrocede el ancho del margen, para alcanzar lo que se ve ahí (una escalera, por ejemplo). Nunca pasa de donde empieza el nivel o el punto de control |
+| **Nivel 2** | No sale el medio arbusto del nivel 1 que la recreativa dejaba ver al principio, sobre el agua |
+| **Nivel 6** | El piso alto de la derecha llega hasta la pared. En la recreativa se queda corto y Arthur se cae |
+
+> [!NOTE]
+> El 16:9 enseña sitios que la recreativa nunca mostraba, así que alguna vez se ve algo raro: un
+> enemigo que espera quieto en un margen, o un Big Man del nivel 2 flotando fuera de su piso. Es cosa
+> del juego original, y se ha dejado como estaba.
+
+Si cambias de A a PLACA o a 4:3 en mitad de un nivel, el escenario ya retocado sigue así hasta que
+te alejas y vuelves.
 
 ### Sobre el CRT y la curvatura
 

@@ -278,7 +278,21 @@ para el motor).
 | 10 | `HOOK_EDGE` | 16:9 A: los tres topes que paran a Arthur a 10 px del borde de la pantalla 4:3 (`cmpd #$000A`, y `#$0015` en gngc: andando a la derecha, a la izquierda y en el aire) se alejan 33 px, y así llega a 20 px del borde de la imagen. El juego no guarda fondo ahí, así que `video_edge_fill` (`src/video.c`) escribe antes esas columnas en la VRAM; si no puede, vale el tope de la placa |
 | 11 | `HOOK_CAM_ARTHUR` | 16:9 A: con Arthur en el margen izquierdo, `X de Arthur - cámara` es negativo y la placa (que compara sin signo) movería la cámara a la derecha; se toma como 0 |
 
-> Los ganchos 10 y 11, el tope de cámara de cada nivel y los pájaros del nivel 2 a la vista pasada la casa van con `wide_edges`, que se guarda en el bit 7 del byte de indicadores de la grabación: las grabaciones de antes lo tienen a 0 y se reproducen igual. El bit 0 del byte 9 (`wide_edges = 2`) añade el suelo de los márgenes (`video_wide_fill`), los bordes de `edge_tile` y los 20 px también en el castillo, y no toca nada en el primer frame tras reaparecer, cuando la cámara sigue donde murió Arthur. Con el bit 1 (`wide_edges = 3`) el suelo de los márgenes no se escribe en la casa de los Big Man (nivel 2, X 5184-5759): con él se salían de la casa, al aire, cuatro o cinco veces más que en la placa. Con el bit 2 (`wide_edges = 4`, lo de ahora) `video_map_fix` retoca dos sitios del mapa, solo en A: quita el medio arbusto del nivel 1 que asoma al principio del 2 y alarga dos tiles, hasta la pared, el piso más alto de la derecha del 6, por donde Arthur se caía también en la placa. Si se pasa de A a PLACA o 4:3 con esa zona en pantalla, el retoque sigue hasta que el juego vuelve a dibujar la columna.
+Lo que hace el modo A ha ido cambiando, y cada grabación tiene que reproducirse con las reglas con
+que se jugó. `wide_edges` (`src/debug.c`) dice cuáles; se guarda en cada frame de la grabación, en el
+bit 7 del byte 5 y en el byte 9:
+
+| `wide_edges` | En la grabación | Qué añade |
+|---|---|---|
+| 0 | Byte 5, bit 7 a 0 | Lo de antes: ni ganchos 10 y 11, ni tope de cámara de cada nivel |
+| 1 | Byte 5, bit 7 | Ganchos 10 y 11, tope de cámara de cada nivel y pájaros del nivel 2 a la vista pasada la casa de los Big Man |
+| 2 | Byte 9, bit 0 | Suelo de los márgenes (`video_wide_fill`), bordes de `edge_tile` y los 20 px también en el castillo. No toca nada en el primer frame tras reaparecer, cuando la cámara sigue donde murió Arthur |
+| 3 | Byte 9, bit 1 | Sin suelo de los márgenes en la casa de los Big Man (nivel 2, X 5184-5759): con él se salían de ella, al aire, bastante más que en la placa |
+| 4 (ahora) | Byte 9, bit 2 | Los dos retoques al mapa de `video_map_fix`: fuera el medio arbusto del nivel 1 al principio del 2, y dos tiles más de piso en el 6 (columnas 490 y 491, fila 159) |
+
+> [!IMPORTANT]
+> Un cambio que altere la partida en A necesita un número nuevo de `wide_edges`. Si no, las
+> grabaciones hechas antes se desvían. En 4:3 y en PLACA no puede cambiar nada.
 
 > [!WARNING]
 > La marca de visible del gancho 3 la usan también los choques y la lógica de los enemigos, así que
@@ -305,20 +319,32 @@ para el motor).
 
 ### 16:9
 
-El juego solo dibuja cada columna nueva del fondo justo antes de que entre, así que el margen
-derecho se lee del mapa del nivel en la ROM (bloques de 256×256, metatiles de 32×32, tiles de
-16×16; formato en [HARDWARE.es.md](HARDWARE.es.md#mapa-de-los-niveles)).
+El juego solo dibuja cada columna nueva del fondo justo antes de que entre, así que los márgenes se
+leen del mapa del nivel en la ROM (bloques de 256×256, metatiles de 32×32, tiles de 16×16; formato en
+[HARDWARE.es.md](HARDWARE.es.md#mapa-de-los-niveles)).
+
+Para **dibujar** los márgenes, en A y en PLACA:
 
 1. En cada frame se compara el mapa decodificado con la RAM de vídeo, tolerando los tiles animados.
-2. Si no coinciden, los márgenes quedan en negro. Pasado el principio o el final del nivel (en la
-   ROM lo siguiente es otro) se sigue con piezas del propio, `edge_tile`, la misma regla
-   para lo que se ve (`render_side`) y para lo que Arthur pisa (`video_edge_fill`).
+   Si no coinciden, los márgenes quedan en negro.
+2. Pasado el principio o el final del nivel (en la ROM lo siguiente es otro) se sigue con piezas del
+   propio: `edge_tile`.
 3. Los sprites de los márgenes salen de la X de 9 bits de los sprites.
-4. El gancho 3 hace que el juego mantenga visibles los objetos un poco más lejos;
-   `ampliado_como_la_placa = 1` lo desactiva.
-5. En A, `video_wide_fill` escribe en el fondo del juego las columnas de los dos márgenes, para que los
-   enemigos que hay ahí encuentren el suelo. Era lo que hacía el modo B (`wide_fix`), que ya no está en
-   el menú; su otra parte (esconder a los que esperan quietos) sigue solo para sus grabaciones (bit 5).
+
+Para que además se **juegue** en ellos, solo en A (`ampliado_como_la_placa = 0`):
+
+1. El gancho 3 hace que el juego mantenga visibles los objetos un poco más lejos.
+2. `video_wide_fill` escribe en la RAM de vídeo las columnas de los dos márgenes, para que los enemigos
+   que hay ahí encuentren el suelo.
+3. `video_edge_fill` hace lo mismo con las que va a pisar Arthur cerca de un borde, y los ganchos 10
+   y 11 le dejan llegar.
+4. `video_map_fix` repasa, al acabar cada frame, los dos sitios del mapa que en A son distintos.
+
+Lo que se ve y lo que se pisa sale de la misma función, `edge_tile`, para que no se separen. Con la
+imagen girada o en el prototipo no se escribe nada y valen los topes de la placa.
+
+El modo B (`wide_fix`) ya no está en el menú. Escribía el suelo, como hace ahora A, y escondía a los
+enemigos que esperan quietos; esto último sigue solo para reproducir sus grabaciones (byte 5, bit 5).
 
 ### Grabaciones
 
@@ -581,7 +607,7 @@ para comprobar que un clon recién descargado compila en tu equipo.
 | 12 | Modo 16:9 |
 | 13-16 | Controles, puntuaciones, instalador, efectos CRT |
 | 17-25 | Otras distribuciones, Windows, macOS, cirílico y ruso, mando completo, VSync |
-| Después | Estados en ranuras, grabación y reproductor de partidas, exportación a vídeo, prueba larga contra MAME |
+| Después | Estados en ranuras, grabación y reproductor de partidas, exportación a vídeo, prueba larga contra MAME, 16:9 jugable hasta los bordes |
 | Motor | Herramientas en C, motor sin el juego con TinyCC dentro, carpeta `roms` y `gng --prepare`, ROMs en 7z, Recomp Launcher, inglés como idioma base |
 
 ---

@@ -249,6 +249,11 @@ flowchart LR
 - **Level limits:** `$58-$59` minimum scroll (advances with the game), `$5A-$5B` maximum scroll
   (left edge of the last screen), `$5C`/`$5E` vertical limits. Outside those limits the map
   contains pieces of other levels.
+- **Where each level is** (X in pixels): 1, 0-3583; 2, 3584-7167; 3, 0-3583; 4, 3584-6655;
+  5, 6656-7423; 6, 7424-7935; 7, 7936-8191. Those that share the same X are in different rows of blocks.
+- **Leftovers in the map:** the first column of level 2 has half a bush of level 1, and in level 6 the
+  high floor at the right ends two tiles before the wall. The arcade is like that; 16:9 changes it in
+  mode A ([video_map_fix](DEVELOPMENT.md#the-runtime)).
 - **Animated tiles:** the game changes the tile code in video RAM (level 2 house: F0→F6, F8→FE...);
   the ROM map holds the base frame.
 

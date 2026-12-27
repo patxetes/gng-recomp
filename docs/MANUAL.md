@@ -144,7 +144,7 @@ flowchart TD
 | Option | Values |
 |---|---|
 | **FORMAT** (F4) | **4:3**, like the arcade monitor, or **16:9**, with 43 extra pixels of scenery on each side |
-| **MARGINS** | 16:9 only. **BOARD**: wider scenery, but enemies only appear on the original screen (the exact game). **A**: every enemy can be seen coming in the margins, with some glitches (some Big Men floating). Arthur also gets closer to the edges of the picture and, at the left limit of each section, the camera can go back one margin width, so you can reach what you see there (a ladder, for example), but never further back than where the stage or checkpoint starts. |
+| **MARGINS** | 16:9 only. **BOARD**: more scenery is shown, but the game is exactly the arcade one. **A**: enemies can be seen coming in the margins and Arthur gets closer to the edges ([what changes](#margins-a)) |
 | **ASPECT** (F2) | **4:3 ARCADE**: the picture stretched as on the arcade screen; **SQUARE PIXELS** |
 | **SCANLINES** | NO, SOFT, STRONG |
 | **CRT MONITOR** | NO, SOFT, STRONG: slot mask and glow; the scanlines become the beam of a picture tube, thicker where the picture is brighter |
@@ -157,22 +157,35 @@ The window widens or narrows when you switch between 4:3 and 16:9.
 ### About 16:9
 
 The game only draws each new column of scenery just before it scrolls in. That is why the port reads
-the right margin from the level map in the ROM; the left one is what the game has just drawn. Each
-frame it checks that both match. On fixed screens, or with the prototype (which stores its maps
-differently), the margins stay black.
+the margins from the level map in the ROM, and each frame it checks that the map matches what is on
+screen. On fixed screens, or with the prototype (which stores its maps differently), the margins
+stay black.
 
-16:9 shows parts of the levels the original never displayed, so a few things can look odd: an enemy
-waiting just off screen can be seen in a margin before it acts, a background area can look different
-at the edge (the game redraws it as you advance). Where the level starts or ends, the scenery goes
-on with its own stone, grass or water. With square pixels the picture is narrower, so the margins do not fill a 16:9 screen.
+Where a stage starts or ends, the scenery goes on with its own stone, grass or water. With square
+pixels the picture is narrower and does not fill a 16:9 screen.
 
-> [!WARNING]
-> So that enemies can be seen coming in the margins (A), the game is told that objects up to 43
-> pixels beyond each edge are visible. **This slightly changes how a game plays**, since some enemies
-> start acting a little earlier. The port also keeps the ground of the margins
-> up to date, so that the enemies there walk on it. Some (like the Big Men in stage 2) wait floating
-> where the arcade never showed them. The camera can also go
-> back a little further than on the board, and Arthur a little further to the sides. For the board's exact game, choose BOARD or play in 4:3.
+<a id="margins-a"></a>
+### What changes with the A margins
+
+With **BOARD** (or in 4:3) the game is exactly the arcade one. **A** changes it a little to make use
+of the sides:
+
+| What | How it is in A |
+|---|---|
+| **Enemies** | They can be seen coming from the edge of the picture, so some start acting a little earlier |
+| **Ground of the margins** | It is kept up to date, and the enemies there walk on it |
+| **Arthur** | He gets almost to the edge of the picture, not only to that of the original screen |
+| **Camera** | At its left limit it goes back one margin width, so you can reach what you see there (a ladder, for example). It never goes further back than where the stage or checkpoint starts |
+| **Stage 2** | The half bush of stage 1 that the arcade let you see at the start, over the water, is gone |
+| **Stage 6** | The high floor at the right reaches the wall. On the arcade it falls short and Arthur drops |
+
+> [!NOTE]
+> 16:9 shows places the arcade never displayed, so now and then something looks odd: an enemy waiting
+> still in a margin, or a Big Man of stage 2 floating away from his floor. That is how the original
+> game works, and it has been left alone.
+
+If you go from A to BOARD or 4:3 in the middle of a stage, the scenery already changed stays that way
+until you move away and come back.
 
 ### About CRT and curvature
 
