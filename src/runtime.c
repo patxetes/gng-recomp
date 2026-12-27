@@ -148,7 +148,7 @@ static void vblank(void) {
 
 extern int wide_objects, wide_edges;
 void board_frame(void) {
-    if (wide_objects && wide_fix) video_wide_fill();
+    if (wide_objects && (wide_fix || wide_edges > 1)) video_wide_fill();
     if (wide_objects && wide_edges) video_edge_fill();
     /* El 6809 y el Z80 avanzan en 4 trozos; al principio de cada uno el Z80
        recibe su IRQ periódica (4 por frame, como en la placa) */

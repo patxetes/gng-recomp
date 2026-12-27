@@ -273,10 +273,10 @@ the engine).
 | 3 | `HOOK_WIDE_VISIBLE` | 16:9: treat objects up to 43 px beyond each edge as visible (routine 8e41). In stage 2, birds waiting to take off (they wait at a provisional height) keep the board's visibility; past the Big Men's house they already wait in their place and are seen coming in the margin |
 | 8 | `HOOK_CAM_MIN` | 16:9 A: at the camera's left limit (`cmpd <$58`, in the routine that moves it left) the comparison is let through down to 43 px below the limit; in that strip the camera only follows how far Arthur walks, instead of jumping to put him at x = 128. It never goes below the limit there was when the section started (stage start or respawn): before that there are areas the game never expects to show, and the camera can wrap below 0. With the debug FREE CAMERA there is no limit at all (below 0 the camera wraps) |
 | 9 | `HOOK_CAM_MOVE` | 16:9 A: right after the camera moves, sets the position hook 8 worked out, before the game checks whether a new background column comes in |
-| 10 | `HOOK_EDGE` | 16:9 A: the three limits that stop Arthur 10 px from the edge of the 4:3 screen (`cmpd #$000A`, `#$0015` in gngc: walking right, walking left and in the air) move 33 px outwards, so he gets to 20 px from the edge of the picture (17 px, and 36 from the edge, in stages 5 and 6). The game keeps no background there, so `video_edge_fill` (`src/video.c`) writes those columns into VRAM first; when it cannot, the board's limit stays |
+| 10 | `HOOK_EDGE` | 16:9 A: the three limits that stop Arthur 10 px from the edge of the 4:3 screen (`cmpd #$000A`, `#$0015` in gngc: walking right, walking left and in the air) move 33 px outwards, so he gets to 20 px from the edge of the picture. The game keeps no background there, so `video_edge_fill` (`src/video.c`) writes those columns into VRAM first; when it cannot, the board's limit stays |
 | 11 | `HOOK_CAM_ARTHUR` | 16:9 A: with Arthur in the left margin, `Arthur's X - camera` is negative and the board (an unsigned comparison) would move the camera right; it is taken as 0 |
 
-> Hooks 10 and 11, each stage's own camera limit and the stage 2 birds shown past the house depend on `wide_edges`, stored in bit 7 of the recording's flag byte: older recordings have it at 0 and play back the same.
+> Hooks 10 and 11, each stage's own camera limit and the stage 2 birds shown past the house depend on `wide_edges`, stored in bit 7 of the recording's flag byte: older recordings have it at 0 and play back the same. Byte 9 set to 1 (`wide_edges = 2`) means that nothing is touched any more in the first frame after a respawn, when the camera is still where Arthur died.
 
 > [!WARNING]
 > Hook 3's visible flag is also used by collisions and enemy logic, so wide 16:9 can play slightly
@@ -309,13 +309,14 @@ read from the level map in the ROM (256×256 blocks, 32×32 metatiles, 16×16 ti
 
 1. Each frame the decoded map is checked against video RAM, tolerating animated tiles.
 2. If they do not match, the margins stay black. Before the start or past the end of the stage (in
-   the ROM comes another one) its own scenery is repeated or mirrored: `map_source`, the same rule for
+   the ROM comes another one) it goes on with its own pieces: `edge_tile`, the same rule for
    what is seen (`render_side`) and for what Arthur stands on (`video_edge_fill`).
 3. Sprites in the margins come from the 9-bit sprite X.
 4. Hook 3 makes the game keep objects visible a little further out; `ampliado_como_la_placa = 1`
    disables it.
-5. The old B mode (`wide_fix`, `video_wide_fill`: the ground of both margins up to date) is no longer in
-   the menu; its code stays because its recordings need it (bit 5 of the flag byte).
+5. In A, `video_wide_fill` writes the columns of both margins into the game's background, so that the
+   enemies there find the ground. That is what mode B (`wide_fix`) did; it is no longer in the menu, and
+   its other half (hiding those that wait still) stays only for its recordings (bit 5 of the flag byte).
 
 ### Recordings
 

@@ -54,6 +54,7 @@ void video_text_own_font(int on);       /* 1: fuente del port en vez de la de la
 size_t video_wide_state_size(void);
 void video_wide_reset(void);
 void video_wide_state_save(uint8_t *p);
-void video_wide_state_load(const uint8_t *p);
+void video_wide_state_load(const uint8_t *p, int old);     /* old: de una grabación GNGMEM01 */
+size_t video_wide_state_cut(void);      /* lo que ocupa lo que aquella no tenía */
 
 #endif

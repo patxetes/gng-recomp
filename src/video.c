@@ -11,6 +11,7 @@
 
 #include "runtime.h"
 #include "video.h"
+#include "debug.h"
 #include "version.h"
 #include "menu_font.h"
 #include "cyr_font.h"
@@ -190,19 +191,6 @@ static int map_ax;              /* X absoluta del borde izquierdo de la pantalla
    unos frames el búfer queda un bloque (16 filas) desplazado. Si la lectura
    normal no cuadra se prueban esos desplazamientos y se usa el que cuadre. */
 
-/* Dónde empieza y acaba cada nivel en el mapa, y de dónde sale lo que hay pasados sus extremos
-   (en la ROM lo siguiente es otro nivel): se repite su propio escenario (al empezar el 1 y el 2, en espejo). La misma
-   regla vale para lo que se ve en los márgenes (render_side) y para lo que Arthur pisa
-   (video_edge_fill). -1: nada */
-static const int lev_x0[7] = { 0, 3584, 0, 3584, 6656, 7424, 7936 }, lev_x1[7] = { 3584, 7168, 3584, 6656, 7424, 7936, 8192 };
-static int map_source(int lev, int X) {
-    static const int back[7] = { 64, 32, 208, 224, 0, 0, 0 };       /* final: se repite este ancho; 0 (castillo), la última columna */
-    int a = lev_x0[lev], b = lev_x1[lev];
-    if (X < a) return lev == 2 || lev == 3 ? X + 32 * ((a - X + 31) / 32) : lev >= 4 ? a : 2 * a - 1 - X;
-    if (X >= b) return back[lev] ? X - back[lev] * ((X - b) / back[lev] + 1) : b - 1;
-    return X;
-}
-
 static const uint8_t *rom_bank(int b) { return board_rom() + 0x10000 + b * 0x2000 - 0x4000; }
 
 static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
@@ -233,6 +221,73 @@ static int map_tile(int X, int r, uint8_t *code, uint8_t *attr) {
     *attr = rom_bank(1)[rec + 4 + h];
     return 0;
 }
+
+/* ---- Pasados los extremos de cada nivel ----
+   En la ROM lo siguiente es otro nivel, así que se sigue con piedra, hierba o agua del propio.
+   La misma regla vale para lo que se ve en los márgenes y para lo que Arthur pisa. */
+static const int lev_x0[7] = { 0, 3584, 0, 3584, 6656, 7424, 7936 }, lev_x1[7] = { 3584, 7168, 3584, 6656, 7424, 7936, 8192 };
+
+/* Fila del mapa (de abajo arriba) de una fila de la memoria de vídeo; -1 si no se ve */
+static int map_up(int r) {
+    const uint8_t *ram = board.ram;
+    int ptr = ram[0x6c] << 8 | ram[0x6d], sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
+    int j = (ram[0x064e] & 0x10) + 31 - r + row_adj;
+    if (((239 + sy) & 511) >> 4 < ((16 + sy) & 511) >> 4 && r >= ((16 + sy) & 511) >> 4) j += 32;
+    return j < 0 || j >= 48 ? -1 : (((ptr + ((j >> 4) - 1) * 0x20) & 0x1E0) >> 5) * 16 + (j & 15);
+}
+static int map_at(int T, int up, uint8_t *code, uint8_t *attr) {        /* columna de 16 px y fila del mapa */
+    const uint8_t *b2 = rom_bank(2);
+    int blk = b2[0x4000 | (up >> 4 & 15) << 5 | (T >> 4 & 31)];
+    int rec = (b2[0x4200 + blk * 2] << 8 | b2[0x4201 + blk * 2]) + rom_bank(0)[0x4000 + blk * 0x40 + (T & 15) / 2 * 8 + (up & 15) / 2] * 8;
+    if (rec < 0x4000 || rec > 0x5FF8) return -1;
+    int h = (T & 1) * 2 + (up & 1);
+    *code = rom_bank(1)[rec + h];
+    *attr = rom_bank(1)[rec + 4 + h];
+    return 0;
+}
+static int edge_tile(int X, int r, uint8_t *code, uint8_t *attr) {
+    int lev = board.ram[0x72];
+    if (lev > 6 || (X >= lev_x0[lev] && X < lev_x1[lev])) return map_tile(X, r, code, attr);
+    int left = X < lev_x0[lev], T = floor_div16(X), T0 = lev_x0[lev] / 16, T1 = lev_x1[lev] / 16;
+    *code = *attr = 0;
+    if (lev == 0 && left) {                 /* la colina sigue: sus piezas también están al final de la grande, una fila más arriba */
+        X += X >= -16 ? 1104 : 1056;
+        return r >= 13 ? map_tile(X, r, code, attr) : r < 1 ? 0 : map_tile(X, r - 1, code, attr);
+    }
+    if (lev == 0) {                         /* tras el muro de la puerta, solo la noche y la hierba */
+        int e = map_tile(X - 64, r, code, attr);
+        if (!e && r < 13 && !(*code == 6 && !(*attr & 0xC0))) *code = *attr = 0;
+        return e;
+    }
+    if (lev == 1) {
+        if (!left) return map_tile(X - 32 * ((X - lev_x1[1]) / 32 + 1), r, code, attr);     /* la roca se repite */
+        int e = map_tile(2 * lev_x0[1] - 1 - X, r, code, attr);                              /* el agua, en espejo */
+        if (!e && *code == 180) *code = *attr = 0;      /* medio arbusto del nivel 1 */
+        else *attr ^= 0x10;
+        return e;
+    }
+    if (lev < 4) return map_tile(left ? X + 32 * ((lev_x0[lev] - X + 31) / 32) : X - (lev == 2 ? 208 : 224), r, code, attr);
+    /* el castillo: su misma piedra, de dos en dos columnas */
+    static const int band[3] = { 2, 6, 10 }, rows[3] = { 80, 80, 16 };
+    int up = map_up(r), base = band[lev - 4] * 16, n = rows[lev - 4], in = left ? T0 : T1 - 1;
+    if (up < 0) return -1;
+    int row = n - 1 - (up - base), pair = left ? T0 + ((T - T0) & 1) : T1 - 2 + ((T - T1) & 1), first = T0 + ((T - (left ? T0 : T1)) & 1);
+    #define AT(t, w) map_at(t, base + n - 1 - (w), code, attr)
+    if (lev == 6 || row < 0 || row >= n) return map_at(in, up, code, attr);
+    if (lev == 4) return (left ? row >= 72 : row >= 12 && row < 17) ? AT(pair, row) : AT(T0 + ((T - T0) & 1), row & 1);
+    if (row < (left ? 58 : 57)) return AT(in, row);
+    if (row == (left ? 58 : 57)) return AT(first, 58);          /* lo alto de la roca */
+    return left && row >= 72 ? AT(pair, row) : AT(T1 - 2 + ((T - T1) & 1), 74 + (row & 1));
+    #undef AT
+}
+/* La regla de los primeros días (grabaciones con wide_edges = 1) */
+static int old_edge(int lev, int X) {
+    static const int back[7] = { 64, 32, 208, 224, 0, 0, 0 };
+    if (X < lev_x0[lev]) return lev == 2 || lev == 3 ? X + 32 * ((lev_x0[lev] - X + 31) / 32) : 2 * lev_x0[lev] - 16 - X;
+    if (X >= lev_x1[lev]) return back[lev] ? X - back[lev] * ((X - lev_x1[lev]) / back[lev] + 1) : 2 * lev_x1[lev] - 16 - X;
+    return X;
+}
+
 
 /* Investigación (gng_headless): tile del mapa del nivel a `off` píxeles del
    borde izquierdo de la pantalla, fila r del mapa de vídeo */
@@ -349,7 +404,8 @@ static int map_check(void) {
    de cada frame se escriben en el fondo del juego las columnas de los dos
    márgenes (solo las que no se ven en la pantalla de la placa), sacadas del
    mapa del nivel. Es lo mismo que el juego escribiría al llegar ahí, y el
-   juego redibuja él solo la columna que entra, avance o retroceda. */
+   juego redibuja él solo la columna que entra, avance o retroceda.
+   Empezó siendo el modo B; desde 2026.12.27 (wide_edges = 2) va siempre en el A. */
 int wide_fix;
 void (*fill_log)(int idx, uint8_t code, uint8_t attr);   /* investigación */
 
@@ -363,6 +419,8 @@ void video_wide_fill(void) {
     int cam = board.ram[0x9c] << 8 | board.ram[0x9d], level = board.ram[0x72];
     if (board.ram[0x28] != 1 || level != fill_level || fill_cam < 0 || cam - fill_cam > 32 || fill_cam - cam > 32)
         fill_wait = 30;
+    /* Mientras carga, el fondo ya es el del sitio nuevo y la cámara sigue donde murió Arthur */
+    if (wide_edges > 1 && ((board.ram[0x08] != 1 && board.ram[0x08] != 2) || board.ram[0x0B] == 0)) fill_wait = 30;
     fill_cam = cam; fill_level = level;
     if (fill_wait) { fill_wait--; return; }
     if (!map_check()) return;                   /* mapa dudoso: no tocar nada */
@@ -389,7 +447,7 @@ void video_wide_fill(void) {
             for (int r = 0; r < 32; r++) {
                 uint8_t c8, a8;
                 if (!row_ok[r]) continue;
-                if (map_tile(T * 16, r, &c8, &a8) < 0) continue;
+                if ((wide_edges > 1 ? edge_tile(T * 16, r, &c8, &a8) : map_tile(T * 16, r, &c8, &a8)) < 0) continue;
                 map_anim(&c8, a8);
                 ram[0x2800 + ci * 32 + r] = c8;
                 ram[0x2C00 + ci * 32 + r] = a8;
@@ -400,30 +458,38 @@ void video_wide_fill(void) {
 }
 
 int video_edge_ok;
+static int edge_cam = -1;               /* la cámara del frame anterior, si ya se jugaba */
 void video_edge_fill(void) {
+    int was = edge_cam;
     video_edge_ok = 0;
+    edge_cam = -1;
     if (board_hw != 0 || !version_is_gng() || board.flip) return;
     uint8_t *ram = board.ram;
     int lev = ram[0x72];
     if (ram[0x28] != 1 || (ram[0x08] != 1 && ram[0x08] != 2) || ram[0x0B] == 0 || lev > 6) return;
     int cam = ram[0x9C] << 8 | ram[0x9D], at = (int16_t)((ram[0x0506] << 8 | ram[0x0507]) - cam);
+    /* En el primer frame tras reaparecer Arthur ya está en su sitio y la cámara aún donde murió:
+       se escribía en mitad de la pantalla */
+    edge_cam = cam;
+    if (wide_edges > 1 && (was < 0 || cam - was > 16 || was - cam > 16)) return;
     if (at >= 32 && at <= 224) return;          /* no está cerca de un borde */
     /* (siempre desde cero: lo que se escribe aquí lo usa el juego, y una grabación tiene que dar lo mismo) */
     int keep = row_adj;
     row_adj = 0;
     if (!map_check()) { row_adj = keep; return; }
-    /* (en el castillo solo la primera columna de fuera: en la siguiente, reflejada, hay escalones por los que caerse) */
-    video_edge_ok = lev == 4 || lev == 5 ? EDGE_EXTRA - 16 : EDGE_EXTRA;
+    /* (en el castillo, antes, solo la primera columna de fuera: la siguiente era reflejada y tenía
+       escalones por los que caerse; ahora sigue recta) */
+    video_edge_ok = wide_edges < 2 && (lev == 4 || lev == 5) ? EDGE_EXTRA - 16 : EDGE_EXTRA;
     int side = at > 128, sx = (board.scroll[0] | board.scroll[1] << 8) & 511, sy = (board.scroll[2] | board.scroll[3] << 8) & 511;
     int t0 = side ? floor_div16(map_ax + 256 + 15) : floor_div16(map_ax - EDGE_EXTRA - 24);
     int t1 = side ? floor_div16(map_ax + 255 + EDGE_EXTRA + 24) : floor_div16(map_ax) - 1;
     uint8_t row_ok[32] = { 0 };
     for (int y = 16; y < 240; y += 8) row_ok[((y + sy) & 511) >> 4] = 1;
     for (int T = t0; T <= t1; T++) {
-        int X = T * 16, from = map_source(lev, X), ci = ((X - map_ax + sx) & 511) >> 4;
+        int X = T * 16, ci = ((X - map_ax + sx) & 511) >> 4;
         for (int r = 0; r < 32; r++) {
             uint8_t code, attr;
-            if (!row_ok[r] || map_tile(from, r, &code, &attr) < 0) continue;
+            if (!row_ok[r] || (wide_edges > 1 ? edge_tile(X, r, &code, &attr) : map_tile(old_edge(lev, X), r, &code, &attr)) < 0) continue;
             map_anim(&code, attr);
             ram[0x2800 + ci * 32 + r] = code;
             ram[0x2C00 + ci * 32 + r] = attr;
@@ -445,7 +511,7 @@ static int margin_tile(int x, int my, uint8_t *code, uint8_t *attr) {
     int slot = T & (DCACHE_COLS - 1);
     if (map_fresh) {
         int X = map_ax + x;
-        if (map_tile(board.ram[0x72] < 7 ? map_source(board.ram[0x72], X) : X, r, code, attr) < 0) return -1;
+        if (edge_tile(X, r, code, attr) < 0) return -1;
         map_anim(code, *attr);
         dcache[slot][r].tx = T;
         dcache[slot][r].stamp = board.frame;
@@ -784,12 +850,12 @@ static const struct { void *p; size_t n; } wide_vars[] = {
     WS(world_x), WS(last_sx), WS(col_world), WS(wide_ok), WS(level_x0), WS(level_x1),
     WS(row_adj), WS(map_fresh), WS(wide_n), WS(wide_bad), WS(map_trusted), WS(hold),
     WS(map_ax), WS(dcache), WS(n_anim), WS(anim_from), WS(anim_to), WS(bg_cols_written),
-    WS(fill_cam), WS(fill_level), WS(fill_wait),
+    WS(fill_cam), WS(fill_level), WS(fill_wait), WS(edge_cam),
 };
 
 /* Lo de arriba que cambia la partida (no solo la imagen), como al arrancar: para las
    grabaciones viejas, que no lo traen */
-void video_wide_reset(void) { fill_cam = fill_level = -1; fill_wait = 0; }
+void video_wide_reset(void) { fill_cam = fill_level = edge_cam = -1; fill_wait = 0; }
 
 size_t video_wide_state_size(void) {
     size_t n = 0;
@@ -802,8 +868,10 @@ void video_wide_state_save(uint8_t *p) {
         p += wide_vars[i].n;
     }
 }
-void video_wide_state_load(const uint8_t *p) {
-    for (size_t i = 0; i < sizeof wide_vars / sizeof wide_vars[0]; i++) {
+size_t video_wide_state_cut(void) { return sizeof edge_cam; }
+void video_wide_state_load(const uint8_t *p, int old) {
+    edge_cam = -1;
+    for (size_t i = 0; i < sizeof wide_vars / sizeof wide_vars[0] - (old ? 1 : 0); i++) {
         memcpy(wide_vars[i].p, p, wide_vars[i].n);
         p += wide_vars[i].n;
     }

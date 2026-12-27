@@ -31,7 +31,9 @@ const char *debug_weapon_name(int w) {
    por versión, en tools/versions.py). Modo dios: las rutinas que comprueban si un enemigo (f0fb) o un proyectil
    enemigo (f530) tocan a Arthur terminan nada más empezar, igual que hacen
    cuando Arthur es invulnerable tras un golpe, pero sin el parpadeo. */
-int wide_edges = 1;     /* 16:9: lo de 2026.12.27 (tope de cámara de cada nivel, bordes, pájaros); las grabaciones de antes van sin ello */
+/* 16:9: lo de 2026.12.27 (tope de cámara de cada nivel, bordes, pájaros). Las grabaciones de antes van
+   sin ello (0) y las de los primeros días con 1: al reaparecer podía mover a Arthur o pisar el fondo */
+int wide_edges = 2;
 int wide_objects;       /* 16:9: objetos visibles también en los márgenes */
 
 
@@ -51,12 +53,14 @@ static struct {
     uint16_t ex0[40], ey0[40];                  /* gancho 3 en B: dónde apareció cada enemigo y si se ha movido */
     uint8_t etype[40], emoved[40];
 } mem = { .cam_last_frame = 0xffffffffu, .cam_floor_reset = 1 };
-size_t debug_hooks_size(void) { return sizeof mem; }
-void debug_hooks_save(uint8_t *p) { memcpy(p, &mem, sizeof mem); }
-void debug_hooks_load(const uint8_t *p) { memcpy(&mem, p, sizeof mem); }
+static uint8_t playing_was;                     /* el frame anterior ya se jugaba (lo último que se guarda: GNGMEM01 no lo tenía) */
+size_t debug_hooks_size(void) { return sizeof mem + 1; }
+void debug_hooks_save(uint8_t *p) { memcpy(p, &mem, sizeof mem); p[sizeof mem] = playing_was; }
+void debug_hooks_load(const uint8_t *p, int old) { memcpy(&mem, p, sizeof mem); playing_was = old ? 0 : p[sizeof mem]; }
 void debug_hooks_reset(void) {
     memset(&mem, 0, sizeof mem);
     mem.cam_last_frame = 0xffffffffu;
+    playing_was = 0;
     mem.cam_floor_reset = 1;                    /* sin saber dónde empezó el tramo: el tope de ahora */
 }
 /* Tope de la cámara al empezar el tramo ($58 al empezar el nivel o al volver
@@ -78,8 +82,12 @@ static void cam_floor_frame(uint8_t *ram) {
         ram[RAM_CHECKPT] = 0;
     mem.loop_was = ram[RAM_LOOP];
     mem.player_was = ram[RAM_PLAYER];
-    /* Una plataforma podía sacar a Arthur de la imagen (nivel 4): se queda en el borde, y ella sigue */
-    if (wide_objects && wide_edges && !dbg.free_cam && ram[0x28] == 1 && ram[RAM_PHASE] == 1 && ram[RAM_STEP] == 1 && ram[RAM_ARTHUR + 3] != 3) {
+    /* Una plataforma podía sacar a Arthur de la imagen (nivel 4): se queda en el borde, y ella sigue.
+       (En el primer frame tras reaparecer Arthur ya está en su sitio y la cámara aún donde murió:
+       ese no cuenta) */
+    int playing = ram[0x28] == 1 && ram[RAM_PHASE] == 1 && ram[RAM_STEP] == 1, ready = playing_was || wide_edges < 2;
+    playing_was = (uint8_t)playing;
+    if (wide_objects && wide_edges && !dbg.free_cam && playing && ready && ram[RAM_ARTHUR + 3] != 3) {
         int cam = ram[0x9C] << 8 | ram[0x9D], at = (int16_t)((ram[RAM_ARTHUR + 6] << 8 | ram[RAM_ARTHUR + 7]) - cam);
         if (at < EDGE_LEFT && at > -200) {
             ram[RAM_ARTHUR + 6] = (uint8_t)((cam + EDGE_LEFT) >> 8);
@@ -146,7 +154,7 @@ int gng_hook(int id) {
         if (wide_objects && wide_edges && (c.a & 0x80)) c.a = c.b = 0;      /* está en el margen izquierdo, no a la derecha */
         return 0;
     case 10:    /* topes de Arthur (cmpd #$000A con D = lo que le falta hasta el borde de la pantalla 4:3) */
-        /* En 16:9 se paraba a 53 px del borde de la imagen. Ahora llega a 20 (36 en el castillo). El
+        /* En 16:9 se paraba a 53 px del borde de la imagen. Ahora llega a 20. El
            juego no sabe que hay suelo ahí: lo pone video_edge_fill */
         if (wide_objects && wide_edges) {
             int left = (int16_t)(c.a << 8 | c.b);

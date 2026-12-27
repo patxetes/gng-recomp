@@ -17,7 +17,7 @@
  * Registro de cada frame: in_system in_p1 in_p2 dsw1 dsw2 opciones arma
  * diamantes nivel 0. Opciones: bit 0 vidas infinitas, 1 tiempo parado,
  * 2 modo dios, 3 procesador rápido, 4 objetos en los márgenes del 16:9,
- * 5 márgenes corregidos (B), 6 cámara libre, 7 Arthur llega a los bordes del 16:9.
+ * 5 márgenes corregidos (B), 6 cámara libre, 7 Arthur llega a los bordes del 16:9 (y el byte 9 a 1, como desde GNGMEM02).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -68,7 +68,8 @@ static int seg_key = -1;
 
 /* Marca de lo que va detrás de la placa. SUBIR EL NÚMERO si cambian wide_vars (video.c) o mem
    (debug.c): las grabaciones de antes se siguen abriendo, solo con la placa */
-#define MEM_MAGIC "GNGMEM01"
+#define MEM_MAGIC "GNGMEM02"
+#define MEM_MAGIC1 "GNGMEM01"       /* sin edge_cam ni playing_was */
 size_t rec_state_size(void) { return debug_state_size(1) + 8 + video_wide_state_size() + debug_hooks_size(); }
 void rec_state_save(uint8_t *p) {
     debug_state_write(p, 1); p += debug_state_size(1);
@@ -80,12 +81,18 @@ int rec_state_load(const uint8_t *p, size_t n) {
     size_t b = debug_state_size(1);
     if (n != b && (n < b + 8 || memcmp(p + b, MEM_MAGIC, 6))) return -1;
     if (debug_state_read(p, b, 1)) return -1;
+    size_t w = video_wide_state_size(), cut = video_wide_state_cut();
+    if (n == rec_state_size() - cut - 1 && !memcmp(p + b, MEM_MAGIC1, 8)) {
+        video_wide_state_load(p + b + 8, 1);
+        debug_hooks_load(p + b + 8 + w - cut, 1);
+        return 0;
+    }
     if (n != rec_state_size() || memcmp(p + b, MEM_MAGIC, 8)) {     /* grabación vieja o de otra versión del port */
         debug_hooks_reset(); video_wide_reset();
         return 0;
     }
-    video_wide_state_load(p + b + 8);
-    debug_hooks_load(p + b + 8 + video_wide_state_size());
+    video_wide_state_load(p + b + 8, 0);
+    debug_hooks_load(p + b + 8 + w, 0);
     return 0;
 }
 
@@ -123,7 +130,7 @@ static void current(uint8_t *r) {
     r[6] = (uint8_t)(int8_t)dbg.weapon_req;
     r[7] = (uint8_t)(int8_t)dbg.diamond_req;
     r[8] = (uint8_t)dbg.start_level;
-    r[9] = 0;
+    r[9] = wide_edges > 1;
 }
 
 static void apply(const uint8_t *r) {
@@ -134,7 +141,7 @@ static void apply(const uint8_t *r) {
     wide_objects = (r[5] >> 4) & 1;
     wide_fix = (r[5] >> 5) & 1;
     dbg.free_cam = (r[5] >> 6) & 1;
-    wide_edges = (r[5] >> 7) & 1;
+    wide_edges = !(r[5] & 128) ? 0 : r[9] & 1 ? 2 : 1;
     dbg.weapon_req = (int8_t)r[6];
     dbg.diamond_req = (int8_t)r[7];
     dbg.start_level = r[8];
@@ -314,7 +321,7 @@ void play_stop(void) {
     free(in_buf);
     in_buf = NULL;
     cpu_cycles_frame = saved_cycles;
-    wide_edges = 1;
+    wide_edges = 2;
     rec_mode = REC_IDLE;
 }
 
