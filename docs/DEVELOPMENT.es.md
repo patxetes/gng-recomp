@@ -273,12 +273,12 @@ para el motor).
 | 1 | `HOOK_GOD_ENEMY` | Modo dios: saltarse la rutina de colisión Arthur–enemigos |
 | 2 | `HOOK_GOD_SHOT` | Modo dios: saltarse la rutina de colisión Arthur–disparos enemigos |
 | 3 | `HOOK_WIDE_VISIBLE` | 16:9: dar por visibles los objetos hasta 43 px más allá de cada borde (rutina 8e41). En el nivel 2, los pájaros que esperan a echar a volar (esperan a una altura provisional) conservan la visibilidad de la placa; pasada la casa de los Big Man ya esperan en su sitio y se ven llegar por el margen |
-| 8 | `HOOK_CAM_MIN` | 16:9 A: en el tope izquierdo de la cámara (`cmpd <$58`, rutina que la mueve a la izquierda) se deja pasar la comparación hasta 43 px por debajo del tope; en esa franja la cámara solo acompaña lo que Arthur anda, sin saltar a dejarlo en x = 128. Nunca baja del tope que había al empezar el tramo (nivel o vuelta tras morir): antes de eso hay zonas que el juego no espera enseñar y la cámara puede dar la vuelta por debajo de 0. Con la CÁMARA LIBRE de depuración no hay tope (por debajo de 0 la cámara da la vuelta) |
-| 9 | `HOOK_CAM_MOVE` | 16:9 A: justo después de mover la cámara, pone la posición que calculó el gancho 8, antes de que el juego mire si entra una columna nueva de fondo |
-| 10 | `HOOK_EDGE` | 16:9 A: los tres topes que paran a Arthur a 10 px del borde de la pantalla 4:3 (`cmpd #$000A`, y `#$0015` en gngc: andando a la derecha, a la izquierda y en el aire) se alejan 33 px, y así llega a 20 px del borde de la imagen. El juego no guarda fondo ahí, así que `video_edge_fill` (`src/video.c`) escribe antes esas columnas en la VRAM; si no puede, vale el tope de la placa |
-| 11 | `HOOK_CAM_ARTHUR` | 16:9 A: con Arthur en el margen izquierdo, `X de Arthur - cámara` es negativo y la placa (que compara sin signo) movería la cámara a la derecha; se toma como 0 |
+| 8 | `HOOK_CAM_MIN` | 16:9 JUGABLES: en el tope izquierdo de la cámara (`cmpd <$58`, rutina que la mueve a la izquierda) se deja pasar la comparación hasta 43 px por debajo del tope; en esa franja la cámara solo acompaña lo que Arthur anda, sin saltar a dejarlo en x = 128. Nunca baja del tope que había al empezar el tramo (nivel o vuelta tras morir): antes de eso hay zonas que el juego no espera enseñar y la cámara puede dar la vuelta por debajo de 0. Con la CÁMARA LIBRE de depuración no hay tope (por debajo de 0 la cámara da la vuelta) |
+| 9 | `HOOK_CAM_MOVE` | 16:9 JUGABLES: justo después de mover la cámara, pone la posición que calculó el gancho 8, antes de que el juego mire si entra una columna nueva de fondo |
+| 10 | `HOOK_EDGE` | 16:9 JUGABLES: los tres topes que paran a Arthur a 10 px del borde de la pantalla 4:3 (`cmpd #$000A`, y `#$0015` en gngc: andando a la derecha, a la izquierda y en el aire) se alejan 33 px, y así llega a 20 px del borde de la imagen. El juego no guarda fondo ahí, así que `video_edge_fill` (`src/video.c`) escribe antes esas columnas en la VRAM; si no puede, vale el tope de la placa |
+| 11 | `HOOK_CAM_ARTHUR` | 16:9 JUGABLES: con Arthur en el margen izquierdo, `X de Arthur - cámara` es negativo y la placa (que compara sin signo) movería la cámara a la derecha; se toma como 0 |
 
-Lo que hace el modo A ha ido cambiando, y cada grabación tiene que reproducirse con las reglas con
+Lo que hace el modo JUGABLES ha ido cambiando, y cada grabación tiene que reproducirse con las reglas con
 que se jugó. `wide_edges` (`src/debug.c`) dice cuáles; se guarda en cada frame de la grabación, en el
 bit 7 del byte 5 y en el byte 9:
 
@@ -291,7 +291,7 @@ bit 7 del byte 5 y en el byte 9:
 | 4 (ahora) | Byte 9, bit 2 | Los dos retoques al mapa de `video_map_fix`: fuera el medio arbusto del nivel 1 al principio del 2, y dos tiles más de piso en el 6 (columnas 490 y 491, fila 159) |
 
 > [!IMPORTANT]
-> Un cambio que altere la partida en A necesita un número nuevo de `wide_edges`. Si no, las
+> Un cambio que altere la partida en JUGABLES necesita un número nuevo de `wide_edges`. Si no, las
 > grabaciones hechas antes se desvían. En 4:3 y en PLACA no puede cambiar nada.
 
 > [!WARNING]
@@ -323,7 +323,7 @@ El juego solo dibuja cada columna nueva del fondo justo antes de que entre, así
 leen del mapa del nivel en la ROM (bloques de 256×256, metatiles de 32×32, tiles de 16×16; formato en
 [HARDWARE.es.md](HARDWARE.es.md#mapa-de-los-niveles)).
 
-Para **dibujar** los márgenes, en A y en PLACA:
+Para **dibujar** los márgenes, en JUGABLES y en PLACA:
 
 1. En cada frame se compara el mapa decodificado con la RAM de vídeo, tolerando los tiles animados.
    Si no coinciden, los márgenes quedan en negro.
@@ -331,19 +331,19 @@ Para **dibujar** los márgenes, en A y en PLACA:
    propio: `edge_tile`.
 3. Los sprites de los márgenes salen de la X de 9 bits de los sprites.
 
-Para que además se **juegue** en ellos, solo en A (`ampliado_como_la_placa = 0`):
+Para que además se **juegue** en ellos, solo en JUGABLES (`ampliado_como_la_placa = 0`):
 
 1. El gancho 3 hace que el juego mantenga visibles los objetos un poco más lejos.
 2. `video_wide_fill` escribe en la RAM de vídeo las columnas de los dos márgenes, para que los enemigos
    que hay ahí encuentren el suelo.
 3. `video_edge_fill` hace lo mismo con las que va a pisar Arthur cerca de un borde, y los ganchos 10
    y 11 le dejan llegar.
-4. `video_map_fix` repasa, al acabar cada frame, los dos sitios del mapa que en A son distintos.
+4. `video_map_fix` repasa, al acabar cada frame, los dos sitios del mapa que en JUGABLES son distintos.
 
 Lo que se ve y lo que se pisa sale de la misma función, `edge_tile`, para que no se separen. Con la
 imagen girada o en el prototipo no se escribe nada y valen los topes de la placa.
 
-El modo B (`wide_fix`) ya no está en el menú. Escribía el suelo, como hace ahora A, y escondía a los
+El modo B (`wide_fix`) ya no está en el menú. Escribía el suelo, como hace ahora JUGABLES, y escondía a los
 enemigos que esperan quietos; esto último sigue solo para reproducir sus grabaciones (byte 5, bit 5).
 
 ### Grabaciones

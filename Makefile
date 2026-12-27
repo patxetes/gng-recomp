@@ -55,8 +55,9 @@ FRONT   := src/config.c src/menu.c src/input.c src/scores.c src/png.c src/loadin
 
 COMMON  := src/runtime.c src/video.c src/sound.c src/z80.c src/ym2203.c src/debug.c src/achievements.c src/version.c src/transfer.c src/lang.c src/platform.c src/replay.c src/export.c src/crt.c src/png_write.c
 
-# Achievements in RecompLauncher: off until they are announced. make RECOMP_ACH=1 to
-# build them in (also with the scripts in packaging/, from the environment)
+# Achievements in RecompLauncher. make RECOMP_ACH=0 builds without them (also with the
+# scripts in packaging/, from the environment)
+RECOMP_ACH ?= 1
 ACH_DIR  := third_party/recomp-achievements
 ACH_SET  := off
 ACH_FLAGS :=

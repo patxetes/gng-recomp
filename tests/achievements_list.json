@@ -150,18 +150,18 @@
     {
       "id": 9,
       "title": "Psycho Killer",
-      "description": "Kill the nine Big Man of level 2",
+      "description": "Kill the nine Big Man of level 2 in one life",
       "points": 25,
       "event": "bigmen",
       "icon": "skull",
       "tr": {
         "es": {
           "title": "Psycho Killer",
-          "description": "Mata a los nueve Big Man del nivel 2"
+          "description": "Mata a los nueve Big Man del nivel 2 en una misma vida"
         },
         "ru": {
           "title": "Psycho Killer",
-          "description": "Убей всех девятерых Big Man на уровне 2"
+          "description": "Убей всех девятерых Big Man на уровне 2 за одну жизнь"
         }
       }
     },

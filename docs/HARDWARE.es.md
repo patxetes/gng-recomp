@@ -257,7 +257,7 @@ flowchart LR
   5, 6656-7423; 6, 7424-7935; 7, 7936-8191. Los que comparten X van en filas de bloques distintas.
 - **Restos en el mapa:** en la primera columna del nivel 2 hay medio arbusto del 1, y en el 6 el piso
   alto de la derecha acaba dos tiles antes de la pared. La recreativa es así; el 16:9 lo retoca en el
-  modo A ([video_map_fix](DEVELOPMENT.es.md#el-runtime)).
+  modo JUGABLES ([video_map_fix](DEVELOPMENT.es.md#el-runtime)).
 - **Tiles animados:** el juego cambia el código del tile en la RAM de vídeo (casa del nivel 2:
   F0→F6, F8→FE...); el mapa de la ROM tiene el fotograma base.
 

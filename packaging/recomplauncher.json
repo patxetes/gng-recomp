@@ -33,7 +33,8 @@
     "{data}/gng.cfg",
     "{data}/puntuaciones.txt",
     "{data}/estado_*.sav",
-    "{data}/grabaciones"
+    "{data}/grabaciones",
+    "{data}/logros.txt"
   ],
   "folders": {
     "game": [{ "path": "{data}/data" }],
@@ -78,11 +79,11 @@
     },
     {
       "id": "margins", "label": "16:9 Margins", "group": "Video",
-      "help": "Board: enemies appear where they did in the arcade. A: you see them coming, with some glitches.",
+      "help": "Board: enemies appear where they did in the arcade. Playable: you see them coming, with some glitches.",
       "when": { "formato_16_9": "1" },
       "choices": [
         { "label": "Board", "set": { "ampliado_como_la_placa": "1" } },
-        { "label": "A", "set": { "ampliado_como_la_placa": "0" } }
+        { "label": "Playable", "set": { "ampliado_como_la_placa": "0" } }
       ],
       "defaults": { "ampliado_como_la_placa": "0" }
     },

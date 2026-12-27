@@ -193,7 +193,7 @@ static int map_ax;              /* X absoluta del borde izquierdo de la pantalla
 
 static const uint8_t *rom_bank(int b) { return board_rom() + 0x10000 + b * 0x2000 - 0x4000; }
 
-/* Dos retoques al mapa en el modo A (wide_edges = 4), que en la placa están así:
+/* Dos retoques al mapa en JUGABLES (wide_edges = 4), que en la placa están así:
    - nivel 2: al principio, sobre el agua, asoma medio arbusto del final del nivel 1. Se quita;
    - nivel 6: el piso más alto de la derecha acaba dos tiles antes de la pared, y Arthur se cae al
      de abajo. Se alarga hasta ella. */

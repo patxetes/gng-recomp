@@ -144,7 +144,7 @@ flowchart TD
 | Option | Values |
 |---|---|
 | **FORMAT** (F4) | **4:3**, like the arcade monitor, or **16:9**, with 43 extra pixels of scenery on each side |
-| **MARGINS** | 16:9 only. **BOARD**: more scenery is shown, but the game is exactly the arcade one. **A**: enemies can be seen coming in the margins and Arthur gets closer to the edges ([what changes](#margins-a)) |
+| **MARGINS** | 16:9 only. **BOARD**: more scenery is shown, but the game is exactly the arcade one. **PLAYABLE**: enemies can be seen coming in the margins and Arthur gets closer to the edges ([what changes](#margins-playable)) |
 | **ASPECT** (F2) | **4:3 ARCADE**: the picture stretched as on the arcade screen; **SQUARE PIXELS** |
 | **SCANLINES** | NO, SOFT, STRONG |
 | **CRT MONITOR** | NO, SOFT, STRONG: slot mask and glow; the scanlines become the beam of a picture tube, thicker where the picture is brighter |
@@ -164,13 +164,13 @@ stay black.
 Where a stage starts or ends, the scenery goes on with its own stone, grass or water. With square
 pixels the picture is narrower and does not fill a 16:9 screen.
 
-<a id="margins-a"></a>
-### What changes with the A margins
+<a id="margins-playable"></a>
+### What changes with the PLAYABLE margins
 
-With **BOARD** (or in 4:3) the game is exactly the arcade one. **A** changes it a little to make use
+With **BOARD** (or in 4:3) the game is exactly the arcade one. **PLAYABLE** changes it a little to make use
 of the sides:
 
-| What | How it is in A |
+| What | How it is in PLAYABLE |
 |---|---|
 | **Enemies** | They can be seen coming from the edge of the picture, so some start acting a little earlier |
 | **Ground of the margins** | It is kept up to date, and the enemies there walk on it |
@@ -184,7 +184,7 @@ of the sides:
 > still in a margin, or a Big Man of stage 2 floating away from his floor. That is how the original
 > game works, and it has been left alone.
 
-If you go from A to BOARD or 4:3 in the middle of a stage, the scenery already changed stays that way
+If you go from PLAYABLE to BOARD or 4:3 in the middle of a stage, the scenery already changed stays that way
 until you move away and come back.
 
 ### About CRT and curvature

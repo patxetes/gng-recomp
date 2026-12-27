@@ -108,7 +108,7 @@ int gng_hook(int id) {
     case 2:     /* colisión Arthur-proyectiles enemigos */
         return dbg.god;
     case 8:     /* tope izquierdo de la cámara (8430: cmpd <$58, D = X de la cámara) */
-        /* 16:9 A: la cámara puede volver 43 px (el margen) más allá del
+        /* 16:9 JUGABLES: la cámara puede volver 43 px (el margen) más allá del
            tope, para que se pueda llegar a lo que se ve en el margen izquierdo
            (una escalera, por ejemplo). Arthur sigue sin salir de la pantalla
            4:3; el fondo cuadra porque el juego dibuja la columna que entra por
@@ -189,7 +189,7 @@ int gng_hook(int id) {
             uint16_t x = c.x;
             if (x >= 0x0890 && x < 0x0890 + 40 * 48 && (x - 0x0890) % 48 == 0) {
                 int slot = (x - 0x0890) / 48;
-                if (RD8((uint16_t)(x + 5)) == 0x01 && board.ram[0x72] == 1) {   /* pájaros del nivel 2, en A y en B */
+                if (RD8((uint16_t)(x + 5)) == 0x01 && board.ram[0x72] == 1) {   /* pájaros del nivel 2, en JUGABLES y en el B de antes */
                     int waiting = RD8((uint16_t)(x - 13)) == 0x01 && RD8((uint16_t)(x - 12)) == 0x00;
                     int was = mem.bird_waiting[slot];
                     mem.bird_waiting[slot] = (uint8_t)waiting;

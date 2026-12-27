@@ -89,17 +89,20 @@ static int touch(int kind) {
     }
     return n;
 }
-static int kill(int class) {
-    int n = 0;
+/* The enemies of that class, from the first one in the list to the last one (not included) */
+static int kill_some(int class, int first, int last) {
+    int n = 0, k = 0;
     for (int i = 0; i < 40; i++) {
         uint8_t *e = R + RAM_ENEMIES + 48 * i;
         if (!e[0] || e[21] != class) continue;
+        if (k++ < first || k > last) continue;
         e[0] = (uint8_t)(e[0] << 1); e[3] = 2; e[4] = e[5] = 0;     /* as the game does (efe0) */
         n++;
         run(5);
     }
     return n;
 }
+static int kill(int class) { return kill_some(class, 0, 40); }
 static void open_door(int naked, int weapon, int time) {
     R[RAM_NAKED] = (uint8_t)naked; R[RAM_WEAPON] = (uint8_t)weapon;
     R[RAM_TIME] = 0; R[RAM_TIME + 1] = (uint8_t)time;
@@ -183,6 +186,20 @@ static void test(const char *id) {
     printf("  %s: clock after going past zero: %02x%02x\n", id, R[RAM_TIME], R[RAM_TIME + 1]);
     expect("puppets", R[RAM_TIME] == 0xFF);
 
+    /* Big Men: the nine in the same life. Five, a life lost and the other four are not enough */
+    for (int point = 0; point < 2; point++) {
+        start(1);
+        R[RAM_CHECKPT] = (uint8_t)point;
+        kill_some(0x0A, 0, 5);
+        run(200);
+        blow();
+        for (int i = 0; i < 2000 && in_level(); i++) frame(0, 0);
+        if (!wait_level(3000)) { failed++; printf("  FAIL %s: no new life\n", id); }
+        safe = 1; run(30);
+        int left = kill_some(0x0A, 5, 9);
+        if (left != 4) { failed++; printf("  FAIL %s: %d Big Men after a life lost\n", id, 5 + left); }
+        expect("bigmen", 0);
+    }
     /* Big Men: all but one, and then the last one */
     start(1);
     { int left = 0;
@@ -340,6 +357,7 @@ int main(int argc, char **argv) {
     snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : ".");
     snprintf(path, sizeof path, "%s/logros.txt", dir);
     versions_init();
+    if (getenv("GNG_WIDE")) wide_objects = 1;      /* 16:9 with the PLAYABLE margins */
     if (argc > 3 && !strcmp(argv[3], "only-start")) {       /* what is told to the launcher on starting */
         version_select(argv[2]);
         ach_init(dir, 0);

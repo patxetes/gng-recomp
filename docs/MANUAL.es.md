@@ -143,7 +143,7 @@ flowchart TD
 | Opción | Valores |
 |---|---|
 | **FORMATO** (F4) | **4:3**, como el monitor de la recreativa, o **16:9**, con 43 píxeles más de escenario a cada lado |
-| **MÁRGENES** | Solo en 16:9. **PLACA**: se ve más escenario, pero la partida es la exacta de la recreativa. **A**: los enemigos se ven llegar por los márgenes y Arthur se acerca más a los bordes ([qué cambia](#margenes-a)) |
+| **MÁRGENES** | Solo en 16:9. **PLACA**: se ve más escenario, pero la partida es la exacta de la recreativa. **JUGABLES**: los enemigos se ven llegar por los márgenes y Arthur se acerca más a los bordes ([qué cambia](#margenes-jugables)) |
 | **ASPECTO** (F2) | **4:3 ARCADE**: la imagen estirada como en la pantalla de la máquina; **PÍXEL CUADRADO** |
 | **SCANLINES** | NO, SUAVES, MARCADAS |
 | **MONITOR CRT** | NO, SUAVE, FUERTE: máscara de ranura y resplandor; las scanlines pasan a ser el haz de un tubo, más grueso donde la imagen es más brillante |
@@ -163,13 +163,13 @@ forma), los márgenes quedan en negro.
 Donde empieza o se acaba un nivel, el escenario sigue con su misma piedra, hierba o agua. Con
 píxeles cuadrados la imagen es más estrecha y no llena una pantalla 16:9.
 
-<a id="margenes-a"></a>
-### Qué cambia con los márgenes A
+<a id="margenes-jugables"></a>
+### Qué cambia con los márgenes JUGABLES
 
-Con **PLACA** (o en 4:3) la partida es exactamente la de la recreativa. **A** la retoca un poco para
+Con **PLACA** (o en 4:3) la partida es exactamente la de la recreativa. **JUGABLES** la retoca un poco para
 aprovechar los lados:
 
-| Qué | Cómo queda en A |
+| Qué | Cómo queda en JUGABLES |
 |---|---|
 | **Enemigos** | Se ven llegar desde el borde de la imagen, así que algunos empiezan a actuar algo antes |
 | **Suelo de los márgenes** | Está al día, y los enemigos que hay ahí lo pisan |
@@ -183,7 +183,7 @@ aprovechar los lados:
 > enemigo que espera quieto en un margen, o un Big Man del nivel 2 flotando fuera de su piso. Es cosa
 > del juego original, y se ha dejado como estaba.
 
-Si cambias de A a PLACA o a 4:3 en mitad de un nivel, el escenario ya retocado sigue así hasta que
+Si cambias de JUGABLES a PLACA o a 4:3 en mitad de un nivel, el escenario ya retocado sigue así hasta que
 te alejas y vuelves.
 
 ### Sobre el CRT y la curvatura

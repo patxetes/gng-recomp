@@ -1,10 +1,16 @@
 /* ach_launcher.c - Achievements in RecompLauncher (see ach_launcher.h) */
+#include <stdlib.h>
+
 #include "ach_launcher.h"
 #include "port_version.h"
 #include "rl_achievements.h"
 
 static int casual;          /* already told: the launcher keeps it for the whole session */
 
+int ach_link_wanted(void) {
+    const char *s = getenv("RL_SESSION");
+    return s && *s;
+}
 void ach_link_start(void) {
     casual = 0;
     rl_ach_set_info("gng-recomp", PORT_VERSION);

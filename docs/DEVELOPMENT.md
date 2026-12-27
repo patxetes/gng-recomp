@@ -271,12 +271,12 @@ the engine).
 | 1 | `HOOK_GOD_ENEMY` | God mode: skip the Arthur–enemy collision routine |
 | 2 | `HOOK_GOD_SHOT` | God mode: skip the Arthur–enemy shot collision routine |
 | 3 | `HOOK_WIDE_VISIBLE` | 16:9: treat objects up to 43 px beyond each edge as visible (routine 8e41). In stage 2, birds waiting to take off (they wait at a provisional height) keep the board's visibility; past the Big Men's house they already wait in their place and are seen coming in the margin |
-| 8 | `HOOK_CAM_MIN` | 16:9 A: at the camera's left limit (`cmpd <$58`, in the routine that moves it left) the comparison is let through down to 43 px below the limit; in that strip the camera only follows how far Arthur walks, instead of jumping to put him at x = 128. It never goes below the limit there was when the section started (stage start or respawn): before that there are areas the game never expects to show, and the camera can wrap below 0. With the debug FREE CAMERA there is no limit at all (below 0 the camera wraps) |
-| 9 | `HOOK_CAM_MOVE` | 16:9 A: right after the camera moves, sets the position hook 8 worked out, before the game checks whether a new background column comes in |
-| 10 | `HOOK_EDGE` | 16:9 A: the three limits that stop Arthur 10 px from the edge of the 4:3 screen (`cmpd #$000A`, `#$0015` in gngc: walking right, walking left and in the air) move 33 px outwards, so he gets to 20 px from the edge of the picture. The game keeps no background there, so `video_edge_fill` (`src/video.c`) writes those columns into VRAM first; when it cannot, the board's limit stays |
-| 11 | `HOOK_CAM_ARTHUR` | 16:9 A: with Arthur in the left margin, `Arthur's X - camera` is negative and the board (an unsigned comparison) would move the camera right; it is taken as 0 |
+| 8 | `HOOK_CAM_MIN` | 16:9 PLAYABLE: at the camera's left limit (`cmpd <$58`, in the routine that moves it left) the comparison is let through down to 43 px below the limit; in that strip the camera only follows how far Arthur walks, instead of jumping to put him at x = 128. It never goes below the limit there was when the section started (stage start or respawn): before that there are areas the game never expects to show, and the camera can wrap below 0. With the debug FREE CAMERA there is no limit at all (below 0 the camera wraps) |
+| 9 | `HOOK_CAM_MOVE` | 16:9 PLAYABLE: right after the camera moves, sets the position hook 8 worked out, before the game checks whether a new background column comes in |
+| 10 | `HOOK_EDGE` | 16:9 PLAYABLE: the three limits that stop Arthur 10 px from the edge of the 4:3 screen (`cmpd #$000A`, `#$0015` in gngc: walking right, walking left and in the air) move 33 px outwards, so he gets to 20 px from the edge of the picture. The game keeps no background there, so `video_edge_fill` (`src/video.c`) writes those columns into VRAM first; when it cannot, the board's limit stays |
+| 11 | `HOOK_CAM_ARTHUR` | 16:9 PLAYABLE: with Arthur in the left margin, `Arthur's X - camera` is negative and the board (an unsigned comparison) would move the camera right; it is taken as 0 |
 
-What mode A does has changed over time, and each recording has to play back with the rules it was
+What the PLAYABLE margins do have changed over time, and each recording has to play back with the rules it was
 played with. `wide_edges` (`src/debug.c`) says which ones; it is stored in every frame of the
 recording, in bit 7 of byte 5 and in byte 9:
 
@@ -289,7 +289,7 @@ recording, in bit 7 of byte 5 and in byte 9:
 | 4 (now) | Byte 9, bit 2 | The two changes to the map of `video_map_fix`: no half bush of stage 1 at the start of stage 2, and two more tiles of floor in stage 6 (columns 490 and 491, row 159) |
 
 > [!IMPORTANT]
-> A change that alters the game in A needs a new `wide_edges` number. Otherwise, recordings made
+> A change that alters the game in PLAYABLE needs a new `wide_edges` number. Otherwise, recordings made
 > before it drift away. In 4:3 and BOARD nothing may change.
 
 > [!WARNING]
@@ -321,7 +321,7 @@ The game only draws each new background column just before it scrolls in, so the
 the level map in the ROM (256×256 blocks, 32×32 metatiles, 16×16 tiles; format in
 [HARDWARE.md](HARDWARE.md#level-map)).
 
-To **draw** the margins, in A and in BOARD:
+To **draw** the margins, in PLAYABLE and in BOARD:
 
 1. Each frame the decoded map is checked against video RAM, tolerating animated tiles. If they do not
    match, the margins stay black.
@@ -329,19 +329,19 @@ To **draw** the margins, in A and in BOARD:
    pieces: `edge_tile`.
 3. Sprites in the margins come from the 9-bit sprite X.
 
-So that the game is also **played** there, in A only (`ampliado_como_la_placa = 0`):
+So that the game is also **played** there, in PLAYABLE only (`ampliado_como_la_placa = 0`):
 
 1. Hook 3 makes the game keep objects visible a little further out.
 2. `video_wide_fill` writes the columns of both margins into video RAM, so that the enemies there find
    the ground.
 3. `video_edge_fill` does the same with the ones Arthur is about to step on near an edge, and hooks 10
    and 11 let him get there.
-4. `video_map_fix` goes over the two places of the map that are different in A, at the end of each frame.
+4. `video_map_fix` goes over the two places of the map that are different in PLAYABLE, at the end of each frame.
 
 What is seen and what is walked on come from the same function, `edge_tile`, so that they never differ.
 With the picture flipped, or in the prototype, nothing is written and the board's limits apply.
 
-Mode B (`wide_fix`) is no longer in the menu. It wrote the ground, as A does now, and hid the enemies
+Mode B (`wide_fix`) is no longer in the menu. It wrote the ground, as PLAYABLE does now, and hid the enemies
 that wait still; that second part stays only to play its recordings (byte 5, bit 5).
 
 ### Recordings

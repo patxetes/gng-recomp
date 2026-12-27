@@ -70,9 +70,9 @@ static const struct { const char *id, *title; int extra; const char *text[L_COUN
         { "HAZ CAER LOS DOS BONUS OCULTOS", "EN LA MISMA PARTIDA" },
         { "УРОНИ ОБА СКРЫТЫХ БОНУСА", "ЗА ОДНУ ИГРУ" } } },
     [A_BIGMEN] = { "bigmen", "PSYCHO KILLER", 0, {
-        { "KILL THE NINE BIG MAN", "OF LEVEL 2" },
-        { "MATA A LOS NUEVE BIG MAN", "DEL NIVEL 2" },
-        { "УБЕЙ ВСЕХ ДЕВЯТЕРЫХ BIG MAN", "НА УРОВНЕ 2" } } },
+        { "KILL THE NINE BIG MAN", "OF LEVEL 2 IN ONE LIFE" },
+        { "MATA A LOS NUEVE BIG MAN", "DEL NIVEL 2 EN UNA MISMA VIDA" },
+        { "УБЕЙ ВСЕХ ДЕВЯТЕРЫХ BIG MAN", "НА УРОВНЕ 2 ЗА ОДНУ ЖИЗНЬ" } } },
     [A_NAKED] = { "naked", "I'M TOO SEXY", 0, {
         { "FINISH A LEVEL", "IN YOUR UNDERPANTS" },
         { "ACABA UN NIVEL", "EN CALZONCILLOS" },
@@ -361,7 +361,7 @@ typedef struct {
     int weapons;                        /* bits: weapons carried */
     int bonuses;                        /* bits: levels whose hidden bonus has fallen */
     int deaths;                         /* in this level */
-    int bigmen;                         /* bits: killed in this level */
+    int bigmen;                         /* bits: killed in this life, in this level */
     int timing; unsigned frames;        /* level 1, from the beginning */
     uint32_t coins[6];                  /* taken in this loop: bits by place in the list, per level */
     int ended, end_naked, end_weapon;   /* the level is finished, and how */
@@ -590,6 +590,7 @@ void ach_frame(int fast, int transfer) {
     if (now.phase == 3 && prev.phase != 3) {            /* life lost */
         if (blow_seen ? blow_armour : prev.naked && prev.armour_down) unlock(A_ALMOST, flags);
         p->deaths++;
+        p->bigmen = 0;                                  /* they all come back */
         p->timing = blow_seen = 0;
     }
     /* End of the level: the door has opened (step 3). The last one has no door */
@@ -744,6 +745,6 @@ void ach_init(const char *dir, int notify) {
     for (int i = 0; i < A_COUNT; i++) if (got[i].done && official(got[i].version)) ach_link_earlier(list[i].id);
 }
 
-int ach_visible(void) { return ach_on && (!ach_link_active() || !official(version_cur()->id)); }
+int ach_visible(void) { return ach_on && notify_on && (!ach_link_active() || !official(version_cur()->id)); }
 void ach_service(void) { if (ach_on) ach_link_frame(); }
 void ach_end(void) { if (ach_on) ach_link_end(); }

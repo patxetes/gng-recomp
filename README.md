@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![SDL2](https://img.shields.io/badge/SDL-2-1F4F8F)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-555)
-![Version](https://img.shields.io/badge/version-2026.12.21--4-blue)
+![Version](https://img.shields.io/badge/version-2026.12.28--3-blue)
 ![Verified](https://img.shields.io/badge/RAM-identical%20to%20MAME-success)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 
@@ -93,7 +93,7 @@ the [ready-to-use downloads](docs/INSTALL.md#engine-package) are.
 |---|---|---|
 | 🕹️ | **14 versions** | World 1 to 4, US (Taito), Japan A, B, C and G, the prototype and four bootlegs |
 | 🔀 | **Version switch mid-game** | The switch happens when you lose a life or finish the level, and you carry on in the same place with your lives and score |
-| 🖥️ | **16:9 mode** | 43 extra pixels of scenery on each side, read from the level map in the ROM. With **MARGINS** you choose: exactly like the board, or enemies coming in through the margins (A) and Arthur getting almost to the edge of the picture |
+| 🖥️ | **16:9 mode** | 43 extra pixels of scenery on each side, read from the level map in the ROM. With **MARGINS** you choose: exactly like the board, or enemies coming in through the margins (PLAYABLE) and Arthur getting almost to the edge of the picture |
 | 🎧 | **Stereo sound** | The board's 12 voices spread in stereo (the original is mono), with high-quality resampling |
 | 📺 | **CRT effects** | Scanlines, CRT monitor (mask, glow, beam that widens with brightness) and curvature, combinable |
 | 🎮 | **Controls** | Keyboard and up to two gamepads, configurable for both players |
@@ -135,9 +135,9 @@ for each version in the [ROMs guide](roms/README.md).
    Nothing in the gameplay is "improved": if the arcade machine did it, so does the port.
 2. **Extras are optional and stay outside the game.** 16:9, stereo or CRT effects are added
    *around* the original code. With the default settings you get the arcade machine as it was.
-   The only exception is optional too: the A margins of 16:9 change the game a little, so that what
+   The only exception is optional too: the PLAYABLE margins of 16:9 change the game a little, so that what
    is at the sides can be seen coming and walked on. The manual
-   [says what changes](docs/MANUAL.md#margins-a).
+   [says what changes](docs/MANUAL.md#margins-playable).
 3. **Nothing from the game in the repository.** Only the tools and the port's own code are
    published. Everyone builds the game from their own ROMs. The only compiled program that is
    distributed is the engine, because it has nothing of the game inside.

@@ -401,7 +401,7 @@ static int change(int dir) {
     case T_STEREO: cfg.stereo = (cfg.stereo + dir + 3) % 3; return MENU_SOUND;
     case T_HQ: cfg.hq_sound = !cfg.hq_sound; return MENU_SOUND;
     case T_FORMAT: cfg.wide = !cfg.wide; (void)dir; return 0;
-    case T_MARGINS: cfg.wide_original = !cfg.wide_original; return 0;      /* placa / A */
+    case T_MARGINS: cfg.wide_original = !cfg.wide_original; return 0;      /* board / playable */
     case T_ASPECT: cfg.aspect43 = !cfg.aspect43; return 0;
     case T_SCAN: cfg.scanlines = (cfg.scanlines + dir + 3) % 3; return 0;
     case T_CRT: cfg.crt = (cfg.crt + dir + 3) % 3; return 0;

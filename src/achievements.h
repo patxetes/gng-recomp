@@ -9,7 +9,7 @@ extern int ach_on;
    The file is always kept up to date */
 int ach_visible(void);
 
-/* Loads the file from that folder. notify: show our own notice on the screen */
+/* Loads the file from that folder. notify: show our own notices and page */
 void ach_init(const char *dir, int notify);
 /* After each frame of the board, as scores_frame(). It only reads its RAM */
 void ach_frame(int fast, int transfer);

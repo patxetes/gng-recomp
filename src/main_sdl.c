@@ -56,6 +56,7 @@
 #include "input.h"
 #include "scores.h"
 #include "achievements.h"
+#include "ach_launcher.h"
 #include "loading.h"
 #include "crt.h"
 #include "replay.h"
@@ -1076,7 +1077,8 @@ int main(int argc, char **argv) {
     menu_binding_text = input_binding_text;
     menu_debug_action = debug_action;
     scores_init(config_dir());
-    if (achievements) ach_init(config_dir(), 1);
+    /* RecompLauncher shows them itself; ours are only seen with -a */
+    if (achievements || ach_link_wanted()) ach_init(config_dir(), achievements);
     if (argc > 2 && !strcmp(argv[1], "--exportar")) return export_cli(argc, argv);
     if (version_select(cfg.version) < 0) return 1;
     snprintf(cfg.version, sizeof cfg.version, "%s", version_cur()->id);

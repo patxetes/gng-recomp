@@ -253,7 +253,7 @@ flowchart LR
   5, 6656-7423; 6, 7424-7935; 7, 7936-8191. Those that share the same X are in different rows of blocks.
 - **Leftovers in the map:** the first column of level 2 has half a bush of level 1, and in level 6 the
   high floor at the right ends two tiles before the wall. The arcade is like that; 16:9 changes it in
-  mode A ([video_map_fix](DEVELOPMENT.md#the-runtime)).
+  the PLAYABLE margins ([video_map_fix](DEVELOPMENT.md#the-runtime)).
 - **Animated tiles:** the game changes the tile code in video RAM (level 2 house: F0→F6, F8→FE...);
   the ROM map holds the base frame.
 

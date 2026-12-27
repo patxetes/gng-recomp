@@ -41,7 +41,7 @@ cp LICENSE "$dir/licenses/gng-recomp-GPLv3.txt"
 cp "$tinycc/COPYING" "$dir/licenses/TinyCC-LGPL.txt"
 cp "$sdl_license" "$dir/licenses/SDL2-zlib.txt"
 cp packaging/licenses/*.txt "$dir/licenses/"
-if [ "$RECOMP_ACH" = 1 ]; then      # as in the Makefile
+if [ "${RECOMP_ACH:-1}" = 1 ]; then      # as in the Makefile
     ach=third_party/recomp-achievements
     cp $ach/LICENSE "$dir/licenses/Recomp-Achievements.txt"
     cp $ach/rcheevos/LICENSE "$dir/licenses/rcheevos-MIT.txt"
