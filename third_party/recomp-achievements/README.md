@@ -1,7 +1,7 @@
 # Recomp Achievements
 
 The [library](https://github.com/elripalda/RecompAchievements) that tells RecompLauncher about
-achievements, used by `src/ach_launcher.c`. Only built with `make RECOMP_ACH=1`.
+achievements, used by `src/ach_launcher.c`. `make RECOMP_ACH=0` leaves it out.
 
 | | |
 |---|---|

@@ -29,7 +29,7 @@ def limit(key):
         return 19                                    # etiquetas de la página DEPURACIÓN
     if key.startswith(("DIP_", "ITEM_")):
         return 13                                    # etiquetas de los submenús
-    if key.startswith(("H_", "LOADING_", "ABOUT_")) or key.endswith("_DESC"):
+    if key.startswith(("H_", "LOADING_", "ABOUT_", "ACH_")) or key.endswith("_DESC"):
         return 32                                    # línea de ayuda (centrada)
     if key.endswith("_NAME") and key.startswith("VERSION_"):
         return 14

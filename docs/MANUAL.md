@@ -23,6 +23,7 @@ display, GAME OVER...) are those of the original board.
 - [🔊 Sound](#sound)
 - [⏺️ Recordings, videos and screenshots](#recordings)
 - [🏆 High scores](#high-scores)
+- [🏅 Achievements](#achievements)
 - [🐞 Debug mode](#debug-mode)
 - [⏳ Custom loading screen](#custom-loading-screen)
 
@@ -94,6 +95,7 @@ and Tab, Start or the central button to close it.
 | **SYSTEM** | What the port adds: **SOUND**, **VIDEO**, **CONTROLS**, **PROCESSOR**, **LANGUAGE** and **QUICK START** |
 | **STATES AND RECORDINGS** | Save state slot, SAVE and LOAD; RECORD, WATCH, EXPORT and WITH FILTERS for recordings, and how many you have |
 | **HIGH SCORES** | The top 10 of each version |
+| **ACHIEVEMENTS** | The 22 [achievements](#achievements) and the tables of records. It is not there when Recomp Launcher shows them |
 | **ABOUT** | Version of the port and project website (Enter opens it in the browser). It also says which kind you have: **STANDARD**, with the game built in, or **ENGINE**, which builds it from your ROMs |
 | **RESET THE BOARD** | Like switching the machine off and on |
 | **QUIT THE GAME** | |
@@ -340,6 +342,80 @@ game ignores it (with a notice in the terminal). Deleting lines is allowed.
 > Since the code is public, the signature is not unbreakable; it just means opening the file and
 > changing a number is not enough.
 
+<a id="achievements"></a>
+## 🏅 Achievements
+
+There are 22, each named after a song: 19 normal ones and 3 extra (➕), which have their own count. When
+you get one, a notice comes up on the screen, and **Tab > ACHIEVEMENTS** says what each one asks for and
+when you got it. The game itself does not change: the port only looks at the board's memory.
+
+| Achievement | What to do |
+|---|---|
+| *Stayin' Alive* | Finish level 1 with armour and without losing a life |
+| *Iron Man* | Finish any level from the second one on with armour and without losing a life |
+| *Firestarter* | Finish a level carrying the torch |
+| *Master of Puppets* | Make the clock go past zero |
+| *Sharp Dressed Man* | Make a suit of armour fall and pick it up |
+| *Pennies from Heaven* | Make a hidden bonus fall |
+| *Kiss Me* | Get turned into a frog |
+| *Money for Nothing* | Make both hidden bonuses fall in the same game |
+| *Psycho Killer* | Kill the nine Big Man of level 2 in one life |
+| *I'm Too Sexy* | Finish a level in your underpants |
+| *Red Alert* | Kill the Red Arremer of level 1 |
+| *The Final Countdown* | Finish a level with less than 10 seconds left |
+| *Mambo No. 5* | Carry the five weapons in the same game |
+| *Ironic* | Die when the armour has fallen but you have not picked it up |
+| *Big Spender* | Spend 15 credits in the same game |
+| *Don't You (Forget About Me)* | Reach the end without the shield / cross |
+| *Don't Stop Me Now* | Finish the first loop without continuing |
+| *Here I Go Again* | Finish the first loop |
+| *We Are the Champions* | Finish the second loop |
+| *Your Cheatin' Heart* ➕ | Finish both loops using cheats |
+| *Too Little Too Late* ➕ | Make the armour of the forest of level 1 fall |
+| *If I Were a Rich Man* ➕ | Pick up the 48 coins and bags in one loop |
+
+A loop is the whole game, up to the princess; the second one is the same, but harder.
+
+| Mark | Meaning |
+|---|---|
+| Green **+** | Unlocked |
+| Red **+**, USING CHEATS | Unlocked in a game with cheats or with a loaded state. It does not count until you do it again without them |
+| FAST PROCESSOR, VERSION CHANGED | How that game was played. It counts the same |
+
+- Recording a game (F9) changes nothing. Watching a recording, or taking it over with F10, unlocks nothing
+  until you start another game.
+- They are shared by all versions. The prototype has none, because it has no ending, and with the Italian
+  bootleg (`gngblita`) *Master of Puppets* is not possible: its clock is modified.
+- They are kept in `logros.txt`, in the settings folder, signed like the high scores.
+
+<a id="records"></a>
+### Records
+
+The first line of **ACHIEVEMENTS** opens two tables with your ten best (◄ ► changes table):
+
+| Table | What it keeps |
+|---|---|
+| *The Winner Takes It All* | Highest score, one for each credit |
+| *Born to Run* | Fastest level 1 from start to finish, without losing a life |
+
+Only games without cheats and in normal difficulty or higher get in. They are apart from the
+[high scores](#high-scores), which keep every game of each version.
+
+<a id="achievements-launcher"></a>
+### With Recomp Launcher
+
+If you play from [Recomp Launcher](INSTALL.md#recomp-launcher) with your account signed in, the launcher
+takes care of them: it shows its own notices, and your achievements and leaderboards are on the game's page.
+That is why **ACHIEVEMENTS** is not in the game's menu then. `logros.txt` is still kept up to date.
+
+The launcher tells **Ranked** achievements, the ones that count for its leaderboards, from **Casual** ones:
+
+- With cheats or a loaded state, everything is Casual **until you close the game** and open it again, even
+  if you turn the cheats off.
+- What you got before, or outside the launcher, goes in as Casual. Do it again there and it moves up to Ranked.
+- The fast processor and 16:9, with any margins, are Ranked.
+- Only the official versions count. With the bootlegs you still have the notices and the page of the game.
+
 <a id="debug-mode"></a>
 ## 🐞 Debug mode
 
@@ -374,7 +450,8 @@ be put on any free button or trigger, back buttons included, or on none: press E
 button; pressing the same button again leaves the action with none.
 
 > [!NOTE]
-> Scores from games where any of these were used are marked **T**.
+> Scores from games where any of these were used are marked **T**, and [achievements](#achievements) are
+> in red and do not count.
 
 <a id="custom-loading-screen"></a>
 ## ⏳ Custom loading screen

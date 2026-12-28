@@ -50,8 +50,9 @@
 | `src/prepare/` | ROM identification, recompiler and graphics, in C (see [Build pipeline](#build-pipeline)) |
 | `packaging/` | What goes in the engine packages: `pack.sh`, `recomplauncher.json`, texts and licenses |
 | `third_party/lzma/` | 7z decoder from the [LZMA SDK](https://www.7-zip.org/sdk.html), unchanged (public domain) |
+| `third_party/recomp-achievements/` | Library that tells [Recomp Launcher](#achievements) about achievements, unchanged |
 | `lang/` | Translations (`es.txt`, `ru.txt`); English is built in (`src/lang_en.def`) |
-| `tests/` | Recorded input scripts (a test game, sound commands) and the engine test without ROMs |
+| `tests/` | Recorded input scripts (a test game, sound commands) the engine test without ROMs, and the achievements tests |
 | `docs/` | Documentation |
 | `build/` | Generated code, data and executables (ignored by git) |
 | `out/` | Traces, captures, comparisons (ignored by git) |
@@ -312,6 +313,7 @@ recording, in bit 7 of byte 5 and in byte 9:
 | `src/replay.c` | Game recordings (`.gnginp`): board snapshot, run-length coded inputs, info block, keyframes for seeking and rewinding |
 | `src/export.c` | Export of a recording to video through ffmpeg (or PNG + WAV) |
 | `src/png_write.c` | PNG writer for screenshots and exports (own deflate, no dependencies) |
+| `src/achievements.c`, `src/ach_launcher.c` | [Achievements](#achievements) and records, and their link with Recomp Launcher |
 | `src/gamevars.h` | Names for the game's RAM variables |
 | `src/platform.c` | The few things that differ between Linux and Windows: folders, file listing, threads (no SDL, so the headless build uses it too) |
 
@@ -343,6 +345,27 @@ With the picture flipped, or in the prototype, nothing is written and the board'
 
 Mode B (`wide_fix`) is no longer in the menu. It wrote the ground, as PLAYABLE does now, and hid the enemies
 that wait still; that second part stays only to play its recordings (byte 5, bit 5).
+
+<a id="achievements"></a>
+### Achievements
+
+`src/achievements.c` compares the board's RAM with that of the previous frame, after each one
+(`ach_frame`). It writes nothing in it, so the game is the same. The addresses are the same in every
+version but the prototype, which has none.
+
+| Piece | Where |
+|---|---|
+| List, detection, file, notice and menu page | `src/achievements.c` |
+| Descriptions and other texts | `ACH_*` in `src/lang_en.def` and `lang/`. The titles are songs, the same in every language |
+| Signature of each line, shared with the high scores | `src/sign.h` |
+| Link with Recomp Launcher | `src/ach_launcher.c`, with the [Recomp Achievements](../third_party/recomp-achievements/README.md) library. `make RECOMP_ACH=0` leaves it out |
+| List for the launcher's website | `tests/achievements_list.json`. The event names are the ones in `logros.txt`: never change them |
+
+- **Test:** `make check-achievements` puts the board in each situation by writing its RAM, in each version
+  you have, and then plays the part of the launcher (`tests/achievements_link.py`, only on Linux and macOS).
+  `GNG_WIDE=1` does the same with the PLAYABLE margins.
+- **In the launcher**, a cheat or a loaded state makes the rest of the session Casual, and bootlegs send
+  nothing. While the launcher shows the achievements, our notice and page stay hidden.
 
 ### Recordings
 
@@ -602,7 +625,7 @@ that a fresh clone builds on your computer.
 | 12 | 16:9 mode |
 | 13-16 | Controls, high scores, installer, CRT effects |
 | 17-25 | Other distributions, Windows, macOS, Cyrillic and Russian, full gamepad support, VSync |
-| Later | Save state slots, game recording and player, video export, long test against MAME, 16:9 playable up to the edges |
+| Later | Save state slots, game recording and player, video export, long test against MAME, 16:9 playable up to the edges, achievements and records |
 | Engine | Tools in C, engine without the game with TinyCC inside, `roms` folder and `gng --prepare`, ROMs in 7z, Recomp Launcher, English as the base language |
 
 ---

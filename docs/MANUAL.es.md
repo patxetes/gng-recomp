@@ -23,6 +23,7 @@ GAME OVER...) son los de la placa original.
 - [🔊 Sonido](#sonido)
 - [⏺️ Grabaciones, vídeos y capturas](#grabaciones)
 - [🏆 Puntuaciones](#puntuaciones)
+- [🏅 Logros](#logros)
 - [🐞 Modo depuración](#modo-depuracion)
 - [⏳ Pantalla de carga personalizada](#pantalla-de-carga-personalizada)
 
@@ -93,6 +94,7 @@ Tab, Start o el botón central para cerrar.
 | **SISTEMA** | Lo que añade el port: **SONIDO**, **VÍDEO**, **CONTROLES**, **PROCESADOR**, **IDIOMA** e **INICIO RÁPIDO** |
 | **ESTADOS Y GRABACIONES** | Ranura de los estados guardados, GUARDAR y CARGAR; GRABAR, VER, EXPORTAR y CON FILTROS para las grabaciones, y cuántas hay |
 | **PUNTUACIONES** | Las 10 mejores de cada versión |
+| **LOGROS** | Los 22 [logros](#logros) y las tablas de récords. No sale si los enseña Recomp Launcher |
 | **ACERCA DE** | Versión del port y web del proyecto (Intro la abre en el navegador). También dice qué tipo tienes: **NORMAL**, con el juego dentro, o **MOTOR**, que lo construye con tus ROMs |
 | **REINICIAR LA PLACA** | Como apagar y encender la máquina |
 | **SALIR DEL JUEGO** | |
@@ -340,6 +342,80 @@ el juego la ignora (avisa en la terminal). Borrar líneas sí se puede.
 > Como el código es público, la firma no es infalible; solo evita que baste con abrir el fichero y
 > cambiar un número.
 
+<a id="logros"></a>
+## 🏅 Logros
+
+Hay 22, cada uno con el nombre de una canción: 19 normales y 3 extra (➕), que se cuentan aparte. Al
+conseguir uno sale un aviso en pantalla, y **Tab > LOGROS** dice qué pide cada uno y cuándo lo
+conseguiste. El juego no cambia: el port solo mira la memoria de la placa.
+
+| Logro | Qué hay que hacer |
+|---|---|
+| *Stayin' Alive* | Acaba el nivel 1 con armadura y sin perder ninguna vida |
+| *Iron Man* | Acaba cualquier nivel, a partir del segundo, con armadura y sin perder ninguna vida |
+| *Firestarter* | Acaba un nivel llevando la antorcha |
+| *Master of Puppets* | Haz que el reloj pase de cero |
+| *Sharp Dressed Man* | Haz caer una armadura y cógela |
+| *Pennies from Heaven* | Haz caer un bonus oculto |
+| *Kiss Me* | Que te conviertan en rana |
+| *Money for Nothing* | Haz caer los dos bonus ocultos en la misma partida |
+| *Psycho Killer* | Mata a los nueve Big Man del nivel 2 en una misma vida |
+| *I'm Too Sexy* | Acaba un nivel en calzoncillos |
+| *Red Alert* | Mata al Red Arremer del nivel 1 |
+| *The Final Countdown* | Acaba un nivel cuando queden menos de 10 segundos |
+| *Mambo No. 5* | Lleva las cinco armas en la misma partida |
+| *Ironic* | Muere con la armadura ya caída y sin haberla cogido |
+| *Big Spender* | Gasta 15 créditos en la misma partida |
+| *Don't You (Forget About Me)* | Llega al final sin el escudo / crucifijo |
+| *Don't Stop Me Now* | Termina la primera vuelta sin continuar |
+| *Here I Go Again* | Termina la primera vuelta |
+| *We Are the Champions* | Termina la segunda vuelta |
+| *Your Cheatin' Heart* ➕ | Termina las dos vueltas usando trucos |
+| *Too Little Too Late* ➕ | Haz caer la armadura del bosque del nivel 1 |
+| *If I Were a Rich Man* ➕ | Coge las 48 monedas y bolsas en una vuelta |
+
+Una vuelta es el juego entero, hasta la princesa; la segunda es igual, pero más difícil.
+
+| Marca | Significa |
+|---|---|
+| **+** verde | Conseguido |
+| **+** rojo, USANDO TRUCOS | Conseguido en una partida con trucos o con un estado cargado. No cuenta hasta que lo repitas sin ellos |
+| PROCESADOR RÁPIDO, CAMBIO DE VERSIÓN | Cómo se jugó esa partida. Cuenta igual |
+
+- Grabar la partida (F9) no cambia nada. Ver una grabación, o tomar el control con F10, no da logros
+  hasta que empieces otra partida.
+- Son comunes a todas las versiones. El prototipo no tiene, porque le falta el final, y con la pirata
+  italiana (`gngblita`) no se puede sacar *Master of Puppets*: tiene el reloj modificado.
+- Se guardan en `logros.txt`, en la carpeta de la configuración, firmados como las puntuaciones.
+
+<a id="records"></a>
+### Récords
+
+La primera línea de **LOGROS** abre dos tablas con tus diez mejores marcas (◄ ► cambia de tabla):
+
+| Tabla | Qué guarda |
+|---|---|
+| *The Winner Takes It All* | La puntuación más alta, una por cada crédito |
+| *Born to Run* | El nivel 1 más rápido de principio a fin, sin perder ninguna vida |
+
+Solo entran partidas sin trucos y en dificultad normal o superior. Van aparte de las
+[puntuaciones](#puntuaciones), que guardan todas las partidas de cada versión.
+
+<a id="logros-launcher"></a>
+### Con Recomp Launcher
+
+Si juegas desde [Recomp Launcher](INSTALL.es.md#recomp-launcher) con tu cuenta iniciada, se encarga él:
+enseña sus propios avisos, y tus logros y clasificaciones están en la página del juego. Por eso **LOGROS**
+no sale entonces en el menú del juego. `logros.txt` se sigue guardando igual.
+
+El launcher separa los logros **Ranked**, que cuentan para sus clasificaciones, de los **Casual**:
+
+- Con trucos o un estado cargado, todo es Casual **hasta que cierres el juego** y lo abras otra vez,
+  aunque quites los trucos.
+- Lo que conseguiste antes, o fuera del launcher, entra como Casual. Si lo repites allí, sube a Ranked.
+- El procesador rápido y el 16:9, con cualquier margen, son Ranked.
+- Solo cuentan las versiones oficiales. Con las piratas sigues teniendo los avisos y la página del juego.
+
 <a id="modo-depuracion"></a>
 ## 🐞 Modo depuración
 
@@ -375,7 +451,8 @@ cargar) puede ir en cualquier botón o gatillo libre, también los traseros, o e
 después el botón; el mismo otra vez la deja sin ninguno.
 
 > [!NOTE]
-> Las puntuaciones de las partidas en las que se usa algo de esto se marcan con **T**.
+> Las puntuaciones de las partidas en las que se usa algo de esto se marcan con **T**, y los
+> [logros](#logros) salen en rojo y no cuentan.
 
 <a id="pantalla-de-carga-personalizada"></a>
 ## ⏳ Pantalla de carga personalizada

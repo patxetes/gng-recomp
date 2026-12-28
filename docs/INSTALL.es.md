@@ -174,7 +174,7 @@ que en Linux (gcc, make, Python). Por eso los pasos son casi los mismos.
 
    Vuelve a ejecutarlo después de recompilar para actualizar la copia instalada.
 
-En Windows, la configuración, las puntuaciones, los estados guardados, las grabaciones y la
+En Windows, la configuración, las puntuaciones, los logros, los estados guardados, las grabaciones y la
 pantalla de carga personalizada se guardan en `%APPDATA%\gng-recomp`.
 
 <a id="macos"></a>
@@ -268,6 +268,8 @@ launcher está en modo Big Picture, el juego arranca a pantalla completa.
 
 - **Sets parciales:** si ya diste el padre (`gngb` o `gng`), basta con añadir el parcial. Si faltan chips,
   sale un aviso al empezar el juego.
+- **Logros:** con tu cuenta del launcher iniciada, los enseña él
+  ([cómo funcionan](MANUAL.es.md#logros-launcher)).
 - **Portada:** haz clic derecho en el juego, en la Biblioteca, y elige **Editar nombre e imágenes…**
 - **Idioma:** los nombres de los ajustes salen en inglés en el launcher, que no admite traducciones de
   esos textos. El menú del propio juego sí está en tu idioma.
@@ -283,6 +285,7 @@ En Linux y macOS, todo lo tuyo va en `~/.config/gng-recomp`; en Windows, en `%AP
 |---|---|
 | ⚙️ Configuración | `gng.cfg` |
 | 🏆 Histórico de puntuaciones | `puntuaciones.txt` |
+| 🏅 Logros y récords | `logros.txt` |
 | 💾 Estados guardados (modo depuración) | `estado_<versión>.sav` (ranura 0) y `estado_<versión>_<ranura>.sav` |
 | ⏺️ Grabaciones | `grabaciones/` |
 | 📸 Capturas de pantalla | `capturas/` |
@@ -300,7 +303,7 @@ cuando haga falta.
 
 Si quieres tenerlo todo en una sola carpeta (por ejemplo, para llevarlo en un USB), crea un fichero
 vacío llamado **`portable.txt`** junto al ejecutable (`gng` o `gng.exe`). Con él, la configuración,
-las puntuaciones, los estados, las grabaciones, las capturas y los vídeos se guardan en esa misma
+las puntuaciones, los logros, los estados, las grabaciones, las capturas y los vídeos se guardan en esa misma
 carpeta en vez de en las de arriba. Al arrancar, la terminal dice qué fichero de configuración usa.
 
 > [!TIP]

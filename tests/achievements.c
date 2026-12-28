@@ -118,7 +118,7 @@ static void blow(void) {                /* f145 */
 static void test(const char *id) {
     if (version_select(id) < 0) { failed++; return; }
     remove(path);
-    ach_init(dir, 0);
+    ach_init(dir);
     int before = failed;
 
     /* time out: dying is not going past zero */
@@ -261,7 +261,7 @@ static void test(const char *id) {
     /* scores: with the initials written in the game. In easy or with cheats, no */
     for (int k = 0; k < 3; k++) {
         remove(path);
-        ach_init(dir, 0);
+        ach_init(dir);
         start(0);
         if (k == 1) { board.dsw2 = 0xDB; run(5); board.dsw2 = 0xFB; }
         if (k == 2) { dbg.freeze_time = 1; run(2); dbg.freeze_time = 0; }
@@ -294,12 +294,12 @@ static void test(const char *id) {
 
     /* with cheats it is marked, also after turning them off; without them, the mark goes */
     remove(path);
-    ach_init(dir, 0);
+    ach_init(dir);
     start(0);
     dbg.god = 1; run(2); dbg.god = 0;
     kill(0x05); open_door(0, 1, 60);
     expect("arremer", 3); expect("superboy", 3); expect("level1", 0);
-    ach_init(dir, 0);                           /* read again */
+    ach_init(dir);                           /* read again */
 
     /* recording a game counts; watching it, or taking it over, does not */
     char rec[320];
@@ -311,7 +311,7 @@ static void test(const char *id) {
     rec_stop();
     expect("arremer", 1);
     remove(path);
-    ach_init(dir, 0);
+    ach_init(dir);
     if (play_start(rec)) { failed++; printf("  FAIL: cannot play\n"); }
     for (int i = 0; i < 50; i++) { rec_frame(); frame(0, 0); }
     kill(0x05);
@@ -330,7 +330,7 @@ static void test(const char *id) {
     kill(0x05);
     expect("arremer", 1);
     remove(path);
-    ach_init(dir, 0);
+    ach_init(dir);
 
     /* the fast processor counts, with its mark; and it is read again */
     start(0);
@@ -339,7 +339,7 @@ static void test(const char *id) {
     kill(0x05); open_door(0, 1, 60);
     fast = 0;
     cpu_cycles_frame = CYCLES_PER_FRAME;
-    ach_init(dir, 0);
+    ach_init(dir);
     start(0);
     kill(0x05);
     expect("arremer", 2); expect("superboy", 2); expect("level1", 2);
@@ -360,7 +360,7 @@ int main(int argc, char **argv) {
     if (getenv("GNG_WIDE")) wide_objects = 1;      /* 16:9 with the PLAYABLE margins */
     if (argc > 3 && !strcmp(argv[3], "only-start")) {       /* what is told to the launcher on starting */
         version_select(argv[2]);
-        ach_init(dir, 0);
+        ach_init(dir);
         run(10);
         ach_end();
         return 0;

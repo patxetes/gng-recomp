@@ -35,8 +35,10 @@ with open(os.path.join(HERE, "achievements_list.json"), encoding="utf-8") as f:
     lst = json.load(f)
 with open(os.path.join(HERE, "..", "src", "achievements.c"), encoding="utf-8") as f:
     src = f.read()
-code = {m[1]: (m[2], m[3] == "1", m[4] + " " + m[5]) for m in re.finditer(
-    r'\[A_\w+\] = \{ "(\w+)", "([^"]+)", (\d), \{\s*\{ "([^"]*)", "([^"]*)" \}', src)}
+with open(os.path.join(HERE, "..", "src", "lang_en.def"), encoding="utf-8") as f:
+    texts = dict(re.findall(r'^X\((\w+),\s*"([^"]*)"\)', f.read(), re.M))
+code = {m[1]: (m[2], m[3] == "1", texts[m[4]] + " " + texts.get(m[5], "")) for m in re.finditer(
+    r'\[A_\w+\] = \{ "(\w+)", "([^"]+)", (\d), \{ TXT_(\w+), TXT_(\w+) \} \}', src)}
 events = {a["event"]: a for a in lst["achievements"]}
 check(set(code) == set(events), "the list and the code do not have the same ones: %s" % (set(code) ^ set(events)))
 for e, (title, extra, text) in code.items():

@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![SDL2](https://img.shields.io/badge/SDL-2-1F4F8F)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-555)
-![Version](https://img.shields.io/badge/version-2026.12.28--3-blue)
+![Version](https://img.shields.io/badge/version-2026.12.28--4-blue)
 ![Verified](https://img.shields.io/badge/RAM-identical%20to%20MAME-success)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 
@@ -98,6 +98,7 @@ the [ready-to-use downloads](docs/INSTALL.md#engine-package) are.
 | 📺 | **CRT effects** | Scanlines, CRT monitor (mask, glow, beam that widens with brightness) and curvature, combinable |
 | 🎮 | **Controls** | Keyboard and up to two gamepads, configurable for both players |
 | 🏆 | **High-score history** | The top 10 of each version, saved automatically and marked if cheats were used |
+| 🏅 | **Achievements** | [22, each named after a song](docs/MANUAL.md#achievements), and two tables of records: score and fastest level 1. They work in Recomp Launcher too, with its leaderboards |
 | 🐞 | **Debug mode** | Infinite lives, frozen time, god mode, level select, weapon change, save states (10 slots per version) and a free camera, just for fun |
 | ⏺️ | **Game recording** | A game in a few KB, to watch again exactly as played: rewind, fast forward, frame stepping, jump to a time and take control |
 | 🎬 | **Export to video** | Any recording to a 1080p MP4 with sound, with or without filters (needs ffmpeg) |
@@ -149,7 +150,7 @@ for each version in the [ROMs guide](roms/README.md).
 | Document | Contents |
 |---|---|
 | 🚀 [Installation guide](docs/INSTALL.md) | Dependencies, ROMs, building, installing and common problems |
-| 🎮 [User manual](docs/MANUAL.md) | Controls, menu, video, recordings, high scores and debug mode |
+| 🎮 [User manual](docs/MANUAL.md) | Controls, menu, video, recordings, high scores, achievements and debug mode |
 | 💾 [ROMs guide](roms/README.md) | The 14 versions: what changes in each and some curiosities |
 | 🛠️ [Development](docs/DEVELOPMENT.md) | How it is made: recompiler, verification against MAME, tools, code |
 | 🔌 [Hardware notes](docs/HARDWARE.md) | The board, memory maps, RAM variables, DIP switches and level maps |
@@ -164,6 +165,8 @@ later** (see [`LICENSE`](LICENSE)).
 |---|---|
 | [TinyCC](https://github.com/TinyCC/tinycc) (downloaded when building) | LGPL 2.1 |
 | [LZMA SDK](https://www.7-zip.org/sdk.html), by Igor Pavlov ([`third_party/lzma`](third_party/lzma/README.md)) | Public domain |
+| [Recomp Achievements](https://github.com/elripalda/RecompAchievements), by Ripalda ([`third_party/recomp-achievements`](third_party/recomp-achievements/README.md)) | Its own, which allows using it in GPL games |
+| [rcheevos](https://github.com/RetroAchievements/rcheevos) and [cJSON](https://github.com/DaveGamble/cJSON), inside it | MIT |
 
 > [!CAUTION]
 > *Ghosts'n Goblins* and *Makaimura* are trademarks of **Capcom**. The game's program, graphics,

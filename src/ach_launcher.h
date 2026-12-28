@@ -13,7 +13,6 @@
 enum { BOARD_SCORE = 1, BOARD_TIME = 2 };   /* numbers in the list of the website */
 
 #ifdef GNG_RECOMP_ACH
-int ach_link_wanted(void);              /* 1: the launcher has opened a session for us */
 void ach_link_start(void);
 void ach_link_event(const char *id);
 void ach_link_earlier(const char *id);
@@ -24,7 +23,6 @@ void ach_link_frame(void);
 void ach_link_end(void);
 int ach_link_active(void);              /* 1: the launcher is showing the achievements itself */
 #else
-static inline int ach_link_wanted(void) { return 0; }
 static inline void ach_link_start(void) {}
 static inline void ach_link_event(const char *id) { (void)id; }
 static inline void ach_link_earlier(const char *id) { (void)id; }

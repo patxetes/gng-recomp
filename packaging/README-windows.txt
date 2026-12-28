@@ -20,5 +20,7 @@ because it is not signed: More info > Run anyway.
 Source code: https://github.com/patxetes/gng-recomp, GPL v3
 Includes SDL (zlib licence, https://github.com/libsdl-org/SDL), TinyCC (LGPL 2.1,
 https://github.com/TinyCC/tinycc, revision
-@TCC_REV@) and the 7z decoder of the
-LZMA SDK (public domain, https://www.7-zip.org/sdk.html). See "licenses".
+@TCC_REV@), the 7z decoder of the
+LZMA SDK (public domain, https://www.7-zip.org/sdk.html) and the Recomp
+Achievements library (https://github.com/elripalda/RecompAchievements), with
+rcheevos and cJSON (MIT). See "licenses".

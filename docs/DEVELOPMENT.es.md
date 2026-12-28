@@ -50,8 +50,9 @@
 | `src/prepare/` | Identificación de ROMs, recompilador y gráficos, en C (ver [Proceso de compilación](#proceso-de-compilacion)) |
 | `packaging/` | Lo que va en los paquetes del motor: `pack.sh`, `recomplauncher.json`, textos y licencias |
 | `third_party/lzma/` | Descompresor de 7z del [LZMA SDK](https://www.7-zip.org/sdk.html), sin cambios (dominio público) |
+| `third_party/recomp-achievements/` | Biblioteca que le cuenta los [logros](#logros) a Recomp Launcher, sin cambios |
 | `lang/` | Traducciones (`es.txt`, `ru.txt`); el inglés va dentro (`src/lang_en.def`) |
-| `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) y la prueba del motor sin ROMs |
+| `tests/` | Guiones de pulsaciones grabados (una partida, comandos de sonido) la prueba del motor sin ROMs y las pruebas de los logros |
 | `docs/` | Documentación |
 | `build/` | Código, datos y ejecutables generados (ignorado por git) |
 | `out/` | Trazas, capturas, comparaciones (ignorado por git) |
@@ -314,6 +315,7 @@ bit 7 del byte 5 y en el byte 9:
 | `src/replay.c` | Grabaciones (`.gnginp`): foto de la placa, entradas comprimidas por repeticiones, ficha y fotos para saltar y rebobinar |
 | `src/export.c` | Exportación de una grabación a vídeo con ffmpeg (o a PNG + WAV) |
 | `src/png_write.c` | Escritura de PNG para capturas y exportaciones (deflate propio, sin dependencias) |
+| `src/achievements.c`, `src/ach_launcher.c` | [Logros](#logros) y récords, y su conexión con Recomp Launcher |
 | `src/gamevars.h` | Nombres de las variables de RAM del juego |
 | `src/platform.c` | Lo poco que cambia entre Linux y Windows: carpetas, listado de ficheros, hilos (sin SDL, así que también lo usa la versión sin ventana) |
 
@@ -345,6 +347,27 @@ imagen girada o en el prototipo no se escribe nada y valen los topes de la placa
 
 El modo B (`wide_fix`) ya no está en el menú. Escribía el suelo, como hace ahora JUGABLES, y escondía a los
 enemigos que esperan quietos; esto último sigue solo para reproducir sus grabaciones (byte 5, bit 5).
+
+<a id="logros"></a>
+### Logros
+
+`src/achievements.c` compara la RAM de la placa con la del frame anterior, al acabar cada uno
+(`ach_frame`). No escribe nada en ella, así que la partida es la misma. Las direcciones son iguales en
+todas las versiones menos en el prototipo, que no tiene logros.
+
+| Pieza | Dónde |
+|---|---|
+| Lista, detección, fichero, aviso y página del menú | `src/achievements.c` |
+| Descripciones y demás textos | `ACH_*` en `src/lang_en.def` y `lang/`. Los títulos son canciones, iguales en todos los idiomas |
+| Firma de cada línea, compartida con las puntuaciones | `src/sign.h` |
+| Conexión con Recomp Launcher | `src/ach_launcher.c`, con la biblioteca [Recomp Achievements](../third_party/recomp-achievements/README.md). `make RECOMP_ACH=0` la deja fuera |
+| Lista para la web del launcher | `tests/achievements_list.json`. Los nombres de los eventos son los de `logros.txt`: no cambiarlos nunca |
+
+- **Prueba:** `make check-achievements` pone la placa en cada situación escribiendo en su RAM, en cada
+  versión que tengas, y después hace de launcher (`tests/achievements_link.py`, solo en Linux y macOS).
+  `GNG_WIDE=1` hace lo mismo con los márgenes JUGABLES.
+- **En el launcher**, un truco o un estado cargado deja en Casual el resto de la sesión, y las piratas no
+  envían nada. Mientras el launcher enseña los logros, nuestro aviso y nuestra página no salen.
 
 ### Grabaciones
 
@@ -607,7 +630,7 @@ para comprobar que un clon recién descargado compila en tu equipo.
 | 12 | Modo 16:9 |
 | 13-16 | Controles, puntuaciones, instalador, efectos CRT |
 | 17-25 | Otras distribuciones, Windows, macOS, cirílico y ruso, mando completo, VSync |
-| Después | Estados en ranuras, grabación y reproductor de partidas, exportación a vídeo, prueba larga contra MAME, 16:9 jugable hasta los bordes |
+| Después | Estados en ranuras, grabación y reproductor de partidas, exportación a vídeo, prueba larga contra MAME, 16:9 jugable hasta los bordes, logros y récords |
 | Motor | Herramientas en C, motor sin el juego con TinyCC dentro, carpeta `roms` y `gng --prepare`, ROMs en 7z, Recomp Launcher, inglés como idioma base |
 
 ---

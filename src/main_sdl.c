@@ -56,7 +56,6 @@
 #include "input.h"
 #include "scores.h"
 #include "achievements.h"
-#include "ach_launcher.h"
 #include "loading.h"
 #include "crt.h"
 #include "replay.h"
@@ -1014,11 +1013,10 @@ static void present_crt(SDL_Renderer *r, SDL_Rect dst, const uint32_t *src, int 
 #define EXIT_NO_GAME 3      /* explained to the player in recomplauncher.json */
 
 int main(int argc, char **argv) {
-    /* Not announced yet: it goes in no help, manual or release notes */
-    int achievements = 0;
+    /* It turned the achievements on before 2026.12.28-4. They always are now, but it may
+       still be in someone's launch options */
     for (int i = 1; i < argc; )
         if (!strcmp(argv[i], "-a") || !strcmp(argv[i], "--achievements")) {
-            achievements = 1;
             for (int k = i; k < argc; k++) argv[k] = argv[k + 1];
             argc--;
         } else i++;
@@ -1077,8 +1075,7 @@ int main(int argc, char **argv) {
     menu_binding_text = input_binding_text;
     menu_debug_action = debug_action;
     scores_init(config_dir());
-    /* RecompLauncher shows them itself; ours are only seen with -a */
-    if (achievements || ach_link_wanted()) ach_init(config_dir(), achievements);
+    ach_init(config_dir());
     if (argc > 2 && !strcmp(argv[1], "--exportar")) return export_cli(argc, argv);
     if (version_select(cfg.version) < 0) return 1;
     snprintf(cfg.version, sizeof cfg.version, "%s", version_cur()->id);

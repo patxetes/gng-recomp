@@ -32,132 +32,38 @@ enum { A_SUPERBOY, A_SUPERMAN, A_FIRE, A_CLOCK, A_REARMOR, A_BONUS, A_FROG, A_BO
        A_ARREMER, A_PHOTO, A_ARSENAL, A_ALMOST, A_SPENDER, A_NOSHIELD, A_ONECREDIT, A_LOOP1, A_LOOP2,
        A_CHEATER, A_TOOLATE, A_RICH, A_COUNT };
 
-enum { L_EN, L_ES, L_RU, L_COUNT };
-
-/* id: name in the file, never change it. Descriptions: two lines of 32 letters at most.
-   The texts are here, and not with the others in lang/, while this is not announced */
-static const struct { const char *id, *title; int extra; const char *text[L_COUNT][2]; } list[A_COUNT] = {
-    [A_SUPERBOY] = { "superboy", "STAYIN' ALIVE", 0, {
-        { "FINISH LEVEL 1 WITH ARMOUR", "AND WITHOUT LOSING A LIFE" },
-        { "ACABA EL NIVEL 1 CON ARMADURA", "Y SIN PERDER NINGUNA VIDA" },
-        { "ПРОЙДИ УРОВЕНЬ 1 В ДОСПЕХАХ,", "НЕ ПОТЕРЯВ НИ ОДНОЙ ЖИЗНИ" } } },
-    [A_SUPERMAN] = { "superman", "IRON MAN", 0, {
-        { "THE SAME IN ANY LEVEL", "FROM THE SECOND ONE ON" },
-        { "LO MISMO EN CUALQUIER NIVEL", "A PARTIR DEL SEGUNDO" },
-        { "ТО ЖЕ САМОЕ НА ЛЮБОМ УРОВНЕ,", "НАЧИНАЯ СО ВТОРОГО" } } },
-    [A_FIRE] = { "firemaster", "FIRESTARTER", 0, {
-        { "FINISH A LEVEL", "CARRYING THE TORCH" },
-        { "ACABA UN NIVEL", "LLEVANDO EL FUEGO" },
-        { "ЗАКОНЧИ УРОВЕНЬ", "С ФАКЕЛОМ В РУКАХ" } } },
-    [A_CLOCK] = { "puppets", "MASTER OF PUPPETS", 0, {
-        { "MAKE THE CLOCK", "GO PAST ZERO" },
-        { "HAZ QUE EL RELOJ", "PASE DE CERO" },
-        { "ЗАСТАВЬ ЧАСЫ", "ПЕРЕЙТИ ЧЕРЕЗ НОЛЬ" } } },
-    [A_REARMOR] = { "rearmored", "SHARP DRESSED MAN", 0, {
-        { "MAKE A SUIT OF ARMOUR FALL", "AND PICK IT UP" },
-        { "HAZ CAER UNA ARMADURA", "Y CÓGELA" },
-        { "СДЕЛАЙ ТАК, ЧТОБЫ УПАЛИ", "ДОСПЕХИ, И ПОДБЕРИ ИХ" } } },
-    [A_BONUS] = { "bonus", "PENNIES FROM HEAVEN", 0, {
-        { "MAKE A HIDDEN BONUS FALL", "" },
-        { "HAZ CAER UN BONUS OCULTO", "" },
-        { "СДЕЛАЙ ТАК, ЧТОБЫ УПАЛ", "СКРЫТЫЙ БОНУС" } } },
-    [A_FROG] = { "frog", "KISS ME", 0, {
-        { "GET TURNED INTO A FROG", "" },
-        { "QUE TE CONVIERTAN EN RANA", "" },
-        { "ПРЕВРАТИСЬ В ЛЯГУШКУ", "" } } },
-    [A_BOTHBONUS] = { "bothbonus", "MONEY FOR NOTHING", 0, {
-        { "MAKE BOTH HIDDEN BONUSES FALL", "IN THE SAME GAME" },
-        { "HAZ CAER LOS DOS BONUS OCULTOS", "EN LA MISMA PARTIDA" },
-        { "УРОНИ ОБА СКРЫТЫХ БОНУСА", "ЗА ОДНУ ИГРУ" } } },
-    [A_BIGMEN] = { "bigmen", "PSYCHO KILLER", 0, {
-        { "KILL THE NINE BIG MAN", "OF LEVEL 2 IN ONE LIFE" },
-        { "MATA A LOS NUEVE BIG MAN", "DEL NIVEL 2 EN UNA MISMA VIDA" },
-        { "УБЕЙ ВСЕХ ДЕВЯТЕРЫХ BIG MAN", "НА УРОВНЕ 2 ЗА ОДНУ ЖИЗНЬ" } } },
-    [A_NAKED] = { "naked", "I'M TOO SEXY", 0, {
-        { "FINISH A LEVEL", "IN YOUR UNDERPANTS" },
-        { "ACABA UN NIVEL", "EN CALZONCILLOS" },
-        { "ЗАКОНЧИ УРОВЕНЬ", "В ОДНИХ ТРУСАХ" } } },
-    [A_ARREMER] = { "arremer", "RED ALERT", 0, {
-        { "KILL THE RED ARREMER", "OF LEVEL 1" },
-        { "MATA AL RED ARREMER", "DEL NIVEL 1" },
-        { "УБЕЙ RED ARREMER", "НА УРОВНЕ 1" } } },
-    [A_PHOTO] = { "photofinish", "THE FINAL COUNTDOWN", 0, {
-        { "FINISH A LEVEL WITH LESS", "THAN 10 SECONDS LEFT" },
-        { "ACABA UN NIVEL CUANDO QUEDEN", "MENOS DE 10 SEGUNDOS" },
-        { "ЗАКОНЧИ УРОВЕНЬ, КОГДА ОСТАЛОСЬ", "МЕНЬШЕ 10 СЕКУНД" } } },
-    [A_ARSENAL] = { "arsenal", "MAMBO NO. 5", 0, {
-        { "CARRY THE FIVE WEAPONS", "IN THE SAME GAME" },
-        { "LLEVA LAS CINCO ARMAS", "EN LA MISMA PARTIDA" },
-        { "ПОДЕРЖИ В РУКАХ ВСЕ ПЯТЬ ВИДОВ", "ОРУЖИЯ ЗА ОДНУ ИГРУ" } } },
-    [A_ALMOST] = { "almost", "IRONIC", 0, {
-        { "DIE WHEN THE ARMOUR HAS FALLEN", "BUT YOU HAVE NOT PICKED IT UP" },
-        { "MUERE CON LA ARMADURA CAÍDA", "Y TODAVÍA SIN COGER" },
-        { "ПОГИБНИ, КОГДА ДОСПЕХИ УПАЛИ,", "НО ЕЩЁ НЕ ПОДОБРАНЫ" } } },
-    [A_SPENDER] = { "spender", "BIG SPENDER", 0, {
-        { "SPEND 15 CREDITS", "IN THE SAME GAME" },
-        { "GASTA 15 CRÉDITOS", "EN LA MISMA PARTIDA" },
-        { "ПОТРАТЬ 15 КРЕДИТОВ", "ЗА ОДНУ ИГРУ" } } },
-    [A_NOSHIELD] = { "noshield", "DON'T YOU (FORGET ABOUT ME)", 0, {
-        { "REACH THE END", "WITHOUT THE SHIELD / CROSS" },
-        { "LLEGA AL FINAL", "SIN EL ESCUDO / CRUCIFIJO" },
-        { "ДОЙДИ ДО КОНЦА", "БЕЗ ЩИТА / КРЕСТА" } } },
-    [A_ONECREDIT] = { "onecredit", "DON'T STOP ME NOW", 0, {
-        { "FINISH THE FIRST LOOP", "WITHOUT CONTINUING" },
-        { "TERMINA LA PRIMERA VUELTA", "SIN CONTINUAR" },
-        { "ПРОЙДИ ПЕРВЫЙ КРУГ", "БЕЗ ПРОДОЛЖЕНИЙ" } } },
-    [A_LOOP1] = { "loop1", "HERE I GO AGAIN", 0, {
-        { "FINISH THE FIRST LOOP", "" },
-        { "TERMINA LA PRIMERA VUELTA", "" },
-        { "ПРОЙДИ ПЕРВЫЙ КРУГ", "" } } },
-    [A_LOOP2] = { "loop2", "WE ARE THE CHAMPIONS", 0, {
-        { "FINISH THE SECOND LOOP", "" },
-        { "TERMINA LA SEGUNDA VUELTA", "" },
-        { "ПРОЙДИ ВТОРОЙ КРУГ", "" } } },
-    [A_CHEATER] = { "cheater", "YOUR CHEATIN' HEART", 1, {
-        { "FINISH BOTH LOOPS", "USING CHEATS" },
-        { "TERMINA LAS DOS VUELTAS", "USANDO TRUCOS" },
-        { "ПРОЙДИ ОБА КРУГА", "С ЧИТАМИ" } } },
-    [A_TOOLATE] = { "toolate", "TOO LITTLE TOO LATE", 1, {
-        { "MAKE THE ARMOUR OF THE FOREST", "OF LEVEL 1 FALL" },
-        { "HAZ CAER LA ARMADURA DEL BOSQUE", "DEL NIVEL 1" },
-        { "УРОНИ ДОСПЕХИ В ЛЕСУ", "НА УРОВНЕ 1" } } },
-    [A_RICH] = { "rich", "IF I WERE A RICH MAN", 1, {
-        { "PICK UP THE 48 COINS AND BAGS", "IN ONE LOOP" },
-        { "COGE LAS 48 MONEDAS Y BOLSAS", "EN UNA VUELTA" },
-        { "СОБЕРИ 48 МОНЕТ И МЕШКОВ", "ЗА ОДИН КРУГ" } } },
+/* id: name in the file, never change it. The titles are songs, the same in every language;
+   the descriptions, two lines at most, are with the other texts (src/lang_en.def) */
+static const struct { const char *id, *title; int extra, text[2]; } list[A_COUNT] = {
+    [A_SUPERBOY] = { "superboy", "STAYIN' ALIVE", 0, { TXT_ACH_SUPERBOY, TXT_ACH_SUPERBOY_2 } },
+    [A_SUPERMAN] = { "superman", "IRON MAN", 0, { TXT_ACH_SUPERMAN, TXT_ACH_SUPERMAN_2 } },
+    [A_FIRE] = { "firemaster", "FIRESTARTER", 0, { TXT_ACH_FIRE, TXT_ACH_FIRE_2 } },
+    [A_CLOCK] = { "puppets", "MASTER OF PUPPETS", 0, { TXT_ACH_CLOCK, TXT_ACH_CLOCK_2 } },
+    [A_REARMOR] = { "rearmored", "SHARP DRESSED MAN", 0, { TXT_ACH_REARMOR, TXT_ACH_REARMOR_2 } },
+    [A_BONUS] = { "bonus", "PENNIES FROM HEAVEN", 0, { TXT_ACH_BONUS, TXT_NONE } },
+    [A_FROG] = { "frog", "KISS ME", 0, { TXT_ACH_FROG, TXT_NONE } },
+    [A_BOTHBONUS] = { "bothbonus", "MONEY FOR NOTHING", 0, { TXT_ACH_BOTHBONUS, TXT_ACH_BOTHBONUS_2 } },
+    [A_BIGMEN] = { "bigmen", "PSYCHO KILLER", 0, { TXT_ACH_BIGMEN, TXT_ACH_BIGMEN_2 } },
+    [A_NAKED] = { "naked", "I'M TOO SEXY", 0, { TXT_ACH_NAKED, TXT_ACH_NAKED_2 } },
+    [A_ARREMER] = { "arremer", "RED ALERT", 0, { TXT_ACH_ARREMER, TXT_ACH_ARREMER_2 } },
+    [A_PHOTO] = { "photofinish", "THE FINAL COUNTDOWN", 0, { TXT_ACH_PHOTO, TXT_ACH_PHOTO_2 } },
+    [A_ARSENAL] = { "arsenal", "MAMBO NO. 5", 0, { TXT_ACH_ARSENAL, TXT_ACH_ARSENAL_2 } },
+    [A_ALMOST] = { "almost", "IRONIC", 0, { TXT_ACH_ALMOST, TXT_ACH_ALMOST_2 } },
+    [A_SPENDER] = { "spender", "BIG SPENDER", 0, { TXT_ACH_SPENDER, TXT_ACH_SPENDER_2 } },
+    [A_NOSHIELD] = { "noshield", "DON'T YOU (FORGET ABOUT ME)", 0, { TXT_ACH_NOSHIELD, TXT_ACH_NOSHIELD_2 } },
+    [A_ONECREDIT] = { "onecredit", "DON'T STOP ME NOW", 0, { TXT_ACH_ONECREDIT, TXT_ACH_ONECREDIT_2 } },
+    [A_LOOP1] = { "loop1", "HERE I GO AGAIN", 0, { TXT_ACH_LOOP1, TXT_NONE } },
+    [A_LOOP2] = { "loop2", "WE ARE THE CHAMPIONS", 0, { TXT_ACH_LOOP2, TXT_NONE } },
+    [A_CHEATER] = { "cheater", "YOUR CHEATIN' HEART", 1, { TXT_ACH_CHEATER, TXT_ACH_CHEATER_2 } },
+    [A_TOOLATE] = { "toolate", "TOO LITTLE TOO LATE", 1, { TXT_ACH_TOOLATE, TXT_ACH_TOOLATE_2 } },
+    [A_RICH] = { "rich", "IF I WERE A RICH MAN", 1, { TXT_ACH_RICH, TXT_ACH_RICH_2 } },
 };
 /* Tables of records */
 enum { T_SCORE, T_TIME, T_COUNT };
-static const struct { const char *title, *rule[L_COUNT]; } tables[T_COUNT] = {
-    [T_SCORE] = { "THE WINNER TAKES IT ALL",
-        { "NO CHEATS, NORMAL OR HARDER", "SIN TRUCOS, EN NORMAL O MÁS", "БЕЗ ЧИТОВ, НЕ НА ЛЁГКОМ" } },
-    [T_TIME] = { "BORN TO RUN",
-        { "LEVEL 1 WITHOUT DYING, NORMAL+", "NIVEL 1 SIN MORIR, NORMAL O MÁS", "УРОВЕНЬ 1 БЕЗ СМЕРТЕЙ" } },
+static const struct { const char *title; int rule; } tables[T_COUNT] = {
+    [T_SCORE] = { "THE WINNER TAKES IT ALL", TXT_ACH_RULE_SCORE },
+    [T_TIME] = { "BORN TO RUN", TXT_ACH_RULE_TIME },
 };
-
-enum { S_LABEL, S_HELP, S_UNLOCKED, S_CHEATED, S_EXTRA, S_LOCKED, S_TRICKS, S_FAST, S_VERSION, S_BACK, S_RECORDS, S_RECORDS_HELP, S_ENTER, S_TABLES, S_LEVEL, S_COUNT };
-static const char *const texts[S_COUNT][L_COUNT] = {
-    [S_LABEL] = { "ACHIEVEMENTS", "LOGROS", "ДОСТИЖЕНИЯ" },
-    [S_HELP] = { "WHAT YOU HAVE DONE SO FAR", "LO QUE LLEVAS CONSEGUIDO", "ЧТО УЖЕ СДЕЛАНО" },
-    [S_UNLOCKED] = { "ACHIEVEMENT UNLOCKED", "LOGRO CONSEGUIDO", "ДОСТИЖЕНИЕ ПОЛУЧЕНО" },
-    [S_CHEATED] = { "UNLOCKED WITH CHEATS", "LOGRO CON TRUCOS", "ПОЛУЧЕНО С ЧИТАМИ" },
-    [S_EXTRA] = { "EXTRA", "EXTRA", "ДОПОЛН." },
-    [S_LOCKED] = { "NOT YET", "TODAVÍA NO", "ЕЩЁ НЕТ" },
-    [S_TRICKS] = { "USING CHEATS", "USANDO TRUCOS", "С ЧИТАМИ" },
-    [S_FAST] = { "FAST PROCESSOR", "PROCESADOR RÁPIDO", "БЫСТРЫЙ ПРОЦЕССОР" },
-    [S_VERSION] = { "VERSION CHANGED", "CAMBIO DE VERSIÓN", "СМЕНА ВЕРСИИ" },
-    [S_BACK] = { "ESC BACK", "ESC VOLVER", "ESC НАЗАД" },
-    [S_RECORDS] = { "RECORDS", "RÉCORDS", "РЕКОРДЫ" },
-    [S_RECORDS_HELP] = { "BEST SCORES AND TIMES", "MEJORES PUNTUACIONES Y TIEMPOS", "ЛУЧШИЕ ОЧКИ И ВРЕМЯ" },
-    [S_ENTER] = { "ENTER OPEN", "INTRO ENTRAR", "ENTER ОТКРЫТЬ" },
-    [S_TABLES] = { "ESC BACK   < > TABLE", "ESC VOLVER   < > TABLA", "ESC НАЗАД   < > ТАБЛИЦА" },
-    [S_LEVEL] = { "LEVEL", "NIVEL", "УРОВЕНЬ" },
-};
-static int lang_col(void) {
-    const char *l = lang_code(lang_current());
-    return !strcmp(l, "es") ? L_ES : !strcmp(l, "ru") ? L_RU : L_EN;
-}
-static const char *txt(int id) { return texts[id][lang_col()]; }
 
 /* ---- File: logros.txt, next to the high scores ----
    A;id;date;version;flags;signature       an achievement
@@ -178,7 +84,6 @@ static const char *txt(int id) { return texts[id][lang_col()]; }
 typedef struct { int done, flags; char date[11], version[16]; } got_t;
 
 int ach_on;
-static int notify_on;
 static char file[600];
 static got_t got[A_COUNT];
 
@@ -314,10 +219,10 @@ static void unlock(int a, int flags) {
     if (got[a].done && (!(got[a].flags & F_TRICK) || (flags & F_TRICK))) return;
     stamp(&got[a], flags);
     save();
-    printf("%s: %s\n", txt(flags & F_TRICK ? S_CHEATED : S_UNLOCKED), list[a].title);
+    printf("%s: %s\n", tr(flags & F_TRICK ? TXT_ACH_CHEATED : TXT_ACH_UNLOCKED), list[a].title);
     int waiting = 0;
     for (int i = 0; i < nqueue; i++) waiting |= queue[i] == a;
-    if (notify_on && !waiting && (unofficial || !ach_link_active())) {
+    if (!waiting && (unofficial || !ach_link_active())) {
         if (!nqueue) notice_left = NOTICE_FRAMES;
         queue[nqueue++] = a;
     }
@@ -342,7 +247,7 @@ void ach_draw_notice(uint32_t *fb) {
             int edge = y == 34 || y == 69 || x == 8 || x == SCREEN_W - 9;
             fb[y * SCREEN_W + x] = edge ? color : 0x181038;
         }
-    center(fb, 5, txt(tricks ? S_CHEATED : S_UNLOCKED), color);
+    center(fb, 5, tr(tricks ? TXT_ACH_CHEATED : TXT_ACH_UNLOCKED), color);
     center(fb, 7, list[queue[0]].title, 0xFFFFFF);
 }
 
@@ -629,8 +534,8 @@ void ach_frame(int fast, int transfer) {
 static int sel, top;                    /* 0 is the way into the records; then, the achievements */
 static int in_records, table, table_sel;
 
-const char *ach_menu_label(void) { return txt(S_LABEL); }
-const char *ach_menu_help(void) { return txt(S_HELP); }
+const char *ach_menu_label(void) { return tr(TXT_MENU_ACH); }
+const char *ach_menu_help(void) { return tr(TXT_H_SUB_ACH); }
 void ach_page_open(void) { sel = top = in_records = 0; }
 
 int ach_page_key(int key) {
@@ -663,9 +568,9 @@ static void draw_records(uint32_t *fb) {
     char s[96];
     snprintf(s, sizeof s, "< %s >", tables[table].title);
     center(fb, 1, s, C_RED);
-    center(fb, 3, tables[table].rule[lang_col()], C_BLUE);
-    center(fb, 27, txt(S_TABLES), C_DIM);
-    if (!nrecords[table]) { center(fb, 13, txt(S_LOCKED), C_DIM); return; }
+    center(fb, 3, tr(tables[table].rule), C_BLUE);
+    center(fb, 27, tr(TXT_FOOT_ACH_TABLES), C_DIM);
+    if (!nrecords[table]) { center(fb, 13, tr(TXT_ACH_LOCKED), C_DIM); return; }
     for (int i = 0; i < nrecords[table]; i++) {
         const record_t *r = &records[table][i];
         int row = 5 + 2 * i;
@@ -689,7 +594,7 @@ static void draw_records(uint32_t *fb) {
     const char *v = r->g.version;
     for (int i = 0; i < gng_nversions; i++) if (!strcmp(gng_versions[i].id, v)) v = tr_version_name(i);
     if (table == T_TIME) snprintf(s, sizeof s, "%s", v);
-    else snprintf(s, sizeof s, "%s   %s %d", v, txt(S_LEVEL), r->level);
+    else snprintf(s, sizeof s, "%s   %s %d", v, tr(TXT_ACH_LEVEL), r->level);
     center(fb, 25, s, C_GREEN);
 }
 
@@ -698,14 +603,14 @@ void ach_page_draw(uint32_t *fb) {
     if (in_records) { draw_records(fb); return; }
     int n[2] = { 0, 0 }, of[2] = { 0, 0 };
     for (int i = 0; i < A_COUNT; i++) { of[list[i].extra]++; n[list[i].extra] += got[i].done && !(got[i].flags & F_TRICK); }
-    center(fb, 1, txt(S_LABEL), C_BLUE);
-    snprintf(s, sizeof s, "%d/%d   %s %d/%d", n[0], of[0], txt(S_EXTRA), n[1], of[1]);
+    center(fb, 1, tr(TXT_MENU_ACH), C_BLUE);
+    snprintf(s, sizeof s, "%d/%d   %s %d/%d", n[0], of[0], tr(TXT_ACH_EXTRA), n[1], of[1]);
     center(fb, 3, s, 0xF0C020);
     for (int k = 0; k < ROWS; k++) {
         int i = top + k - 1, row = 5 + 2 * k;
         if (top + k == sel) bar(fb, row);
         if (i < 0) {
-            snprintf(s, sizeof s, "%s  >", txt(S_RECORDS));
+            snprintf(s, sizeof s, "%s  >", tr(TXT_ACH_RECORDS));
             video_text(fb, 3, row, s, sel == 0 ? 0xFFFFFF : C_BLUE);
             continue;
         }
@@ -713,26 +618,25 @@ void ach_page_draw(uint32_t *fb) {
         video_text(fb, 3, row, list[i].title, got[i].done ? 0xFFFFFF : C_DIM);
     }
     if (sel == 0) {
-        center(fb, 22, txt(S_RECORDS_HELP), C_BLUE);
-        center(fb, 25, txt(S_ENTER), C_DIM);
-        center(fb, 27, txt(S_BACK), C_DIM);
+        center(fb, 22, tr(TXT_H_ACH_RECORDS), C_BLUE);
+        center(fb, 25, tr(TXT_ACH_ENTER), C_DIM);
+        center(fb, 27, tr(TXT_ACH_BACK), C_DIM);
         return;
     }
-    const char *const *d = list[sel - 1].text[lang_col()];
+    const int *d = list[sel - 1].text;
     const got_t *g = &got[sel - 1];
-    center(fb, 21, d[0], C_BLUE);
-    center(fb, 23, d[1], C_BLUE);
-    if (!g->done) snprintf(s, sizeof s, "%s", txt(S_LOCKED));
+    center(fb, 21, tr(d[0]), C_BLUE);
+    center(fb, 23, tr(d[1]), C_BLUE);
+    if (!g->done) snprintf(s, sizeof s, "%s", tr(TXT_ACH_LOCKED));
     else snprintf(s, sizeof s, "%s%s%s", g->date, g->flags ? "  " : "",
-                  g->flags & F_TRICK ? txt(S_TRICKS) : g->flags == F_FAST ? txt(S_FAST) :
-                  g->flags == F_VERSION ? txt(S_VERSION) : g->flags ? flags_text(g->flags) : "");
+                  g->flags & F_TRICK ? tr(TXT_ACH_TRICKS) : g->flags == F_FAST ? tr(TXT_ACH_FAST) :
+                  g->flags == F_VERSION ? tr(TXT_ACH_VERSION) : g->flags ? flags_text(g->flags) : "");
     center(fb, 25, s, !g->done ? C_DIM : g->flags & F_TRICK ? C_RED : C_GREEN);
-    center(fb, 27, txt(S_BACK), C_DIM);
+    center(fb, 27, tr(TXT_ACH_BACK), C_DIM);
 }
 
-void ach_init(const char *dir, int notify) {
+void ach_init(const char *dir) {
     snprintf(file, sizeof file, "%s/logros.txt", dir);
-    notify_on = notify;
     ach_on = 1;
     memset(got, 0, sizeof got);
     memset(nrecords, 0, sizeof nrecords);
@@ -745,6 +649,6 @@ void ach_init(const char *dir, int notify) {
     for (int i = 0; i < A_COUNT; i++) if (got[i].done && official(got[i].version)) ach_link_earlier(list[i].id);
 }
 
-int ach_visible(void) { return ach_on && notify_on && (!ach_link_active() || !official(version_cur()->id)); }
+int ach_visible(void) { return ach_on && (!ach_link_active() || !official(version_cur()->id)); }
 void ach_service(void) { if (ach_on) ach_link_frame(); }
 void ach_end(void) { if (ach_on) ach_link_end(); }

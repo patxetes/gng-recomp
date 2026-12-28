@@ -174,7 +174,7 @@ Linux (gcc, make, Python). That is why the steps are almost the same.
 
    Run it again after rebuilding to update the installed copy.
 
-On Windows, settings, high scores, save states, recordings and the custom loading screen are stored
+On Windows, settings, high scores, achievements, save states, recordings and the custom loading screen are stored
 in `%APPDATA%\gng-recomp`.
 
 <a id="macos"></a>
@@ -266,6 +266,8 @@ is in Big Picture mode, the game starts in full screen.
 
 - **Partial sets:** if you have already given the parent (`gngb` or `gng`), adding the partial one is
   enough. If chips are missing, a message says so when the game starts.
+- **Achievements:** with your launcher account signed in, they show in the launcher
+  ([how they work](MANUAL.md#achievements-launcher)).
 - **Cover:** right-click the game in the Library and choose **Edit Name and Artwork…**
 - **Language:** the names of the settings are in English in the launcher, which has no translations for
   them. The game's own menu is in your language.
@@ -282,6 +284,7 @@ On Linux and macOS everything of yours goes in `~/.config/gng-recomp`; on Window
 |---|---|
 | ⚙️ Settings | `gng.cfg` |
 | 🏆 High-score history | `puntuaciones.txt` |
+| 🏅 Achievements and records | `logros.txt` |
 | 💾 Save states (debug mode) | `estado_<version>.sav` (slot 0) and `estado_<version>_<slot>.sav` |
 | ⏺️ Recordings | `grabaciones/` |
 | 📸 Screenshots | `capturas/` |
@@ -299,7 +302,7 @@ again when needed.
 
 If you want everything in a single folder (to carry it on a USB stick, for example), create an
 empty file called **`portable.txt`** next to the executable (`gng` or `gng.exe`). With it, settings,
-high scores, save states, recordings, screenshots and videos are stored in that same folder instead
+high scores, achievements, save states, recordings, screenshots and videos are stored in that same folder instead
 of the ones above. At start-up the terminal shows which settings file is in use.
 
 > [!TIP]
