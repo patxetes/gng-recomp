@@ -156,6 +156,7 @@ ROMs de cada versión en la [guía de ROMs](roms/README.es.md).
 | 💾 [Guía de ROMs](roms/README.es.md) | Las 14 versiones: qué cambia en cada una y curiosidades |
 | 🛠️ [Desarrollo](docs/DEVELOPMENT.es.md) | Cómo está hecho: recompilador, verificación contra MAME, herramientas, código |
 | 🔌 [Notas del hardware](docs/HARDWARE.es.md) | La placa, mapas de memoria, variables de RAM, DIP switches y mapas de los niveles |
+| 📜 [Historial de versiones](CHANGELOG.es.md) | Qué trae cada versión |
 
 <a id="licencia"></a>
 ## ⚖️ Licencia y derechos de autor

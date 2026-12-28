@@ -218,7 +218,8 @@ flowchart TD
 
 To publish a version:
 
-1. Set `PORT_VERSION` and `PORT_NOTES` in `src/port_version.h` and push.
+1. Set `PORT_VERSION` and `PORT_NOTES` in `src/port_version.h`, add the version to
+   [CHANGELOG.md](../CHANGELOG.md) and `CHANGELOG.es.md`, and push.
 2. Push the tag, `v` and the same version. If they are different, the run stops.
 3. A few minutes later there is a **draft** on the releases page, with the three packages. Check it, write
    the notes and publish it: nobody sees it until then.
@@ -611,6 +612,8 @@ that a fresh clone builds on your computer.
 
 <a id="project-history"></a>
 ## 📜 Project history
+
+By phases. What each published version brought is in the [changelog](../CHANGELOG.md).
 
 | Phase | Result |
 |---|---|

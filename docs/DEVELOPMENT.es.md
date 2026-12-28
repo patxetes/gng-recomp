@@ -218,7 +218,8 @@ flowchart TD
 
 Para publicar una versión:
 
-1. Cambia `PORT_VERSION` y `PORT_NOTES` en `src/port_version.h` y haz push.
+1. Cambia `PORT_VERSION` y `PORT_NOTES` en `src/port_version.h`, añade la versión a
+   [CHANGELOG.es.md](../CHANGELOG.es.md) y a `CHANGELOG.md`, y haz push.
 2. Sube la etiqueta: `v` y la misma versión. Si no coinciden, la ejecución se para.
 3. A los pocos minutos hay un **borrador** en la página de releases, con los tres paquetes. Revísalo,
    escribe las notas y publícalo: hasta entonces no lo ve nadie.
@@ -616,6 +617,8 @@ para comprobar que un clon recién descargado compila en tu equipo.
 
 <a id="historia-del-proyecto"></a>
 ## 📜 Historia del proyecto
+
+Por fases. Lo que trajo cada versión publicada está en el [historial de versiones](../CHANGELOG.es.md).
 
 | Fase | Resultado |
 |---|---|

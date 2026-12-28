@@ -154,6 +154,7 @@ for each version in the [ROMs guide](roms/README.md).
 | 💾 [ROMs guide](roms/README.md) | The 14 versions: what changes in each and some curiosities |
 | 🛠️ [Development](docs/DEVELOPMENT.md) | How it is made: recompiler, verification against MAME, tools, code |
 | 🔌 [Hardware notes](docs/HARDWARE.md) | The board, memory maps, RAM variables, DIP switches and level maps |
+| 📜 [Changelog](CHANGELOG.md) | What is new in each version |
 
 <a id="license"></a>
 ## ⚖️ License and copyright
