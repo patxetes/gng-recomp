@@ -221,8 +221,9 @@ To publish a version:
 1. Set `PORT_VERSION` and `PORT_NOTES` in `src/port_version.h`, add the version to
    [CHANGELOG.md](../CHANGELOG.md) and `CHANGELOG.es.md`, and push.
 2. Push the tag, `v` and the same version. If they are different, the run stops.
-3. A few minutes later there is a **draft** on the releases page, with the three packages. Check it, write
-   the notes and publish it: nobody sees it until then.
+3. A few minutes later there is a **draft** on the releases page, with the three packages and its
+   notes, taken from `CHANGELOG.md`. Check it and publish it: nobody sees it until then. To see the
+   notes before: `packaging/release-notes.sh`.
 
 There are no ROMs on GitHub, so the engine is tested with `tests/engine_selftest.py`: a small 6809 program
 of our own that the engine translates, compiles and runs, comparing the memory with the expected one. It

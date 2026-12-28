@@ -2,8 +2,8 @@
 #
 # - Every push to main, and every pull request: builds and tests
 #   them. The packages stay in the page of the run, under "Artifacts".
-# - Pushing a tag (v2026.12.22-3): the same, and leaves them in a DRAFT release, to
-#   check it, write the notes and publish it by hand.
+# - Pushing a tag (v2026.12.22-3): the same, and leaves them in a DRAFT release, with
+#   its notes from CHANGELOG.md, to check it and publish it by hand.
 #
 # No ROMs here, ever: tests/engine_selftest.py uses a small program of our own.
 name: Packages

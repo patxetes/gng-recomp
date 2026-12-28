@@ -1,10 +1,26 @@
 #!/bin/sh
-# Draft of the release notes, from PORT_NOTES (src/port_version.h). Edit it on GitHub.
+# Draft of the release notes: the section of this version in CHANGELOG.md or, if it is
+# not there yet, PORT_NOTES (src/port_version.h). Edit it on GitHub if needed.
+#
+#   packaging/release-notes.sh [VERSION]
 cd "$(dirname "$0")/.."
-version=$(sed -n 's/^#define PORT_VERSION "\(.*\)"/\1/p' src/port_version.h)
+version=${1:-$(sed -n 's/^#define PORT_VERSION "\(.*\)"/\1/p' src/port_version.h)}
+repo=https://github.com/patxetes/gng-recomp
+# From its title, "## [VERSION](link)" or "## VERSION", to the next one. The links to files
+# of the project are relative there; here they have to be whole
+notes=$(awk -v v="$version" '
+    /^## / || /^---$/ { on = 0 }
+    on
+    index($0, "## [" v "]") == 1 || index($0, "## " v " ") == 1 { on = 1 }' CHANGELOG.md |
+    sed "s#](\([^)]*\))#](@\1)#g; s#](@\(https\{0,1\}://\)#](\1#g; s#](@#]($repo/blob/v$version/#g")
 echo "## New in $version"
 echo
-sed -n '/^#define PORT_NOTES/,/[^\\]$/{s/^ *"\(.*\)" *\\*$/- \1/;s/\\n$//;/^- /p;}' src/port_version.h
+if [ -n "$notes" ]; then
+    printf '%s\n' "$notes" | sed '/./,$!d'
+else
+    echo "::warning::$version is not in CHANGELOG.md: the notes come from PORT_NOTES" >&2
+    sed -n '/^#define PORT_NOTES/,/[^\\]$/{s/^ *"\(.*\)" *\\*$/- \1/;s/\\n$//;/^- /p;}' src/port_version.h
+fi
 cat <<'EOF'
 
 ## Packages
